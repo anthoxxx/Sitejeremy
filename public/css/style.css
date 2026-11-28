@@ -4841,3 +4841,11 @@ body.fl-on { overflow: hidden; }
 @keyframes flck-tag { 0% { opacity: 0; transform: translate(-50%, -260px) rotate(-20deg) scale(.6); } 30% { opacity: 1; transform: translate(-50%, -10px) rotate(6deg) scale(1.1); } 45% { transform: translate(-50%, 0) rotate(0) scale(1); } 100% { opacity: 1; transform: translate(60vw, 0) rotate(0); } }
 .fl-check.tagged .fl-kiosk { opacity: .35; transition: opacity .6s; }
 @media (max-width: 520px) { .fl-agent { right: 3%; } .fl-agent span { font-size: 2.6rem; } .fl-agent em { display: none; } .fl-ck-wall span:nth-child(3) { display: none; } }
+
+/* 🎙️ micros détachés : des bulles qu'on pose où on veut sur l'écran */
+.mic-float-layer { z-index: 71; }
+.voice-chip.mic-float { position: fixed; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; padding: 6px 8px 6px 6px; background: rgba(20, 16, 40, .88); color: #fff; backdrop-filter: blur(8px); border: 2px solid rgba(255, 255, 255, .22); box-shadow: 0 10px 28px rgba(0, 0, 0, .5); }
+.voice-chip.mic-float .avatar { width: 36px; height: 36px; font-size: .9rem; }
+.voice-chip.mic-float.dragging { cursor: grabbing; opacity: .9; box-shadow: 0 16px 40px rgba(0, 0, 0, .7); animation: none; }
+.voice-chip.mic-float .voice-x { position: static; }
+.voice-chip .mic-detach { opacity: .7; }

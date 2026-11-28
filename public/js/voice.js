@@ -462,7 +462,7 @@ function renderVoice() {
   const r = state.currentRoom;
   const bar = $('voiceBar');
   const btn = $('headVoice');
-  renderVoiceMini();
+  renderVoiceMini(); renderMicFloat();
   if (typeof renderVideoGrid === 'function' && $('videoGrid')) renderVideoGrid();
   if (!r || state.view?.type !== 'room') { bar.classList.add('hidden'); return; }
   const parts = state.voice.get(r.slug) || [];
@@ -512,16 +512,64 @@ function renderVoice() {
   bar.replaceChildren(...[
     unlockBtn,
     el('span', { class: 'voice-label' }, '🎙️ Vocal'),
-    el('div', { class: 'voice-people' }, ...speakers.map(p => {
+    el('div', { class: 'voice-people' }, ...speakers.filter(p => !(inThis && micPos.has(micKey(p)))).map(p => {
       const mine = p.socketId === socket.id;
-      return el('div', { class: 'voice-chip' + (p.muted ? ' muted' : ''), 'data-voice': mine ? 'me' : p.socketId, 'data-uid': p.userId, title: p.username },
+      return micDraggable(p, el('div', { class: 'voice-chip' + (p.muted ? ' muted' : ''), 'data-voice': mine ? 'me' : p.socketId, 'data-uid': p.userId, title: p.username },
         LC.avatar(p),
         el('span', { class: 'vname' }, p.username), roomModBadge(p.userId), micTimeTag(p, speakers), p.video ? (Voice.blockedMe.has(p.socketId) ? el('span', { title: 'Ne partage pas sa caméra avec toi' }, '📷🚫') : el('span', {}, '📷')) : null, p.muted ? el('span', {}, '🔇') : null,
         !mine && inThis ? connBadge(Voice.peers.get(p.socketId)) : null,
-        manage && !mine && p.userId !== r.ownerId ? el('button', { class: 'voice-x', title: 'Retirer du vocal', onclick: () => socket.emit('voice_kick', p.socketId, res => res?.error && toast(res.error)) }, '✕') : null);
+        inThis ? el('button', { class: 'voice-x mic-detach', title: 'Détacher et déplacer ce micro', onclick: e => { e.stopPropagation(); micDetach(p, e.currentTarget.parentNode.getBoundingClientRect()); } }, '⤢') : null,
+        manage && !mine && p.userId !== r.ownerId ? el('button', { class: 'voice-x', title: 'Retirer du vocal', onclick: () => socket.emit('voice_kick', p.socketId, res => res?.error && toast(res.error)) }, '✕') : null));
     }), listenInfo),
     ctrl].filter(Boolean));
 }
+// 🎙️ Micros détachés : comme les caméras, on peut sortir la bulle d'une personne en vocal et la poser n'importe où sur l'écran
+// (la place est retenue sur cet appareil, pour chaque personne). Glisser = déplacer, ↩ = remettre dans la barre.
+const micKey = p => 'u' + p.userId;
+const micPos = new Map(); try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem('lc_mic_float') || '{}'))) micPos.set(k, v); } catch (e) {}
+const micSave = () => { try { localStorage.setItem('lc_mic_float', JSON.stringify(Object.fromEntries(micPos))); } catch (e) {} };
+const micEls = new Map();
+function micLayer() { let f = document.getElementById('micFloat'); if (!f) { f = el('div', { id: 'micFloat', class: 'video-float mic-float-layer' }); document.body.append(f); } return f; }
+function micPlace(t, pos) { const w = t.offsetWidth || 150, h = t.offsetHeight || 48; pos.x = clamp(pos.x, 0, Math.max(0, innerWidth - w)); pos.y = clamp(pos.y, 0, Math.max(0, innerHeight - h)); t.style.left = pos.x + 'px'; t.style.top = pos.y + 'px'; }
+function micDetach(p, rc) { micPos.set(micKey(p), { x: rc ? rc.left : innerWidth / 2 - 70, y: rc ? rc.top + 50 : innerHeight / 3 }); micSave(); renderVoice(); }
+// rend une bulle déplaçable : sur ordinateur on peut la tirer directement depuis la barre (ça la détache)
+function micDraggable(p, chip, floating) {
+  chip.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    if (!floating && e.pointerType !== 'mouse') return;
+    const key = micKey(p), rc = chip.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+    let moved = false, t = chip;
+    const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      if (!moved) { moved = true; if (!micPos.has(key)) { micPos.set(key, { x: rc.left, y: rc.top }); renderVoice(); t = micEls.get(key) || chip; } t.classList.add('dragging'); }
+      ev.preventDefault(); const pos = micPos.get(key); pos.x = rc.left + dx; pos.y = rc.top + dy; micPlace(t, pos);
+    };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); t.classList.remove('dragging'); if (moved) micSave(); };
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  return chip;
+}
+function renderMicFloat() {
+  const layer = micLayer();
+  const parts = Voice.slug ? (state.voice.get(Voice.slug) || []).filter(p => !p.listener) : [];
+  const want = new Set();
+  for (const p of parts) {
+    const key = micKey(p); if (!micPos.has(key)) continue; want.add(key);
+    const mine = p.socketId === socket.id;
+    let t = micEls.get(key);
+    if (!t) { t = micDraggable(p, el('div', { class: 'voice-chip mic-float' }), true); micEls.set(key, t); layer.append(t); }
+    t.dataset.voice = mine ? 'me' : p.socketId; t.classList.toggle('muted', !!p.muted); t.title = p.username + ' · glisse pour déplacer';
+    const keep = [...t.querySelectorAll('.vfx-eq, .vfx-note')];
+    t.replaceChildren(LC.avatar(p), el('span', { class: 'vname' }, mine ? 'Toi' : p.username), p.muted ? el('span', {}, '🔇') : null,
+      mine && !Voice.listening ? el('button', { class: 'voice-x', title: Voice.muted ? 'Rallumer le micro' : 'Couper le micro', onclick: e => { e.stopPropagation(); Voice.toggleMute(); } }, Voice.muted ? '🎤' : '🔇') : null,
+      el('button', { class: 'voice-x', title: 'Remettre dans la barre du vocal', onclick: e => { e.stopPropagation(); micPos.delete(key); micSave(); renderVoice(); } }, '↩'), ...keep);
+    micPlace(t, micPos.get(key));
+  }
+  for (const [k, t] of micEls) if (!want.has(k)) { t.remove(); micEls.delete(k); }
+}
+addEventListener('resize', () => { for (const [k, t] of micEls) micPlace(t, micPos.get(k)); });
 // 📷 boutons de la caméra (avec ou sans micro)
 function camButtons() {
   return [
