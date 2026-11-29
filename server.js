@@ -2669,6 +2669,11 @@ admin.put('/settings', requireRole('admin'), (req, res) => {
   if (b.voiceMax !== undefined) setSetting('voiceMax', Math.min(30, Math.max(2, parseInt(b.voiceMax, 10) || 10)));
   if (b.micTimer !== undefined) { setSetting('micTimer', b.micTimer ? '1' : '0'); for (const slug of voice.keys()) { const m = voice.get(slug); for (const p of m.values()) p.micUntil = 0; emitVoiceState(slug); } }
   if (b.micStep !== undefined) setSetting('micStep', Math.min(120, Math.max(1, parseInt(b.micStep, 10) || 10)));
+  // 🕵️ l'écoute du staff est invisible ou visible : c'est le super-admin qui décide
+  if (b.staffListenHidden !== undefined && isSuper(req.user)) {
+    setSetting('staffListenHidden', b.staffListenHidden ? '1' : '0');
+    for (const [slug, m] of voice) { for (const p of m.values()) if (p.staffListen) p.hidden = staffHidden(); emitVoiceState(slug); }
+  }
   if (b.userRoomsEnabled !== undefined) setSetting('userRoomsEnabled', b.userRoomsEnabled ? '1' : '0');
   if (b.tempRoomsEnabled !== undefined) setSetting('tempRoomsEnabled', b.tempRoomsEnabled ? '1' : '0');
   if (b.customsEnabled !== undefined) {
@@ -3157,6 +3162,7 @@ function voiceList(slug) {
 }
 // 🕵️ l'écoute invisible du staff : les autres ne voient qu'une connexion anonyme (pour que le son passe), sans pseudo
 // 🔴 « micros rouges » : le staff coupe les micros sans dégager personne du vocal
+const staffHidden = () => getSettings().staffListenHidden !== '0'; // réglé par le super-admin (invisible par défaut)
 const voiceLock = new Map(); // slug -> { by, at } : tous les micros (hors staff) sont coupés
 function voicePublic(slug, staff) {
   const list = voiceList(slug);
@@ -3758,13 +3764,13 @@ io.on('connection', socket => {
     // Un auditeur ne se connecte qu'à ceux qui parlent ; quelqu'un qui parle se connecte à tout le monde
     const peers = listen ? all.filter(p => !p.listener || p.camEver) : all;
     if (!voice.has(slug)) voice.set(slug, new Map());
-    voice.get(slug).set(socket.id, { userId: uid, username: u.username, color: u.color, ...miniUser(u), muted: listen, video: false, listener: listen, micSince: listen ? 0 : now(), micUntil: 0, hidden: ghost, forced: false });
+    voice.get(slug).set(socket.id, { userId: uid, username: u.username, color: u.color, ...miniUser(u), muted: listen, video: false, listener: listen, micSince: listen ? 0 : now(), micUntil: 0, hidden: ghost && staffHidden(), staffListen: ghost, forced: false });
     if (!listen && voiceLock.has(slug) && !isStaff(u)) { const me = voice.get(slug).get(socket.id); me.forced = true; me.muted = true; }
     log(u, 'voice_join', ghost ? `Écoute invisible 🕵️ le vocal du salon ${room.name}` : listen ? `Écoute le vocal du salon ${room.name} 🎧` : `A rejoint le vocal du salon ${room.name}`);
     voiceOf.set(socket.id, slug);
     if (!listen) track(uid, 'voice');
     const peersOut = isStaff(u) ? peers : peers.map(p => p.hidden ? { socketId: p.socketId, userId: 0, hidden: true, listener: true } : p);
-    ack && ack({ peers: peersOut, camBlocked: camBlocksOf(uid), forced: !!voice.get(slug).get(socket.id).forced, locked: voiceLock.get(slug) || null });
+    ack && ack({ peers: peersOut, invisible: ghost && staffHidden(), camBlocked: camBlocksOf(uid), forced: !!voice.get(slug).get(socket.id).forced, locked: voiceLock.get(slug) || null });
     emitVoiceState(slug);
     emitCamBlockedMe(socket.id);
     // Ceux que je bloque et qui sont déjà dans ce vocal : on leur indique que ma caméra ne leur est pas partagée

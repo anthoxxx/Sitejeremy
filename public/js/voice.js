@@ -86,7 +86,7 @@ const Voice = {
       if (!res || res.error) { this.stopLocal(); renderVoice(); return res?.needVoice ? askVerify('voice') : toast(res ? res.error : 'Erreur vocal'); }
       this.slug = slug;
       this.listening = listen || ghost;
-      this.ghost = !!ghost;
+      this.ghost = !!ghost; this.ghostVisible = !!ghost && !res.invisible;
       this.muted = listen || ghost;
       this.forced = !!res.forced;
       if (this.forced) { this.muted = true; this.stream?.getAudioTracks().forEach(t => { t.enabled = false; }); socket.emit('voice_mute', true); toast('🔴 Les micros sont coupés par le staff pour le moment : tu es bien dans le vocal, tu entends tout'); }
@@ -494,7 +494,7 @@ function renderVoice() {
   /* 🎧 ceux qui écoutent : on voit leur pseudo (les 8 premiers, puis « +N ») */
   const listenInfo = listeners.length ? el('div', { class: 'voice-listeners', title: 'En écoute : ' + listeners.map(p => p.username).join(', ') },
     el('span', { class: 'vl-lbl' }, `🎧 ${listeners.length} écoute${listeners.length > 1 ? 'nt' : ''} :`),
-    ...listeners.slice(0, 8).map(p => el('span', { class: 'vl-chip', title: p.username + ' écoute', onclick: () => typeof openProfile === 'function' && openProfile(p.userId) }, LC.avatar(p), el('span', { class: 'vl-name' }, p.username), p.hidden ? el('span', { title: 'Écoute invisible (staff)' }, '🕵️') : null, p.video ? el('span', { title: 'Caméra allumée' }, '📷') : null)),
+    ...listeners.slice(0, 8).map(p => el('span', { class: 'vl-chip', title: p.username + ' écoute', onclick: () => typeof openProfile === 'function' && openProfile(p.userId) }, LC.avatar(p), el('span', { class: 'vl-name' }, p.username), p.hidden ? el('span', { title: 'Écoute invisible (staff)' }, '🕵️') : p.staffListen ? el('span', { class: 'vl-staff', title: 'Le staff écoute le vocal' }, '👮 Staff') : null, p.video ? el('span', { title: 'Caméra allumée' }, '📷') : null)),
     listeners.length > 8 ? el('span', { class: 'vl-more' }, '+' + (listeners.length - 8)) : null) : null;
   let ctrl;
   if (speaking) {
@@ -509,7 +509,7 @@ function renderVoice() {
       el('button', { class: 'btn btn-sm btn-danger', onclick: () => Voice.leave() }, '📞'));
   } else if (listening) {
     ctrl = el('div', { class: 'voice-ctrl' },
-      el('span', { class: 'voice-listening' + (Voice.ghost ? ' ghost' : '') }, Voice.ghost ? '🕵️ Écoute invisible' : '🎧 Tu écoutes'),
+      el('span', { class: 'voice-listening' + (Voice.ghost ? ' ghost' : '') }, Voice.ghostVisible ? '👮 Écoute staff (visible)' : Voice.ghost ? '🕵️ Écoute invisible' : '🎧 Tu écoutes'),
       ...camButtons(),
       el('button', { class: 'btn btn-sm', title: 'Régler le volume', onclick: () => openVoiceVolume() }, '🔊', el('span', { class: 'lbl' }, ' ' + pct(Voice.master))),
       el('button', { class: 'btn btn-sm btn-primary', title: 'Prendre la parole (avec ton micro)', onclick: () => Voice.join() }, '🎙️', el('span', { class: 'lbl' }, ' Parler')),
@@ -521,7 +521,7 @@ function renderVoice() {
   } else {
     ctrl = el('div', { class: 'voice-ctrl' },
       el('button', { class: 'btn btn-sm', title: 'Entendre le vocal sans y aller (sans micro)', onclick: () => Voice.join(true) }, '🎧 Écouter'),
-      isStaff() ? el('button', { class: 'btn btn-sm', title: 'Staff : écouter sans que personne ne te voie dans le vocal', onclick: () => Voice.join(true, true) }, '🕵️ Invisible') : null,
+      isStaff() ? el('button', { class: 'btn btn-sm', title: 'Staff : écouter le vocal (invisible ou visible selon le réglage du super-admin)', onclick: () => Voice.join(true, true) }, '🕵️ Écoute staff') : null,
       isStaff() ? ghostAutoBtn() : null,
       el('button', { class: 'btn btn-sm btn-primary', onclick: () => Voice.join() }, 'Rejoindre'));
   }
@@ -595,7 +595,7 @@ function renderMicFloat() {
 }
 addEventListener('resize', () => { for (const [k, t] of micEls) micPlace(t, micPos.get(k)); });
 // 🕵️ staff : écouter en invisible tout seul à chaque ouverture de salon
-function ghostAutoBtn() { return el('button', { class: 'btn btn-sm' + (Voice.autoGhost ? ' btn-ok' : ''), title: 'Staff : écouter en invisible tout seul quand j\'ouvre un salon où ça parle', onclick: () => Voice.setAutoGhost(!Voice.autoGhost) }, Voice.autoGhost ? '🕵️ Auto ✓' : '🕵️ Auto'); }
+function ghostAutoBtn() { return el('button', { class: 'btn btn-sm' + (Voice.autoGhost ? ' btn-ok' : ''), title: 'Staff : écouter tout seul (écoute staff) quand j\'ouvre un salon où ça parle', onclick: () => Voice.setAutoGhost(!Voice.autoGhost) }, Voice.autoGhost ? '🕵️ Auto ✓' : '🕵️ Auto'); }
 // 📷 boutons de la caméra (avec ou sans micro)
 function camButtons() {
   return [
