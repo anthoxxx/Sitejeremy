@@ -2,9 +2,10 @@
 // Chaque salon est un lieu de l'île. On se déplace (clic / toucher / flèches), on parle avec des bulles,
 // et on entre dans un salon en s'approchant de son bâtiment. Tout est dessiné par le navigateur.
 const Island = (() => {
-  const W = 5800, H = 2900; // 🌍 la Ville s'étend à l'est avec la zone commerciale (garage, station-service, hypermarché, centre commercial)
+  const CMAP = window.CityMap; // 🗺️ le plan de la Ville du bord de mer (citymap.js, le même que sur le serveur)
+  const W = CMAP.W, H = CMAP.H;
   // 🏙️ la grande ville : un rectangle de rues et de quartiers (même formule côté serveur)
-  const onLand = (x, y) => x > 70 && x < W - 70 && y > 160 && y < H - 60 && Math.hypot((x - 2200) / 300, (y - 2600) / 105) > 1; // pas dans le lac
+  const onLand = CMAP.walk; // pas dans l'eau (sauf sur les ponts et les jetées)
   // Les lieux de l'île (un par salon) : position, icône, couleur néon, forme du bâtiment
   const PLACES = [
     { slug: 'general', label: 'Général', icon: '✨', x: 1200, y: 680, c: '#ff2d55', kind: 'tiki', big: true },
@@ -54,7 +55,8 @@ const Island = (() => {
   PLACES.push({ slug: 'thevoice', label: 'The Voice', icon: '🎤', c: '#ff2d55', kind: 'stage' }, { slug: 'suggestions', label: 'Suggestions', icon: '💡', c: '#ff8a1f', kind: 'house' });
   const slotXY = ([c, r, i]) => { const L = BLOCK_X[c], w = BLOCK_X[c + 1] - L; return [L + (w > 700 ? [250, 560] : [190, 420])[i], BLOCK_Y[r] + 390]; };
   for (const p of PLACES) { const s = SLOTS[p.slug || p.inst]; if (s) [p.x, p.y] = slotXY(s); }
-  { const g = PLACES.find(p => p.slug === 'general'); g.x = 2200; g.y = 1190; } // ✨ Général domine la grande place
+  // 📍 chaque lieu est devant la porte de son bâtiment, dans la nouvelle ville
+  for (const p of PLACES) { const P = CMAP.placeOf(p.slug || p.inst); if (P) { p.x = Math.round(P.x); p.y = Math.round(P.y); } else { p.x = -9999; p.y = -9999; } }
   const RAINBOW = ['#ff2d55', '#ff9500', '#ffe600', '#34ff6a', '#2fa8ff', '#c64dff'];
   // pendant une soirée, les lumières du club prennent les couleurs du thème
   const PAL = () => { const c = window.EventState?.live?.colors; return c ? [...c, ...c] : RAINBOW; };
@@ -62,7 +64,7 @@ const Island = (() => {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   const offline = new Map(); // 💤 les membres déconnectés qui dorment dans la Ville
-  let lowFx = false, lastKick = 0, root, cv, ctx, terrain, open = false, me = null, players = new Map(), cam = { x: 2200, y: 1500 }, zoom = 1, target = null, keys = new Set(), lastSent = 0, raf = 0, last = 0;
+  let lowFx = false, lastKick = 0, root, cv, ctx, terrain, open = false, me = null, players = new Map(), cam = { x: CMAP.PLAZA.x, y: CMAP.PLAZA.y + 500 }, zoom = 1, target = null, keys = new Set(), lastSent = 0, raf = 0, last = 0;
   const imgs = new Map(), emotes = [], palms = [], deco = [], leaves = [];
   const img = src => { if (!src) return null; let i = imgs.get(src); if (!i) { i = new Image(); i.src = src; imgs.set(src, i); } return i.complete && i.naturalWidth ? i : null; };
 
@@ -73,103 +75,33 @@ const Island = (() => {
   const shops = [];
   const SHOP_TYPES = [['Boulangerie', '🥖', '#ffd34d'], ['Pizzeria', '🍕', '#ff2d55'], ['Pharmacie', '💊', '#2bff88'], ['Hôtel', '🏨', '#c64dff'], ['Banque', '🏦', '#38dce6'], ['Fleuriste', '💐', '#ff4fd8'], ['Sushi', '🍣', '#ff8a1f'], ['Coiffeur', '💇', '#ff4fd8'], ['Burger', '🍔', '#ffd34d'], ['Glacier', '🍦', '#38dce6'], ['Boutique', '👗', '#c64dff'], ['Salle de sport', '🏋️', '#2fa8ff'], ['Bar', '🍸', '#ff2d55'], ['Hôpital', '🏥', '#ffffff'], ['Poste', '📮', '#ffd34d'], ['Librairie', '📚', '#2bff88'], ['Supermarché', '🛒', '#2fa8ff'], ['Bijouterie', '💍', '#ffd76a']];
   // 🏢 les grands immeubles du quartier des affaires (au sud), à côté du parc et de son lac
-  const TOWERS = [[380, 2720, '#2fa8ff', 4], [560, 2730, '#ff4fd8', 5], [760, 2720, '#38dce6', 3], [1240, 2730, '#ffd34d', 5], [1440, 2720, '#c64dff', 4], [1640, 2730, '#2bff88', 3], [2960, 2720, '#ff8a1f', 5], [3160, 2730, '#2fa8ff', 4], [3600, 2720, '#ff4fd8', 5], [3800, 2730, '#38dce6', 4]];
+  const TOWERS = []; // (les tours sont maintenant de vrais bâtiments de la ville)
   const LAKE = { x: 2200, y: 2600, rx: 300, ry: 105 };
   const xmas = () => !!(window.LC?.site?.xmas || (() => { try { return localStorage.getItem('lc_xmas_force') === '1'; } catch (e) { return false; } })());
   // sur téléphone, le sol de la (très grande) ville est préparé un peu moins détaillé pour économiser la mémoire
   const TS = () => (innerWidth < 700 ? .6 : 1);
   function buildTerrain() {
-    const k = TS();
+    // 🗺️ le plan de la Ville du bord de mer, vu du dessus (sert quand la 3D ne marche pas, et pour la carte)
+    const k = innerWidth < 700 ? .08 : .12, M = CMAP, BD = M.build();
     terrain = document.createElement('canvas'); terrain.width = Math.round(W * k); terrain.height = Math.round(H * k);
     const g = terrain.getContext('2d'); g.scale(k, k);
-    const onRoad = (x, y, m = 0) => STREETS_Y.some(sy => Math.abs(sy - y) < 40 + m) || STREETS_X.some(sx => Math.abs(sx - x) < 40 + m);
-    // 🌱 la pelouse, avec plein de petites variations pour faire vrai
-    const grass = g.createLinearGradient(0, 0, W, H); grass.addColorStop(0, '#7fc46a'); grass.addColorStop(.5, '#74bb60'); grass.addColorStop(1, '#6cb35a');
-    g.fillStyle = grass; g.fillRect(0, 0, W, H);
-    seed = 5;
-    for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < .5 ? `rgba(40,110,40,${.05 + rnd() * .08})` : `rgba(190,230,140,${.05 + rnd() * .08})`; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 8 + rnd() * 40, 4 + rnd() * 16, rnd() * 3, 0, 7); g.fill(); }
-    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '30,90,30' : '210,240,170'},.18)`; g.fillRect(rnd() * W, rnd() * H, 1.5, 3 + rnd() * 3); } // brins d'herbe
-    // 🚶 les trottoirs pavés (avec leur bordure) puis l'asphalte
-    const band = (w, col) => { g.fillStyle = col; for (const y of STREETS_Y) g.fillRect(0, y - w / 2, W, w); for (const x of STREETS_X) g.fillRect(x - w / 2, 0, w, H); };
-    band(156, '#9a9ea8'); // l'ombre de la bordure
-    band(150, '#d4d6dc');
-    g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = 1;
-    for (const y of STREETS_Y) for (const sgn of [-1, 1]) { const y0 = y + sgn * 40, y1 = y + sgn * 75; for (let x = 0; x < W; x += 18) { g.beginPath(); g.moveTo(x, Math.min(y0, y1)); g.lineTo(x, Math.max(y0, y1)); g.stroke(); } }
-    for (const x of STREETS_X) for (const sgn of [-1, 1]) { const x0 = x + sgn * 40, x1 = x + sgn * 75; for (let y = 0; y < H; y += 18) { g.beginPath(); g.moveTo(Math.min(x0, x1), y); g.lineTo(Math.max(x0, x1), y); g.stroke(); } }
-    band(82, '#8a8d95'); // le caniveau
-    band(78, '#3d414b');
-    seed = 9; for (let i = 0; i < 14000; i++) { const horiz = rnd() < .5, a = horiz ? STREETS_Y[Math.floor(rnd() * STREETS_Y.length)] : STREETS_X[Math.floor(rnd() * STREETS_X.length)], o = (rnd() - .5) * 76, l = rnd() * (horiz ? W : H); g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.04 + rnd() * .05})`; g.fillRect(horiz ? l : a + o, horiz ? a + o : l, 2, 2); } // le grain du bitume
-    // les marquages : ligne blanche pointillée au milieu, lignes continues sur les côtés
-    g.fillStyle = 'rgba(255,255,255,.8)';
-    for (const y of STREETS_Y) { for (let x = 0; x < W; x += 46) g.fillRect(x, y - 2, 26, 4); g.fillRect(0, y - 35, W, 2); g.fillRect(0, y + 33, W, 2); }
-    for (const x of STREETS_X) { for (let y = 0; y < H; y += 46) g.fillRect(x - 2, y, 4, 26); g.fillRect(x - 35, 0, 2, H); g.fillRect(x + 33, 0, 2, H); }
-    // carrefours et passages piétons
-    for (const x of STREETS_X) for (const y of STREETS_Y) {
-      g.fillStyle = '#3d414b'; g.fillRect(x - 40, y - 40, 80, 80);
-      g.fillStyle = 'rgba(255,255,255,.92)';
-      for (let kk = -30; kk <= 30; kk += 12) { g.fillRect(x + kk - 3, y - 60, 7, 18); g.fillRect(x + kk - 3, y + 42, 7, 18); g.fillRect(x - 60, y + kk - 3, 18, 7); g.fillRect(x + 42, y + kk - 3, 18, 7); }
-    }
-    // 🏛️ la grande place pavée avec ses rosaces
-    g.fillStyle = '#c9b9a6'; g.beginPath(); g.arc(PLAZA.x, PLAZA.y, PLAZA.r + 26, 0, 7); g.fill();
-    g.fillStyle = '#e8dccb'; g.beginPath(); g.arc(PLAZA.x, PLAZA.y, PLAZA.r + 18, 0, 7); g.fill();
-    for (let r = PLAZA.r; r > 20; r -= 20) { g.strokeStyle = r % 40 ? 'rgba(150,110,80,.25)' : 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.beginPath(); g.arc(PLAZA.x, PLAZA.y, r, 0, 7); g.stroke(); }
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) { g.strokeStyle = 'rgba(150,110,80,.2)'; g.lineWidth = 2; g.beginPath(); g.moveTo(PLAZA.x, PLAZA.y); g.lineTo(PLAZA.x + Math.cos(a) * (PLAZA.r + 18), PLAZA.y + Math.sin(a) * (PLAZA.r + 18)); g.stroke(); }
-    // une allée pavée de la place jusqu'à Général
-    g.fillStyle = '#e8dccb'; g.fillRect(PLAZA.x - 50, 1240, 100, PLAZA.y - 1240);
-    // 🌳 le parc du sud et son lac
-    const park = { x0: 1880, x1: 2520, y0: 2480, y1: 2730 };
-    g.fillStyle = '#69b357'; g.fillRect(park.x0, park.y0, park.x1 - park.x0, park.y1 - park.y0);
-    g.strokeStyle = '#d9c9a6'; g.lineWidth = 14; g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx + 40, LAKE.ry + 34, 0, 0, 7); g.stroke(); // le chemin autour du lac
-    const water = g.createRadialGradient(LAKE.x - 60, LAKE.y - 30, 20, LAKE.x, LAKE.y, LAKE.rx); water.addColorStop(0, '#6fd3f5'); water.addColorStop(1, '#2a86c4');
-    g.fillStyle = '#c9b48a'; g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx + 8, LAKE.ry + 8, 0, 0, 7); g.fill();
-    g.fillStyle = water; g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for (let i = 0; i < 18; i++) { const x = LAKE.x + (rnd() - .5) * LAKE.rx * 1.4, y = LAKE.y + (rnd() - .5) * LAKE.ry * 1.2; g.beginPath(); g.moveTo(x - 14, y); g.quadraticCurveTo(x, y - 4, x + 14, y); g.stroke(); }
-    // 🌳 les arbres (vus de dessus, avec leur ombre), les buissons et les fleurs
-    seed = 21;
-    const busy = (x, y, d) => PLACES.some(p => Math.abs(p.x - x) < d && y > p.y - 230 && y < p.y + 70) || TOWERS.some(t => Math.abs(t[0] - x) < 90 && y > t[1] - 240 && y < t[1] + 30) || onRoad(x, y, 30) || Math.hypot(x - PLAZA.x, y - PLAZA.y) < PLAZA.r + 50 || Math.hypot((x - LAKE.x) / (LAKE.rx + 60), (y - LAKE.y) / (LAKE.ry + 50)) < 1 || (Math.abs(x - PLAZA.x) < 70 && y > 1230 && y < PLAZA.y);
-    const tree = (x, y, r) => {
-      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + r * .5, y + r * .45, r * 1.05, r * .7, .3, 0, 7); g.fill();
-      const c = [['#2f8a45', '#3fa85a', '#61c277'], ['#2a7a3e', '#379850', '#56b56b'], ['#3b8f3a', '#4ea84a', '#76c763']][Math.floor(rnd() * 3)];
-      for (let i = 0; i < 5; i++) { const a = i * 1.26 + rnd(), d = r * .45; g.fillStyle = c[0]; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * .62, 0, 7); g.fill(); }
-      g.fillStyle = c[1]; g.beginPath(); g.arc(x - r * .1, y - r * .1, r * .7, 0, 7); g.fill();
-      g.fillStyle = c[2]; g.beginPath(); g.arc(x - r * .3, y - r * .32, r * .32, 0, 7); g.fill();
-    };
-    for (let i = 0; i < 2400; i++) {
-      const x = 90 + rnd() * (W - 180), y = 180 + rnd() * (H - 260);
-      if (!onLand(x, y) || busy(x, y, 170)) continue;
-      const f = rnd();
-      if (f < .3) tree(x, y, 14 + rnd() * 14);
-      else if (f < .5) { g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(x + 4, y + 5, 12, 6, 0, 0, 7); g.fill(); g.fillStyle = ['#4e9c46', '#5aa84f'][Math.floor(rnd() * 2)]; g.beginPath(); g.arc(x, y, 9, 0, 7); g.arc(x + 8, y + 2, 7, 0, 7); g.arc(x - 8, y + 2, 7, 0, 7); g.fill(); }
-      else if (f < .62) { g.fillStyle = ['#ff5fa2', '#ffe600', '#ffffff', '#c64dff', '#ff9500', '#ff3b3b'][Math.floor(rnd() * 6)]; for (let kk = 0; kk < 6; kk++) { g.beginPath(); g.arc(x + (rnd() - .5) * 16, y + (rnd() - .5) * 10, 2.4, 0, 7); g.fill(); } }
-    }
-    // les arbres alignés le long des avenues, sur les trottoirs (avec leur grille au pied)
-    seed = 44;
-    for (const y of STREETS_Y) for (let x = 140; x < W - 100; x += 210) for (const sgn of [-1, 1]) { const ty = y + sgn * 92; if (STREETS_X.some(sx => Math.abs(sx - x) < 110) || !onLand(x, ty) || Math.hypot(x - PLAZA.x, ty - PLAZA.y) < PLAZA.r + 60) continue; g.fillStyle = '#6d5a48'; g.fillRect(x - 9, ty - 9, 18, 18); tree(x, ty - 4, 16); }
-    g.strokeStyle = '#8a90a0'; g.lineWidth = 10; g.strokeRect(45, 130, W - 90, H - 170); // le bord de la ville
-    // ❄️ en décembre : de la neige partout sur les pelouses et les trottoirs
-    if (xmas()) {
-      seed = 31;
-      for (let i = 0; i < 4200; i++) {
-        const x = 60 + rnd() * (W - 120), y = 130 + rnd() * (H - 180), r = 6 + rnd() * 22; if (onRoad(x, y, 4)) continue;
-        const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,255,255,${.55 + rnd() * .35})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.6, r, 0, 0, 7); g.fill();
-      }
-      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 4;
-      for (const y of STREETS_Y) for (const d of [-42, 42]) { g.beginPath(); g.moveTo(0, y + d); g.lineTo(W, y + d); g.stroke(); }
-      for (const x of STREETS_X) for (const d of [-42, 42]) { g.beginPath(); g.moveTo(x + d, 0); g.lineTo(x + d, H); g.stroke(); }
-    }
-    // 🏪 les boutiques : une rangée au bas de chaque quartier (jamais collées aux lieux)
-    seed = 77; shops.length = 0;
-    for (let c = 0; c < BLOCK_X.length - 1; c++) for (let r = 0; r < BLOCK_Y.length - 1; r++) {
-      if (c === 2 && r === 1) continue; // la grande place
-      const L = BLOCK_X[c], w = BLOCK_X[c + 1] - L, n = w > 700 ? 4 : 3;
-      for (let i = 0; i < n; i++) shops.push({ x: L + 135 + i * ((w - 270) / (n - 1)), y: BLOCK_Y[r] + 645, k: Math.floor(rnd() * SHOP_TYPES.length), h: rnd() * .8 });
-    }
-    // tous les types de boutiques existent au moins une fois
-    SHOP_TYPES.forEach((_, i) => { if (!shops.some(o => o.k === i) && shops[i]) shops[i].k = i; });
-    palms.sort((a, b) => a.y - b.y);
-    // les lampadaires ne se plantent pas devant la vitrine d'une boutique
-    for (let i = lamps.length - 1; i >= 0; i--) { const l = lamps[i]; if (shops.some(o => Math.abs(o.x - l.x) < 78 && l.y > o.y - 10 && l.y < o.y + 60)) lamps.splice(i, 1); }
+    const COL = { downtown: '#cfcac0', beach: '#ead9a2', seaside: '#d9dcc0', residential: '#8fc27a', hills: '#7fa765', commercial: '#c8c8bf', marina: '#d4d8cc', park: '#6fb85a' };
+    const C = 150; for (let x = 0; x < W; x += C) for (let y = 0; y < H; y += C) { g.fillStyle = M.inWater(x + C / 2, y + C / 2) ? '#2f86c4' : COL[M.district(x + C / 2, y + C / 2)] || '#8fc27a'; g.fillRect(x, y, C + 1, C + 1); }
+    const path = r => { g.beginPath(); r.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
+    g.lineJoin = g.lineCap = 'round';
+    for (const r of M.ROADS) { g.strokeStyle = '#d6d6da'; g.lineWidth = r.w + M.SW * 2; path(r); g.stroke(); }
+    for (const r of M.ROADS) { g.strokeStyle = r.kind === 'hwy' ? '#4a4d55' : '#3d414b'; g.lineWidth = r.w; path(r); g.stroke(); }
+    g.setLineDash([60, 60]); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 6; for (const r of M.ROADS) { path(r); g.stroke(); } g.setLineDash([]);
+    for (const b of M.BRIDGES) { g.save(); g.translate(b.x, b.y); g.rotate(b.ang); g.fillStyle = '#a58a5c'; g.fillRect(-b.len / 2, -b.w / 2, b.len, b.w); g.fillStyle = '#3d414b'; g.fillRect(-b.len / 2, -b.w / 2 + M.SW, b.len, b.w - M.SW * 2); g.restore(); }
+    g.fillStyle = '#8a6d45'; g.fillRect(M.PIER.x - M.PIER.w / 2, M.PIER.y0, M.PIER.w, M.PIER.y1 - M.PIER.y0); g.beginPath(); g.arc(M.PIER.x, M.PIER.y1 - 80, 260, 0, 7); g.fill(); for (const d of M.DOCKS) g.fillRect(d.x - d.w / 2, d.y0, d.w, d.y1 - d.y0);
+    g.fillStyle = '#e8dccb'; g.beginPath(); g.arc(M.PLAZA.x, M.PLAZA.y, M.PLAZA.r - 85, 0, 7); g.fill(); g.fillStyle = '#6fd3f5'; g.beginPath(); g.arc(M.PLAZA.x, M.PLAZA.y, 190, 0, 7); g.fill();
+    const ROOF = { tower: '#5d6474', deco: '#f3b5c4', flat: '#e8d6b0', house: '#b5573a', villa: '#f6f6f2', box: '#8d98a6', place: '#7a5cff', shop: '#e8c070' };
+    for (const b of BD.buildings) { g.save(); g.translate(b.x, b.y); g.rotate(b.ang); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(-b.w / 2 + 14, -b.d / 2 + 14, b.w, b.d); g.fillStyle = ROOF[b.type] || '#999'; g.fillRect(-b.w / 2, -b.d / 2, b.w, b.d); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 6; g.strokeRect(-b.w / 2, -b.d / 2, b.w, b.d); g.restore(); }
+    for (const t of BD.trees) { g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(t.x + 12, t.y + 12, 44 * t.s, 0, 7); g.fill(); g.fillStyle = t.kind === 'palm' ? '#3fa34d' : '#2e7d3a'; g.beginPath(); g.arc(t.x, t.y, 42 * t.s, 0, 7); g.fill(); }
+    for (const u of BD.umbrellas) { g.fillStyle = ['#ff3b30', '#2fa8ff', '#ffd23f', '#ff4fd8', '#34c759', '#ffffff'][u.c % 6]; g.beginPath(); g.arc(u.x, u.y, 60, 0, 7); g.fill(); }
+    // 🏪 les boutiques et les palmiers (pour les dessins debout)
+    shops.length = 0; for (const o of BD.shops) shops.push({ x: Math.round(o.x), y: Math.round(o.y), k: o.k, h: o.h || 0 });
+    palms.length = 0;
   }
   // 🏪 une boutique ou un immeuble avec son enseigne néon
   function drawShop(o, t, n) {
@@ -204,7 +136,7 @@ const Island = (() => {
   }
   // 🚗 les voitures qui roulent dans les rues
   const CARS = ['🚗', '🚕', '🚙', '🏎️', '🚌', '🛵', '🚓'];
-  const cars = Array.from({ length: 40 }, (_, i) => ({ h: i % 2 === 0, line: i % (i % 2 === 0 ? STREETS_Y.length : STREETS_X.length), sp: (70 + (i * 37) % 80) * (i % 4 < 2 ? 1 : -1), off: (i * 433) % W, e: CARS[i % CARS.length] }));
+  const cars = Array.from({ length: 0 }, (_, i) => ({ h: i % 2 === 0, line: i % (i % 2 === 0 ? STREETS_Y.length : STREETS_X.length), sp: (70 + (i * 37) % 80) * (i % 4 < 2 ? 1 : -1), off: (i * 433) % W, e: CARS[i % CARS.length] }));
   function drawCars(t) {
     ctx.font = '30px "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
     for (const c of cars) {
@@ -221,7 +153,7 @@ const Island = (() => {
     }
   }
   // 🌈 les arches néon au-dessus des avenues
-  const ARCHES = [[1800, 620], [2600, 620], [1800, 2060], [2600, 2060], [1000, 1340], [3400, 1340]];
+  const ARCHES = [];
   function drawArch(a, t, n) {
     const [x, y] = a, vert = true, span = 62;
     ctx.save(); ctx.translate(x, y);
@@ -510,7 +442,8 @@ const Island = (() => {
   function nightLevel() { const n = Date.now(); if (n - nightCache.at > 20000) nightCache = { at: n, v: nightLevel0() }; return nightCache.v; }
   function nightLevel0() {
     const h = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: 'numeric' }).split(':').map(Number);
-    const x = h[0] + (h[1] || 0) / 60;
+    let x = h[0] + (h[1] || 0) / 60;
+    try { const f = localStorage.getItem('lc_hour'); if (f) x = +f; } catch (e) {} // (pour les tests : une heure choisie)
     if (x >= 8 && x < 18) return 0; if (x >= 18 && x < 21) return (x - 18) / 3 * .75; if (x >= 21 || x < 6) return .75; return .75 - (x - 6) / 2 * .75;
   }
   const mix = (a, b, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
@@ -1337,12 +1270,9 @@ const Island = (() => {
   // ======================================================================
   //  ✨ L'Île en plus beau : lampadaires néon, guirlandes, fontaine, bateaux, dauphins, montgolfière, lucioles
   // ======================================================================
-  const FOUNTAIN = { x: 2200, y: 1440 };
+  const FOUNTAIN = { x: CMAP.PLAZA.x, y: CMAP.PLAZA.y };
   const LAMP_COLORS = ['#ff2d55', '#ff4fd8', '#c64dff', '#2fa8ff', '#38dce6', '#2bff88', '#ffd34d', '#ff8a1f'];
-  const lamps = [];
-  { let k = 0;
-    for (const y of STREETS_Y) for (let x = 120; x < W - 100; x += 190) for (const side of [-62, 62]) { const ly = y + side; if (onLand(x, ly) && !STREETS_X.some(sx => Math.abs(sx - x) < 90) && !(x > LAKE.x - LAKE.rx - 80 && x < LAKE.x + LAKE.rx + 80 && ly > LAKE.y - 200) && Math.hypot(x - PLAZA.x, ly - PLAZA.y) > PLAZA.r + 40 && !PLACES.some(p => Math.hypot(p.x - x, p.y - ly) < 75)) lamps.push({ x, y: ly + (side > 0 ? 8 : 0), c: LAMP_COLORS[k++ % LAMP_COLORS.length] }); }
-    for (const x of STREETS_X) for (let y = 130; y < H - 100; y += 190) for (const side of [-62, 62]) { const lx = x + side; if (onLand(lx, y) && !STREETS_Y.some(sy => Math.abs(sy - y) < 90) && Math.hypot(lx - PLAZA.x, y - PLAZA.y) > PLAZA.r + 40 && !PLACES.some(p => Math.hypot(p.x - lx, p.y - y) < 75)) lamps.push({ x: lx, y, c: LAMP_COLORS[k++ % LAMP_COLORS.length] }); } }
+  const lamps = []; // (les lampadaires sont dans la Ville 3D)
   const boats = [{ a: 0, sp: .03, r: 1.12, e: '⛵' }, { a: 2.4, sp: -.022, r: 1.18, e: '🛥️' }, { a: 4.3, sp: .018, r: 1.24, e: '🚤' }];
   const flies = Array.from({ length: 70 }, () => ({ x: 300 + Math.random() * (W - 600), y: 300 + Math.random() * (H - 600), p: Math.random() * 6 }));
   let dolphin = { at: 0, x: 0, y: 0 };
@@ -1653,9 +1583,9 @@ const Island = (() => {
   function nearPlace(mine) {
     if (!mine) return;
     let best = null, bd = 120;
-    for (const p of PLACES) { const d = Math.hypot(p.x - mine.x, p.y + 30 - mine.y); if (d < bd && (p.inst || state.rooms?.some(r => r.slug === p.slug))) { bd = d; best = p; } }
+    for (const p of PLACES) { const d = Math.hypot(p.x - mine.x, p.y - mine.y); if (d < bd && (p.inst || state.rooms?.some(r => r.slug === p.slug))) { bd = d; best = p; } }
     // 🏪 les boutiques de la Ville : on peut entrer dedans
-    for (const o of shops) { const d = Math.hypot(o.x - mine.x, o.y + 18 - mine.y); if (d < 70 && d < bd) { bd = d; best = o; } }
+    for (const o of shops) { const d = Math.hypot(o.x - mine.x, o.y - mine.y); if (d < 90 && d < bd) { bd = d; best = o; } }
     if (best === near) return;
     near = best;
     const card = root.querySelector('.isl-enter');
@@ -1961,9 +1891,9 @@ const Island = (() => {
       }
       // clic sur un lieu : on y va ; clic sur l'eau : on va au bord le plus proche
       const place = PLACES.find(p => Math.hypot(p.x - x, p.y - y) < 70);
-      if (place) { target = { x: place.x, y: place.y + 50 }; return; }
+      if (place) { target = { x: place.x, y: place.y }; return; }
       const shop = shops.find(o => Math.abs(o.x - x) < 62 && y < o.y + 6 && y > o.y - 190);
-      if (shop) { target = { x: shop.x, y: shop.y + 22 }; return; }
+      if (shop) { target = { x: shop.x, y: shop.y }; return; }
       if (onLand(x, y)) target = { x, y };
       else { let tx = x, ty = y; for (let k = 0; k < 40 && !onLand(tx, ty); k++) { tx += (W / 2 - tx) * .05; ty += (H / 2 - ty) * .05; } target = { x: tx, y: ty }; }
     };

@@ -3803,7 +3803,7 @@ body { background:
 /* 🎥 la Ville en 3D */
 .isl-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; display: block; }
 .isl-3d.hidden { display: none; }
-.island.view3d > canvas:not(.isl-3d) { visibility: hidden; }
+.island.view3d > canvas:not(.isl-3d):not(.c3-map) { visibility: hidden; }
 .island.view3d::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.28) 100%); } /* un léger assombrissement des bords, comme une caméra */
 .isl-cam { flex: none; font-weight: 800; }
 /* 🕹️ le joystick de la vue 3D */
@@ -4378,7 +4378,7 @@ body.casino-open .modal-back { z-index: 2100; }
 @media (max-width: 600px) { .cs-kspd { font-size: 26px; } .cs-klap { font-size: 15px; } }
 
 /* ---------- La Ville : uniquement en 3D (écran de chargement à la place du plan) ---------- */
-.island.load3d > canvas:not(.isl-3d) { visibility: hidden; }
+.island.load3d > canvas:not(.isl-3d):not(.c3-map) { visibility: hidden; }
 .island.load3d::before { content: '🏙️ La Ville arrive…'; position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: #fff; font: 800 20px Outfit, Inter, sans-serif; background: radial-gradient(ellipse at center, #2a1a50, #07050f 70%); pointer-events: none; animation: load3dPulse 1.6s ease-in-out infinite; }
 @keyframes load3dPulse { 50% { color: #ff9be8; } }
 .cs-ride { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(10,6,20,.75); padding: 8px 14px; border-radius: 999px; pointer-events: auto; border: 1px solid rgba(255,43,214,.4); }
@@ -4859,3 +4859,11 @@ body.fl-on { overflow: hidden; }
 .voice-listening.ghost { color: #c8b6ff; }
 .voice-chip .mic-force { font-size: .8rem; }
 @media (prefers-reduced-motion: reduce) { .voice-chip.forced, .voice-lock-info { animation: none !important; } }
+
+/* 🗺️ la mini-carte de la Ville 3D (radar) et 🚕 le taxi */
+.c3-map { position: absolute; right: 14px; top: calc(110px + env(safe-area-inset-top)); width: 124px; height: 124px; border-radius: 50%; z-index: 6; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.c3-taxi { position: absolute; right: 14px; top: calc(64px + env(safe-area-inset-top)); z-index: 6; border-radius: 999px; padding: 8px 16px; font-weight: 800; background: linear-gradient(135deg, #ffd23f, #ff9f1c); color: #1a1030; border: 0; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.c3-taxi-list { display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow: auto; }
+.c3-taxi-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+@media (max-width: 700px) { .c3-map { width: 104px; height: 104px; left: auto; right: 10px; top: calc(108px + env(safe-area-inset-top)); } .c3-taxi { top: calc(64px + env(safe-area-inset-top)); right: 10px; padding: 6px 12px; } }
+@media (min-width: 701px) { .island.view3d .car3d { bottom: auto; top: calc(248px + env(safe-area-inset-top)); } }

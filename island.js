@@ -7,8 +7,9 @@
 // Le serveur garde la position de chacun et relaie tout (rien n'est enregistré, sauf les réglages des maisons).
 
 // Taille et zone où l'on peut marcher pour chaque type de lieu (même formules côté navigateur)
+const CityMap = require('./public/js/citymap.js'); // 🗺️ le plan de la Ville du bord de mer (le même que dans le navigateur)
 const SCENES = {
-  island: { W: 5800, H: 2900, walk: (x, y) => x > 70 && x < 5730 && y > 160 && y < 2840 && Math.hypot((x - 2200) / 300, (y - 2600) / 105) > 1 }, // la grande ville du Paradise
+  island: { W: CityMap.W, H: CityMap.H, walk: CityMap.walk }, // la grande ville du Paradise
   club: { W: 1200, H: 760, walk: (x, y) => x > 60 && x < 1140 && y > 290 && y < 720 },
   cinema: { W: 1200, H: 800, walk: (x, y) => x > 60 && x < 1140 && y > 575 && y < 770 },
   // la grande maison : 4 pièces séparées par des murs avec des portes (même formule côté navigateur)
@@ -27,7 +28,8 @@ const PUBLIC = ['club', 'cinema', 'pool', 'cafe', 'arcade', 'campfire'];
 const kindOf = scene => (scene.startsWith('house:') ? 'house' : scene);
 // Où l'on arrive en entrant, et où l'on ressort sur l'île
 const ENTRY = { club: [600, 690], cinema: [600, 740], house: [460, 1010], pool: [600, 690], cafe: [550, 650], arcade: [600, 690], campfire: [600, 690] };
-const DOORS = { club: [1250, 1440], cinema: [2850, 1440], house: [450, 1440], pool: [3590, 1440], cafe: [1560, 1440], arcade: [450, 2160], campfire: [3590, 2160] };
+// (devant la porte du lieu, dans la nouvelle ville)
+const DOORS = Object.fromEntries(Object.entries({ club: 'complex', cinema: 'cinema', house: 'houses', pool: 'pool', cafe: 'cafe', arcade: 'arcade', campfire: 'campfire' }).map(([k, p]) => { const P = CityMap.placeOf(p); return [k, P ? [Math.round(P.x), Math.round(P.y)] : CityMap.spawn()]; }));
 // Actions possibles dans chaque lieu
 const ACTIONS = {
   island: ['dance', 'eat'],
@@ -77,7 +79,7 @@ module.exports = function setupIsland({ io, db, modScan, isStaff, getUser, notif
   // 💤 Ceux qui se déconnectent restent dans la Ville (endormis) à l'endroit où ils étaient
   db.exec('CREATE TABLE IF NOT EXISTS island_spots (user_id INTEGER PRIMARY KEY, x REAL NOT NULL, y REAL NOT NULL, at INTEGER NOT NULL)');
   // 🏙️ la nouvelle grande ville : les anciennes positions ne veulent plus rien dire, on repart de la place
-  try { if (!db.prepare("SELECT 1 FROM settings WHERE key='cityV2'").get()) { db.prepare('DELETE FROM island_spots').run(); db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('cityV2','1')").run(); } } catch (e) {}
+  try { if (!db.prepare("SELECT 1 FROM settings WHERE key='cityV3'").get()) { db.prepare('DELETE FROM island_spots').run(); db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('cityV3','1')").run(); } } catch (e) {}
   const spotOf = uid => db.prepare('SELECT x, y FROM island_spots WHERE user_id=?').get(uid);
   function offlineOut(r) {
     const u = getUser(r.user_id); if (!u || u.banned) return null;
@@ -104,7 +106,7 @@ module.exports = function setupIsland({ io, db, modScan, isStaff, getUser, notif
   const boards = new Map(); // scene -> meilleurs scores de la salle d'arcade (jusqu'au redémarrage)
   const boardOf = scene => { let b = boards.get(scene); if (!b) { b = { darts: [], jackpots: 0, prizes: 0 }; boards.set(scene, b); } return b; };
   const inScene = scene => [...players.values()].filter(p => p.scene === scene);
-  const spawn = () => { for (let i = 0; i < 40; i++) { const x = 2120 + Math.random() * 160, y = 1570 + Math.random() * 40; /* sur la grande place */ if (SCENES.island.walk(x, y)) return [x, y]; } return [1200, 950]; };
+  const spawn = () => CityMap.spawn(); // sur la grande place
   const sockOf = p => [...p.sockets].map(sid => io.sockets.sockets.get(sid)).filter(Boolean);
   const emitScene = (scene, ev, data) => io.to(roomOf(scene)).emit(ev, data);
 
@@ -287,6 +289,15 @@ module.exports = function setupIsland({ io, db, modScan, isStaff, getUser, notif
         socket.emit('island_scene', sceneState(p.scene, uid));
       }
       ack(cb, { ok: true });
+    });
+    // 🚕 le taxi : on va directement devant un lieu de la Ville (elle est grande !)
+    let lastTaxi = 0;
+    socket.on('island_taxi', (key, ack) => {
+      const p = players.get(uid), P = CityMap.placeOf(String(key || ''));
+      if (!p || p.scene !== 'island' || !P) return ack && ack({ error: 'Ce lieu n\'existe pas' });
+      if (now() - lastTaxi < 4000) return ack && ack({ error: 'Le taxi arrive, patiente un peu 🚕' });
+      lastTaxi = now(); const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 30, y = P.y + Math.sin(a) * 30;
+      teleport(uid, CityMap.walk(x, y) ? x : P.x, CityMap.walk(x, y) ? y : P.y); ack && ack({ ok: true });
     });
     socket.on('island_move', pos => {
       const p = me();

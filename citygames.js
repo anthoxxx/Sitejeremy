@@ -3,7 +3,9 @@ const DAY = 86400000;
 const parisDay = (ts = Date.now()) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
 const parisHour = () => Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', hour12: false }).format(Date.now()));
 // Les lieux connus de la Ville (pour les indices)
-const LANDMARKS = [['le Paradise Club', 1250, 1370], ['le Ciné Paradise', 2850, 1370], ['le quartier des maisons', 450, 1370], ['la piscine', 3590, 1370], ['le Café Paradise', 1560, 1370], ['la salle d\'arcade', 450, 2090], ['le feu de camp', 3590, 2090], ['la grande fontaine', 2200, 1440], ['le lac du parc', 2200, 2600], ['la Voyante', 2050, 650], ['le Karaoké', 1250, 2090], ['la Roue', 3830, 1370]];
+const CityMap = require('./public/js/citymap.js'); // 🗺️ le plan de la Ville du bord de mer
+const LANDMARK_NAMES = { complex: 'le Paradise Complex', cinema: 'le Ciné Paradise', houses: 'le quartier des maisons', pool: 'le parc aquatique', cafe: 'le Café Paradise', arcade: 'la salle d\'arcade', campfire: 'le feu de camp sur la plage', general: 'la grande fontaine', roue: 'la grande roue de la jetée', patchnote: 'le phare', garage: 'le garage', dealer: 'la concession auto', mall: 'le centre commercial', rencontres: 'le parc du lac', fierte: 'l\'arche arc-en-ciel', tv: 'la tour de la TV', fortune: 'la voyante', station: 'la station-service' };
+const LANDMARKS = Object.entries(LANDMARK_NAMES).map(([k, n]) => { const p = CityMap.placeOf(k); return p ? [n, Math.round(p.x), Math.round(p.y)] : null; }).filter(Boolean);
 const RIDDLES = [
   'Je dors là où les néons ne dorment jamais… Trouve-moi avant les autres ! 🗝️',
   'Un pirate a caché son coffre dans la Ville. Il a laissé des indices… à toi de jouer ! 🏴‍☠️',
@@ -12,8 +14,9 @@ const RIDDLES = [
   'Un coffre magique apparaît chaque jour à un endroit différent. Aujourd\'hui, il t\'attend… ✨',
 ];
 // Le circuit de course : des points de passage dans les rues (dans l'ordre), un tour complet
-const CHECKPOINTS = [[1000, 980], [1800, 980], [2600, 980], [3400, 980], [3400, 1700], [3400, 2420], [2600, 2420], [1800, 2420], [1000, 2420], [200, 2420], [200, 1700], [200, 980], [600, 980]];
-const START = [[600, 960], [600, 1000], [540, 960], [540, 1000], [480, 960], [480, 1000], [420, 960], [420, 1000]];
+// (un tour du centre-ville par les avenues, dans la nouvelle ville)
+const CHECKPOINTS = [...CityMap.CHECKPOINTS.slice(1), CityMap.CHECKPOINTS[0]];
+const START = (() => { const [a, b] = CityMap.CHECKPOINTS, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, o = []; for (let i = 0; i < 8; i++) { const back = 80 + Math.floor(i / 2) * 70, side = (i % 2 ? 1 : -1) * 40; o.push([Math.round(a[0] + ux * back - uy * side), Math.round(a[1] + uy * back + ux * side)]); } return o; })();
 
 module.exports = function setupCityGames({ db, io, coins, notify, track = () => {}, getUser, island, emitToUser, botSay = () => {}, throttled }) {
   const now = () => Date.now();
@@ -25,19 +28,20 @@ module.exports = function setupCityGames({ db, io, coins, notify, track = () => 
   function today() {
     const day = parisDay();
     let t = db.prepare('SELECT * FROM treasure WHERE day=?').get(day);
+    if (t && t.created_at < Date.parse('2026-11-30T00:00:00Z')) { db.prepare('DELETE FROM treasure WHERE day=?').run(day); t = null; } // l'ancienne ville
     if (!t) {
-      const x = 160 + Math.random() * 3880, y = 240 + Math.random() * 2520;
+      let x = 0, y = 0; for (let k = 0; k < 200; k++) { x = 400 + Math.random() * (CityMap.W - 800); y = 400 + Math.random() * (CityMap.H - 800); const r = CityMap.roadNear(x, y); if (CityMap.walk(x, y) && !CityMap.inWater(x, y) && (!r || r.e > 10) && CityMap.district(x, y) !== 'hills') break; }
       db.prepare('INSERT OR IGNORE INTO treasure (day,x,y,riddle,created_at) VALUES (?,?,?,?,?)').run(day, x, y, Math.floor(Math.random() * RIDDLES.length), now());
       t = db.prepare('SELECT * FROM treasure WHERE day=?').get(day);
     }
     return t;
   }
-  const zoneOf = (x, y) => `${y < 1100 ? 'au nord' : y < 1950 ? 'au centre' : 'au sud'}${x < 1500 ? '-ouest' : x < 2800 ? '' : '-est'}`.replace('au centre', 'en plein centre').replace(/^en plein centre-/, 'au centre-');
+  const zoneOf = (x, y) => CityMap.zoneName(x, y);
   function hints(t) {
     const h = parisHour(), [name, lx, ly] = LANDMARKS.reduce((b, l) => (Math.hypot(l[1] - t.x, l[2] - t.y) < Math.hypot(b[1] - t.x, b[2] - t.y) ? l : b));
-    const out = [`🧭 Le coffre est caché ${zoneOf(t.x, t.y)} de la Ville.`];
+    const out = [`🧭 Le coffre est caché ${zoneOf(t.x, t.y)}.`];
     if (h >= 12) out.push(`📍 Il n'est pas très loin de ${name}.`);
-    if (h >= 18) out.push(`👣 Il est à environ ${Math.round(Math.hypot(lx - t.x, ly - t.y) / 10) * 10} pas de ${name}, plutôt vers ${Math.abs(t.x - lx) > Math.abs(t.y - ly) ? (t.x > lx ? 'l\'est' : 'l\'ouest') : (t.y > ly ? 'le sud' : 'le nord')}.`);
+    if (h >= 18) out.push(`👣 Il est à environ ${Math.round(Math.hypot(lx - t.x, ly - t.y) / 18 / 10) * 10} pas de ${name}, plutôt vers ${Math.abs(t.x - lx) > Math.abs(t.y - ly) ? (t.x > lx ? 'l\'est' : 'l\'ouest') : (t.y > ly ? 'le sud' : 'le nord')}.`);
     const next = h < 12 ? 'midi' : h < 18 ? '18 h' : null;
     return { list: out, next };
   }
@@ -99,7 +103,7 @@ module.exports = function setupCityGames({ db, io, coins, notify, track = () => 
     if (race.state !== 'running' || now() < race.startAt) return;
     const r = race.racers.get(uid); if (!r || r.done) return;
     const [cx, cy] = CHECKPOINTS[r.cp];
-    if (Math.hypot(cx - x, cy - y) > 75) return;
+    if (Math.hypot(cx - x, cy - y) > 150) return;
     r.cp++;
     if (r.cp >= CHECKPOINTS.length) { r.done = now(); const rank = [...race.racers.values()].filter(v => v.done).length; emitToUser(uid, 'race_finish', { rank, ms: r.done - race.startAt }); if ([...race.racers.values()].every(v => v.done)) return finish(); if (rank === 1) { clearTimeout(race.timer); race.timer = setTimeout(finish, 30000); race.endAt = now() + 30000; } }
     broadcast();
