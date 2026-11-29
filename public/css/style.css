@@ -4849,3 +4849,13 @@ body.fl-on { overflow: hidden; }
 .voice-chip.mic-float.dragging { cursor: grabbing; opacity: .9; box-shadow: 0 16px 40px rgba(0, 0, 0, .7); animation: none; }
 .voice-chip.mic-float .voice-x { position: static; }
 .voice-chip .mic-detach { opacity: .7; }
+
+/* 🔴 micros coupés par le staff */
+.voice-chip.forced { border-color: #ff3b4e !important; background: rgba(255, 59, 78, .16); box-shadow: 0 0 0 3px rgba(255, 59, 78, .25), 0 0 16px rgba(255, 59, 78, .45) !important; animation: micForced 1.6s ease-in-out infinite !important; }
+.voice-chip.forced .avatar { filter: grayscale(.4); box-shadow: 0 0 0 2px #ff3b4e; }
+@keyframes micForced { 50% { box-shadow: 0 0 0 5px rgba(255, 59, 78, .15), 0 0 26px rgba(255, 59, 78, .6); } }
+.voice-chip.ghost { opacity: .6; border-style: dashed; }
+.voice-lock-info { padding: 3px 10px; border-radius: 999px; background: rgba(255, 59, 78, .18); color: #ff8a95; font-weight: 800; font-size: .8rem; border: 1px solid rgba(255, 59, 78, .5); animation: micForced 1.6s ease-in-out infinite; }
+.voice-listening.ghost { color: #c8b6ff; }
+.voice-chip .mic-force { font-size: .8rem; }
+@media (prefers-reduced-motion: reduce) { .voice-chip.forced, .voice-lock-info { animation: none !important; } }

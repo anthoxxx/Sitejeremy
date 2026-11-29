@@ -273,7 +273,8 @@ function joinRoom(slug) {
     state.view = { type: 'room', slug };
     typers.clear(); renderTyping();
     state.currentRoom = res.room;
-    state.voice.set(slug, (res.voice || []).map(p => ({ ...p, micEnd: p.micLeft ? Date.now() + p.micLeft : 0 })));
+    state.voice.set(slug, (res.voice || []).filter(p => !p.hidden || isStaff()).map(p => ({ ...p, micEnd: p.micLeft ? Date.now() + p.micLeft : 0 })));
+    (state.voiceLock ||= new Map()).set(slug, res.voiceLock || null);
     try { localStorage.setItem('lc_room', slug); } catch (e) {}
     $('headProfile').classList.add('hidden');
     setPlaceholder(`Message dans ${res.room.name}…`);

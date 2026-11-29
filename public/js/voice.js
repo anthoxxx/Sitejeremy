@@ -53,10 +53,13 @@ const Voice = {
   relayTo: new Set(),  // personnes à qui on envoie notre voix par le site (connexion directe impossible)
   relayProc: null,
   autoListen: (() => { try { return localStorage.getItem('lc_autolisten') === '1'; } catch (e) { return false; } })(),
+  autoGhost: (() => { try { return localStorage.getItem('lc_autoghost') === '1'; } catch (e) { return false; } })(), // 🕵️ staff : écoute invisible en ouvrant un salon
+  ghost: false,   // j'écoute en invisible (staff)
+  forced: false,  // 🔴 mon micro a été coupé par le staff
   facing: 'user',      // caméra avant / arrière (téléphone)
 
   // listen = true : écouter le vocal sans micro
-  async join(listen = false) {
+  async join(listen = false, ghost = false) {
     if (this.joining || state.view?.type !== 'room') return;
     window.ProxVoice?.stop(true); // un seul vocal à la fois
     if (!listen && state.view.slug !== 'douane' && !mediaOk('voice')) return askVerify('voice');
@@ -78,12 +81,15 @@ const Voice = {
       try { this.ice = (await api('/api/ice')).iceServers; } catch (e) { this.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
     }
     const slug = state.view?.slug;
-    socket.emit('voice_join', listen ? { listen: true } : null, res => {
+    socket.emit('voice_join', ghost ? { listen: true, ghost: true } : listen ? { listen: true } : null, res => {
       this.joining = false;
       if (!res || res.error) { this.stopLocal(); renderVoice(); return res?.needVoice ? askVerify('voice') : toast(res ? res.error : 'Erreur vocal'); }
       this.slug = slug;
-      this.listening = listen;
-      this.muted = listen;
+      this.listening = listen || ghost;
+      this.ghost = !!ghost;
+      this.muted = listen || ghost;
+      this.forced = !!res.forced;
+      if (this.forced) { this.muted = true; this.stream?.getAudioTracks().forEach(t => { t.enabled = false; }); socket.emit('voice_mute', true); toast('🔴 Les micros sont coupés par le staff pour le moment : tu es bien dans le vocal, tu entends tout'); }
       this.audioCtx();
       if (this.stream) this.meter('me', this.stream);
       this.camBlocked = new Set(res.camBlocked || []);
@@ -102,9 +108,15 @@ const Voice = {
     this.stopRelayCapture();
     this.stopLocal();
     this.slug = null;
-    this.listening = false;
+    this.listening = false; this.ghost = false; this.forced = false;
     this.camViewers = []; this.blockedMe = new Set(); this.askMe = new Set(); this.camAsked = new Set(); this.camAllowed = new Set(); lastWatch = '';
     this.joining = false;
+    renderVoice();
+  },
+  setAutoGhost(on) {
+    this.autoGhost = on;
+    try { localStorage.setItem('lc_autoghost', on ? '1' : '0'); } catch (e) {}
+    if (on) maybeAutoListen();
     renderVoice();
   },
   setAutoListen(on) {
@@ -208,6 +220,7 @@ const Voice = {
   },
 
   toggleMute() {
+    if (this.forced && this.muted) return toast('🔴 Ton micro a été coupé par le staff : il sera rendu quand ça se sera calmé');
     this.muted = !this.muted;
     if (this.stream) this.stream.getAudioTracks().forEach(t => { t.enabled = !this.muted; });
     socket.emit('voice_mute', this.muted);
@@ -481,12 +494,13 @@ function renderVoice() {
   /* 🎧 ceux qui écoutent : on voit leur pseudo (les 8 premiers, puis « +N ») */
   const listenInfo = listeners.length ? el('div', { class: 'voice-listeners', title: 'En écoute : ' + listeners.map(p => p.username).join(', ') },
     el('span', { class: 'vl-lbl' }, `🎧 ${listeners.length} écoute${listeners.length > 1 ? 'nt' : ''} :`),
-    ...listeners.slice(0, 8).map(p => el('span', { class: 'vl-chip', title: p.username + ' écoute', onclick: () => typeof openProfile === 'function' && openProfile(p.userId) }, LC.avatar(p), el('span', { class: 'vl-name' }, p.username), p.video ? el('span', { title: 'Caméra allumée' }, '📷') : null)),
+    ...listeners.slice(0, 8).map(p => el('span', { class: 'vl-chip', title: p.username + ' écoute', onclick: () => typeof openProfile === 'function' && openProfile(p.userId) }, LC.avatar(p), el('span', { class: 'vl-name' }, p.username), p.hidden ? el('span', { title: 'Écoute invisible (staff)' }, '🕵️') : null, p.video ? el('span', { title: 'Caméra allumée' }, '📷') : null)),
     listeners.length > 8 ? el('span', { class: 'vl-more' }, '+' + (listeners.length - 8)) : null) : null;
   let ctrl;
   if (speaking) {
     ctrl = el('div', { class: 'voice-ctrl' },
-      el('button', { class: 'btn btn-sm' + (Voice.muted ? ' btn-danger' : ''), title: Voice.muted ? 'Rallumer le micro' : 'Couper le micro', onclick: () => Voice.toggleMute() }, Voice.muted ? '🔇' : '🎤', el('span', { class: 'lbl' }, Voice.muted ? ' Micro coupé' : ' Micro')),
+      Voice.forced ? el('button', { class: 'btn btn-sm btn-danger mic-forced-btn', title: 'Micro coupé par le staff', onclick: () => Voice.toggleMute() }, '🔴', el('span', { class: 'lbl' }, ' Coupé par le staff'))
+        : el('button', { class: 'btn btn-sm' + (Voice.muted ? ' btn-danger' : ''), title: Voice.muted ? 'Rallumer le micro' : 'Couper le micro', onclick: () => Voice.toggleMute() }, Voice.muted ? '🔇' : '🎤', el('span', { class: 'lbl' }, Voice.muted ? ' Micro coupé' : ' Micro')),
       ...camButtons(),
       el('button', { class: 'btn btn-sm' + (Voice.deaf ? ' btn-danger' : ''), title: 'Son', onclick: () => Voice.toggleDeaf() }, Voice.deaf ? '🔈' : '🎧', el('span', { class: 'lbl' }, Voice.deaf ? ' Son coupé' : ' Son')),
       el('button', { class: 'btn btn-sm', title: 'Régler le volume', onclick: () => openVoiceVolume() }, '🔊', el('span', { class: 'lbl' }, ' ' + pct(Voice.master))),
@@ -495,10 +509,11 @@ function renderVoice() {
       el('button', { class: 'btn btn-sm btn-danger', onclick: () => Voice.leave() }, '📞'));
   } else if (listening) {
     ctrl = el('div', { class: 'voice-ctrl' },
-      el('span', { class: 'voice-listening' }, '🎧 Tu écoutes'),
+      el('span', { class: 'voice-listening' + (Voice.ghost ? ' ghost' : '') }, Voice.ghost ? '🕵️ Écoute invisible' : '🎧 Tu écoutes'),
       ...camButtons(),
       el('button', { class: 'btn btn-sm', title: 'Régler le volume', onclick: () => openVoiceVolume() }, '🔊', el('span', { class: 'lbl' }, ' ' + pct(Voice.master))),
       el('button', { class: 'btn btn-sm btn-primary', title: 'Prendre la parole (avec ton micro)', onclick: () => Voice.join() }, '🎙️', el('span', { class: 'lbl' }, ' Parler')),
+      isStaff() ? ghostAutoBtn() : null,
       el('button', { class: 'btn btn-sm' + (Voice.autoListen ? ' btn-ok' : ''), title: 'Écouter tout seul le vocal quand j\'arrive dans un salon', onclick: () => Voice.setAutoListen(!Voice.autoListen) }, Voice.autoListen ? '🔁 Auto ✓' : '🔁 Auto'),
       el('button', { class: 'btn btn-sm', title: 'Traduction du vocal', onclick: () => VoiceCap.panel() }, '🌐'),
       el('button', { class: 'btn btn-sm', title: 'Écrire pour parler : les autres entendent ton texte à voix haute', onclick: () => A11y.sayBox() }, '⌨️'),
@@ -506,17 +521,26 @@ function renderVoice() {
   } else {
     ctrl = el('div', { class: 'voice-ctrl' },
       el('button', { class: 'btn btn-sm', title: 'Entendre le vocal sans y aller (sans micro)', onclick: () => Voice.join(true) }, '🎧 Écouter'),
+      isStaff() ? el('button', { class: 'btn btn-sm', title: 'Staff : écouter sans que personne ne te voie dans le vocal', onclick: () => Voice.join(true, true) }, '🕵️ Invisible') : null,
+      isStaff() ? ghostAutoBtn() : null,
       el('button', { class: 'btn btn-sm btn-primary', onclick: () => Voice.join() }, 'Rejoindre'));
   }
+  // 🔴 micros rouges : le staff coupe tout le monde d'un coup (sans retirer personne)
+  const lock = state.voiceLock?.get(r.slug);
+  const mod = isStaff() || manage;
+  const lockInfo = lock ? el('span', { class: 'voice-lock-info', title: 'Les micros sont coupés par le staff' }, `🔴 Micros coupés par ${lock.by}`) : null;
+  const lockBtn = mod && speakers.length ? el('button', { class: 'btn btn-sm ' + (lock ? 'btn-ok' : 'btn-danger') + ' voice-lock-btn', title: lock ? 'Rendre les micros à tout le monde' : 'Ça part en vrille : couper tous les micros (personne n\'est retiré du vocal)',
+    onclick: () => socket.emit('voice_lock', !lock, res => res?.error ? toast(res.error) : toast(lock ? '🟢 Micros rendus' : `🔴 ${res.n} micro${res.n > 1 ? 's' : ''} coupé${res.n > 1 ? 's' : ''}`)) }, lock ? '🟢 Rendre les micros' : '🔴 Couper les micros') : null;
   const unlockBtn = inThis && Voice.locked ? el('button', { class: 'btn btn-sm btn-primary voice-unlock', onclick: () => Voice.unlock() }, '🔊 Touche ici pour activer le son') : null;
   bar.replaceChildren(...[
     unlockBtn,
-    el('span', { class: 'voice-label' }, '🎙️ Vocal'),
+    el('span', { class: 'voice-label' }, '🎙️ Vocal'), lockInfo, lockBtn,
     el('div', { class: 'voice-people' }, ...speakers.filter(p => !(inThis && micPos.has(micKey(p)))).map(p => {
       const mine = p.socketId === socket.id;
-      return micDraggable(p, el('div', { class: 'voice-chip' + (p.muted ? ' muted' : ''), 'data-voice': mine ? 'me' : p.socketId, 'data-uid': p.userId, title: p.username },
+      return micDraggable(p, el('div', { class: 'voice-chip' + (p.muted ? ' muted' : '') + (p.forced ? ' forced' : '') + (p.hidden ? ' ghost' : ''), 'data-voice': mine ? 'me' : p.socketId, 'data-uid': p.userId, title: p.username },
         LC.avatar(p),
-        el('span', { class: 'vname' }, p.username), roomModBadge(p.userId), micTimeTag(p, speakers), p.video ? (Voice.blockedMe.has(p.socketId) ? el('span', { title: 'Ne partage pas sa caméra avec toi' }, '📷🚫') : el('span', {}, '📷')) : null, p.muted ? el('span', {}, '🔇') : null,
+        el('span', { class: 'vname' }, p.username), roomModBadge(p.userId), micTimeTag(p, speakers), p.video ? (Voice.blockedMe.has(p.socketId) ? el('span', { title: 'Ne partage pas sa caméra avec toi' }, '📷🚫') : el('span', {}, '📷')) : null, p.forced ? el('span', { title: 'Micro coupé par le staff' }, '🔴') : p.muted ? el('span', {}, '🔇') : null,
+        mod && !mine && p.userId !== r.ownerId && !p.hidden ? el('button', { class: 'voice-x mic-force', title: p.forced ? 'Rendre son micro' : 'Couper son micro (sans le retirer du vocal)', onclick: e => { e.stopPropagation(); socket.emit('voice_force', { to: p.socketId, on: !p.forced }, res => res?.error && toast(res.error)); } }, p.forced ? '🟢' : '🔴') : null,
         !mine && inThis ? connBadge(Voice.peers.get(p.socketId)) : null,
         inThis ? el('button', { class: 'voice-x mic-detach', title: 'Détacher et déplacer ce micro', onclick: e => { e.stopPropagation(); micDetach(p, e.currentTarget.parentNode.getBoundingClientRect()); } }, '⤢') : null,
         manage && !mine && p.userId !== r.ownerId ? el('button', { class: 'voice-x', title: 'Retirer du vocal', onclick: () => socket.emit('voice_kick', p.socketId, res => res?.error && toast(res.error)) }, '✕') : null));
@@ -560,9 +584,9 @@ function renderMicFloat() {
     const mine = p.socketId === socket.id;
     let t = micEls.get(key);
     if (!t) { t = micDraggable(p, el('div', { class: 'voice-chip mic-float' }), true); micEls.set(key, t); layer.append(t); }
-    t.dataset.voice = mine ? 'me' : p.socketId; t.classList.toggle('muted', !!p.muted); t.title = p.username + ' · glisse pour déplacer';
+    t.dataset.voice = mine ? 'me' : p.socketId; t.classList.toggle('muted', !!p.muted); t.classList.toggle('forced', !!p.forced); t.title = p.username + ' · glisse pour déplacer';
     const keep = [...t.querySelectorAll('.vfx-eq, .vfx-note')];
-    t.replaceChildren(LC.avatar(p), el('span', { class: 'vname' }, mine ? 'Toi' : p.username), p.muted ? el('span', {}, '🔇') : null,
+    t.replaceChildren(LC.avatar(p), el('span', { class: 'vname' }, mine ? 'Toi' : p.username), p.forced ? el('span', { title: 'Micro coupé par le staff' }, '🔴') : p.muted ? el('span', {}, '🔇') : null,
       mine && !Voice.listening ? el('button', { class: 'voice-x', title: Voice.muted ? 'Rallumer le micro' : 'Couper le micro', onclick: e => { e.stopPropagation(); Voice.toggleMute(); } }, Voice.muted ? '🎤' : '🔇') : null,
       el('button', { class: 'voice-x', title: 'Remettre dans la barre du vocal', onclick: e => { e.stopPropagation(); micPos.delete(key); micSave(); renderVoice(); } }, '↩'), ...keep);
     micPlace(t, micPos.get(key));
@@ -570,6 +594,8 @@ function renderMicFloat() {
   for (const [k, t] of micEls) if (!want.has(k)) { t.remove(); micEls.delete(k); }
 }
 addEventListener('resize', () => { for (const [k, t] of micEls) micPlace(t, micPos.get(k)); });
+// 🕵️ staff : écouter en invisible tout seul à chaque ouverture de salon
+function ghostAutoBtn() { return el('button', { class: 'btn btn-sm' + (Voice.autoGhost ? ' btn-ok' : ''), title: 'Staff : écouter en invisible tout seul quand j\'ouvre un salon où ça parle', onclick: () => Voice.setAutoGhost(!Voice.autoGhost) }, Voice.autoGhost ? '🕵️ Auto ✓' : '🕵️ Auto'); }
 // 📷 boutons de la caméra (avec ou sans micro)
 function camButtons() {
   return [
@@ -631,9 +657,10 @@ function connBadge(peer) {
 // Écoute automatique : en arrivant dans un salon où ça parle, on écoute tout seul
 function maybeAutoListen() {
   const r = state.currentRoom;
-  if (!Voice.autoListen || Voice.slug || Voice.joining || !r || state.view?.type !== 'room' || state.view.slug !== r.slug) return;
+  const ghost = Voice.autoGhost && isStaff();
+  if (!(Voice.autoListen || ghost) || Voice.slug || Voice.joining || !r || state.view?.type !== 'room' || state.view.slug !== r.slug) return;
   if (!state.voiceEnabled || !r.voiceEnabled) return;
-  if ((state.voice.get(r.slug) || []).some(p => !p.listener)) Voice.join(true);
+  if ((state.voice.get(r.slug) || []).some(p => !p.listener)) Voice.join(true, ghost);
 }
 document.addEventListener('viewchange', () => setTimeout(maybeAutoListen, 300));
 
@@ -653,15 +680,18 @@ function muDecode(b) {
 }
 
 // ----- Événements serveur -----
-socket.on('voice_state', ({ slug, participants }) => {
+socket.on('voice_state', ({ slug, participants: all, locked }) => {
   const t0 = Date.now();
-  participants.forEach(p => { p.micEnd = p.micLeft ? t0 + p.micLeft : 0; });
+  all.forEach(p => { p.micEnd = p.micLeft ? t0 + p.micLeft : 0; });
+  (state.voiceLock ||= new Map()).set(slug, locked || null);
+  // 🕵️ les écoutes invisibles du staff ne s'affichent pas (sauf pour le staff) ; leur connexion est gardée pour que le son passe
+  const participants = all.filter(p => !p.hidden || isStaff());
   state.voice.set(slug, participants);
   if (Voice.slug === slug) {
     participants.forEach(p => Voice.peerUsers.set(p.socketId, p.userId));
     Voice.applyCamBlocks();
     // nettoyer les connexions des personnes parties
-    const ids = new Set(participants.map(p => p.socketId));
+    const ids = new Set(all.map(p => p.socketId));
     for (const id of [...Voice.peers.keys()]) if (!ids.has(id)) Voice.closePeer(id);
   }
   renderVoice();
@@ -674,6 +704,14 @@ socket.on('voice_state', ({ slug, participants }) => {
   if (typeof afterMuteChange === 'function' && Voice.slug === slug) setTimeout(afterMuteChange, 500);
 });
 socket.on('voice_signal', ({ from, data }) => Voice.signal(from, data));
+// 🔴 le staff coupe / rend mon micro (je reste dans le vocal)
+socket.on('voice_forced', ({ on, by }) => {
+  if (!Voice.slug || Voice.listening) return;
+  Voice.forced = !!on;
+  if (on) { Voice.muted = true; Voice.stream?.getAudioTracks().forEach(t => { t.enabled = false; }); toast(`🔴 ${by ? by + ' (staff)' : 'Le staff'} a coupé ton micro pour calmer le vocal. Tu restes dans le vocal et tu entends tout 👂`); }
+  else toast('🟢 Ton micro est rendu : touche 🎤 pour reparler');
+  renderVoice();
+});
 // Le serveur refuse la caméra (badge 📷 manquant) : on l'éteint
 socket.on('voice_cam_refused', ({ error }) => { if (Voice.cam) { Voice.cam.stop(); Voice.cam = null; Voice.applyCamBlocks(); renderVoice(); renderVideoGrid(); } toast(error); });
 // Qui regarde ma caméra / quelles caméras ne me sont pas partagées

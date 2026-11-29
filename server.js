@@ -3155,9 +3155,27 @@ function voiceList(slug) {
   const m = voice.get(slug);
   return m ? [...m.entries()].map(([socketId, p]) => ({ socketId, ...p, micLeft: p.micUntil ? Math.max(0, p.micUntil - now()) : 0 })) : [];
 }
+// 🕵️ l'écoute invisible du staff : les autres ne voient qu'une connexion anonyme (pour que le son passe), sans pseudo
+// 🔴 « micros rouges » : le staff coupe les micros sans dégager personne du vocal
+const voiceLock = new Map(); // slug -> { by, at } : tous les micros (hors staff) sont coupés
+function voicePublic(slug, staff) {
+  const list = voiceList(slug);
+  return staff ? list : list.map(p => p.hidden ? { socketId: p.socketId, userId: 0, username: '', hidden: true, listener: true, muted: true } : p);
+}
 function emitVoiceState(slug) {
   micRecalc(slug);
-  io.emit('voice_state', { slug, participants: voiceList(slug) });
+  const lock = voiceLock.get(slug) || null, full = voiceList(slug), pub = voicePublic(slug, false);
+  for (const s of io.sockets.sockets.values()) s.emit('voice_state', { slug, participants: s.data.staff ? full : pub, locked: lock });
+}
+// sécurité : les micros rouges se relâchent tout seuls au bout de 30 minutes (si le staff oublie)
+setInterval(() => { for (const [slug, l] of voiceLock) if (now() - l.at > 30 * 60000) { voiceLock.delete(slug); for (const [sid, p] of voice.get(slug) || []) if (p.forced) forceMic(slug, sid, false, 'le site'); emitVoiceState(slug); } }, 60000).unref();
+// coupe (ou rend) le micro d'une personne du vocal, décidé par le staff
+function forceMic(slug, sid, on, by) {
+  const p = voice.get(slug)?.get(sid);
+  if (!p || p.listener) return false;
+  p.forced = !!on; if (on) p.muted = true;
+  io.to(sid).emit('voice_forced', { on: !!on, by });
+  return true;
 }
 // ---------- Temps de micro ----------
 // Le 1er micro (le plus ancien) n'a pas de limite ; le 2e a 2 × micStep minutes (20 min), le 3e 3 × micStep (30 min), etc.
@@ -3235,7 +3253,7 @@ function leaveVoiceBySocket(socketId, reason) {
   camAllowedOf.delete(socketId);
   voiceOf.delete(socketId);
   const m = voice.get(slug);
-  if (m) { m.delete(socketId); if (!m.size) voice.delete(slug); }
+  if (m) { m.delete(socketId); if (!m.size) { voice.delete(slug); voiceLock.delete(slug); } }
   for (const p of voiceList(slug)) io.to(p.socketId).emit('voice_peer_left', { socketId });
   if (reason) io.to(socketId).emit('voice_kicked', { reason });
   emitVoiceState(slug);
@@ -3292,6 +3310,7 @@ io.on('connection', socket => {
   socket.emit('build', BUILD);
   const uid = socket.data.userId;
   let entry = online.get(uid);
+  socket.data.staff = isStaff(getUser(uid));
   if (!entry) {
     const u0 = getUser(uid);
     entry = { user: u0, sockets: new Set(), room: null, ghost: !!(u0.ghost && u0.role === 'superadmin'), ghostAnon: !!u0.ghost_anon };
@@ -3335,7 +3354,7 @@ io.on('connection', socket => {
     entry.room = room.slug;
     const history = db.prepare(`SELECT m.*, u.username, u.color, u.gender, u.role, u.avatar, u.name_effect, u.avatar_frame, u.avatar_fx, u.is_dev, u.grey_heart, u.identity, u.msg_font, u.msg_color, u.name_ring, u.shop_badge, u.coins, u.birth_day, u.birth_month, u.show_birthday, u.verified, u.is_guest, u.mod_level FROM messages m JOIN users u ON u.id=m.user_id
       WHERE m.room_id=? ${isAdminRole(u) ? '' : 'AND m.staff_only=0'} ORDER BY m.id DESC LIMIT 60`).all(room.id).reverse();
-    ack && ack({ room: roomOut(room), history: room.slug === PATCH_SLUG ? patchHistory() : withReactions(history.map(msgOut)), voice: voiceList(room.slug) });
+    ack && ack({ room: roomOut(room), history: room.slug === PATCH_SLUG ? patchHistory() : withReactions(history.map(msgOut)), voice: voicePublic(room.slug, isStaff(current())), voiceLock: voiceLock.get(room.slug) || null });
     // Le propriétaire d'un salon de membre est prévenu quand quelqu'un y entre
     if (room.owner_id && room.owner_id !== uid && prev !== room.slug && !entry.ghost && !throttled(`visit:${uid}:${room.id}`, 1800000))
       notifyLive(room.owner_id, { type: 'room_visit', icon: '🚪', title: `${u.username} est entré dans ton salon « ${room.name} »`, data: { slug: room.slug } });
@@ -3717,8 +3736,9 @@ io.on('connection', socket => {
     ack && ack({ ok: true });
   });
   socket.on('voice_join', (opts, ack) => {
-    const listen = !!(opts && opts.listen);
     const u = current();
+    const ghost = !!(opts && opts.ghost) && isStaff(u); // 🕵️ écoute invisible : staff seulement
+    const listen = !!(opts && opts.listen) || ghost;
     const slug = myVoiceRoom();
     const room = slug && getRoomBySlug(slug);
     const s = getSettings();
@@ -3729,7 +3749,7 @@ io.on('connection', socket => {
     if (u.refused && !isVerified(u)) return ack && ack({ error: '❌ Ta demande a été refusée' });
     if (!listen && slug !== 'douane' && !voiceAllowed(u)) return ack && ack({ error: VOICE_NEEDED, needVoice: true });
     const mine = voice.get(slug)?.get(socket.id);
-    if (mine && !!mine.listener === listen) return ack && ack({ peers: voiceList(slug).filter(p => p.socketId !== socket.id && (!listen || !p.listener || p.camEver)) });
+    if (mine && !!mine.listener === listen && !!mine.hidden === ghost) return ack && ack({ peers: voiceList(slug).filter(p => p.socketId !== socket.id && (!listen || !p.listener || p.camEver)) });
     leaveVoiceBySocket(socket.id, null);
     const max = parseInt(s.voiceMax, 10) || 10;
     const all = voiceList(slug);
@@ -3738,11 +3758,13 @@ io.on('connection', socket => {
     // Un auditeur ne se connecte qu'à ceux qui parlent ; quelqu'un qui parle se connecte à tout le monde
     const peers = listen ? all.filter(p => !p.listener || p.camEver) : all;
     if (!voice.has(slug)) voice.set(slug, new Map());
-    voice.get(slug).set(socket.id, { userId: uid, username: u.username, color: u.color, ...miniUser(u), muted: listen, video: false, listener: listen, micSince: listen ? 0 : now(), micUntil: 0 });
-    log(u, 'voice_join', listen ? `Écoute le vocal du salon ${room.name} 🎧` : `A rejoint le vocal du salon ${room.name}`);
+    voice.get(slug).set(socket.id, { userId: uid, username: u.username, color: u.color, ...miniUser(u), muted: listen, video: false, listener: listen, micSince: listen ? 0 : now(), micUntil: 0, hidden: ghost, forced: false });
+    if (!listen && voiceLock.has(slug) && !isStaff(u)) { const me = voice.get(slug).get(socket.id); me.forced = true; me.muted = true; }
+    log(u, 'voice_join', ghost ? `Écoute invisible 🕵️ le vocal du salon ${room.name}` : listen ? `Écoute le vocal du salon ${room.name} 🎧` : `A rejoint le vocal du salon ${room.name}`);
     voiceOf.set(socket.id, slug);
     if (!listen) track(uid, 'voice');
-    ack && ack({ peers, camBlocked: camBlocksOf(uid) });
+    const peersOut = isStaff(u) ? peers : peers.map(p => p.hidden ? { socketId: p.socketId, userId: 0, hidden: true, listener: true } : p);
+    ack && ack({ peers: peersOut, camBlocked: camBlocksOf(uid), forced: !!voice.get(slug).get(socket.id).forced, locked: voiceLock.get(slug) || null });
     emitVoiceState(slug);
     emitCamBlockedMe(socket.id);
     // Ceux que je bloque et qui sont déjà dans ce vocal : on leur indique que ma caméra ne leur est pas partagée
@@ -3855,8 +3877,31 @@ io.on('connection', socket => {
     const slug = voiceOf.get(socket.id);
     const p = slug && voice.get(slug)?.get(socket.id);
     if (!p || p.listener) return;
+    if (p.forced && !muted) { socket.emit('voice_forced', { on: true }); return; } // micro coupé par le staff : impossible de le rallumer
     p.muted = !!muted;
     emitVoiceState(slug);
+  });
+  // 🔴 Le staff (ou les gérants du salon) coupe tous les micros d'un coup, ou celui d'une seule personne, sans retirer personne
+  socket.on('voice_lock', (on, ack) => {
+    const slug = voiceOf.get(socket.id) || entry.room; const room = slug && getRoomBySlug(slug); const u = current();
+    if (!room || !(isStaff(u) || canModRoom(u, room))) return ack && ack({ error: 'Action non autorisée' });
+    if (on) voiceLock.set(slug, { by: u.username, at: now() }); else voiceLock.delete(slug);
+    let n = 0;
+    for (const [sid, p] of voice.get(slug) || []) { const g = getUser(p.userId); if (g && isStaff(g)) continue; if (on ? forceMic(slug, sid, true, u.username) : (p.forced && forceMic(slug, sid, false, u.username))) n++; }
+    log(u, 'voice_lock', on ? `🔴 A coupé tous les micros du salon ${room.name}` : `🟢 A rendu les micros du salon ${room.name}`);
+    emitVoiceState(slug);
+    ack && ack({ ok: true, n });
+  });
+  socket.on('voice_force', ({ to, on } = {}, ack) => {
+    const sid = String(to || ''); const slug = voiceOf.get(sid); const room = slug && getRoomBySlug(slug); const u = current();
+    if (!room || !(isStaff(u) || canModRoom(u, room))) return ack && ack({ error: 'Action non autorisée' });
+    const t = voice.get(slug).get(sid); const g = t && getUser(t.userId);
+    if (!t || t.listener) return ack && ack({ error: 'Cette personne n\'est pas au micro' });
+    if (on && g && (isStaff(g) || g.id === room.owner_id)) return ack && ack({ error: 'Impossible de couper ce micro' });
+    forceMic(slug, sid, !!on, u.username);
+    log(u, 'voice_force', `${on ? '🔴 A coupé' : '🟢 A rendu'} le micro de ${t.username} (salon ${room.name})`);
+    emitVoiceState(slug);
+    ack && ack({ ok: true });
   });
   socket.on('voice_kick', (targetSocketId, ack) => {
     const slug = voiceOf.get(String(targetSocketId));
