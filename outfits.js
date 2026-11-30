@@ -26,15 +26,15 @@ const LIST = {
   f04: { g: 'f', name: 'Blouson en cuir et bottes', price: 95, tag: 'Tendance' },
   fp1: { g: 'f', name: 'Débardeur blanc, short et bottes', price: 120, tag: 'Soirée' },
   // ✨ la nouvelle collection
-  m11: { g: 'h', name: 'Chemise noire et jean', price: 40, tag: 'Décontracté' },
-  m20: { g: 'h', name: 'Sweat marron et jean', price: 35, tag: 'Décontracté' },
+  m11: { g: 'h', name: 'Chemise noire et jean', price: 0, tag: 'Décontracté' },
+  m20: { g: 'h', name: 'Sweat marron et jean', price: 0, tag: 'Décontracté' },
   m18: { g: 'h', name: 'Sweat à capuche gris', price: 45, tag: 'Streetwear' },
   m14: { g: 'h', name: 'Chemise grise et chino', price: 50, tag: 'Bureau' },
   m02: { g: 'h', name: 'Pull beige et pantalon noir', price: 55, tag: 'Chic' },
   m05: { g: 'h', name: 'Gilet safari et chemise verte', price: 65, tag: 'Aventure' },
   m07: { g: 'h', name: 'Blazer gris et jean', price: 90, tag: 'Chic' },
-  f13: { g: 'f', name: 'Gilet sans manches et jean', price: 40, tag: 'Décontracté' },
-  f14: { g: 'f', name: 'Cache-cœur gris et jean', price: 45, tag: 'Décontracté' },
+  f13: { g: 'f', name: 'Gilet sans manches et jean', price: 0, tag: 'Décontracté' },
+  f14: { g: 'f', name: 'Cache-cœur gris et jean', price: 0, tag: 'Décontracté' },
   f09: { g: 'f', name: 'Long gilet gris et pantalon noir', price: 60, tag: 'Chic' },
   f05: { g: 'f', name: 'Veste rose et jean', price: 70, tag: 'Tendance' },
   f07: { g: 'f', name: 'Veste cintrée marron et bottes', price: 85, tag: 'Tendance' },
@@ -72,20 +72,23 @@ const ACC = {
 };
 const SLOTS = ['head', 'face', 'back', 'neck'];
 module.exports = function setupOutfits({ db, coins = null, onChange = () => {} }) {
-  for (const [c, d] of [['outfit', "TEXT NOT NULL DEFAULT ''"], ['outfits_owned', "TEXT NOT NULL DEFAULT '[]'"], ['deco3d', "TEXT NOT NULL DEFAULT '{}'"]]) {
+  for (const [c, d] of [['outfit', "TEXT NOT NULL DEFAULT ''"], ['outfits_owned', "TEXT NOT NULL DEFAULT '[]'"], ['deco3d', "TEXT NOT NULL DEFAULT '{}'"], ['perso_ok', 'INTEGER NOT NULL DEFAULT 0']]) {
     try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${d}`); } catch (e) {}
   }
   const row = uid => db.prepare('SELECT outfit, outfits_owned FROM users WHERE id = ?').get(uid);
   const ownedOf = uid => { try { const a = JSON.parse(row(uid)?.outfits_owned || '[]'); return Array.isArray(a) ? a.filter(id => LIST[id] || ACC[id]) : []; } catch (e) { return []; } };
   const has = (uid, id) => (LIST[id] && (LIST[id].price === 0 || ownedOf(uid).includes(id))) || (ACC[id] && ownedOf(uid).includes(id));
   // 💇💍 la teinture et les accessoires portés : { hair, head, face, back, neck }
-  const decoObj = uid => { let d = {}; try { d = JSON.parse(db.prepare('SELECT deco3d FROM users WHERE id = ?').get(uid)?.deco3d || '{}') || {}; } catch (e) {} const o = {}; if (DYES[d.hair]) o.hair = d.hair; for (const k of SLOTS) if (ACC[d[k]] && ACC[d[k]].slot === k) o[k] = d[k]; return o; };
+  const decoObj = uid => { let d = {}; try { d = JSON.parse(db.prepare('SELECT deco3d FROM users WHERE id = ?').get(uid)?.deco3d || '{}') || {}; } catch (e) {} const o = {}; if (DYES[d.hair]) o.hair = d.hair; for (const k of SLOTS) if (ACC[d[k]] && ACC[d[k]].slot === k) o[k] = d[k]; for (const k of ['tall', 'build']) if (SIZE(d[k])) o[k] = SIZE(d[k]); return o; };
+  // 📏 la taille et la corpulence du personnage (de 0,9 à 1,1)
+  function SIZE(v) { const n = Math.round(Number(v) * 100) / 100; return Number.isFinite(n) && n >= .9 && n <= 1.1 && n !== 1 ? String(n) : ''; }
   // la version courte envoyée aux autres joueurs : « hair=rose;head=crown »
   const deco = uid => Object.entries(decoObj(uid)).map(([k, v]) => k + '=' + v).join(';');
   function setDeco(uid, slot, id) {
     id = String(id || ''); const d = decoObj(uid);
     if (slot === 'hair') { if (id && !DYES[id]) return { error: 'Cette couleur n\'existe pas' }; if (id) d.hair = id; else delete d.hair; }
     else if (SLOTS.includes(slot)) { if (id && (!ACC[id] || ACC[id].slot !== slot)) return { error: 'Cet accessoire n\'existe pas' }; if (id && !has(uid, id)) return { error: 'Achète d\'abord cet accessoire 💍' }; if (id) d[slot] = id; else delete d[slot]; }
+    else if (slot === 'tall' || slot === 'build') { const v = SIZE(id); if (v) d[slot] = v; else delete d[slot]; }
     else return { error: 'Emplacement inconnu' };
     db.prepare('UPDATE users SET deco3d = ? WHERE id = ?').run(JSON.stringify(d), uid);
     onChange(uid);
@@ -119,9 +122,21 @@ module.exports = function setupOutfits({ db, coins = null, onChange = () => {} }
     LIST, ACC, DYES, of, deco, wear, buy, setDeco,
     routes(app, auth) {
       const guest = (req, res) => { if (req.user.is_guest) { res.status(403).json({ error: 'Inscris-toi pour acheter des vêtements 🛍️' }); return true; } return false; };
-      app.get('/api/outfits', auth, (req, res) => res.json({ list: LIST, acc: ACC, dyes: DYES, owned: ownedOf(req.user.id), current: of(req.user.id), deco: decoObj(req.user.id) }));
+      app.get('/api/outfits', auth, (req, res) => res.json({ list: LIST, acc: ACC, dyes: DYES, owned: ownedOf(req.user.id), current: of(req.user.id), deco: decoObj(req.user.id), created: !!db.prepare('SELECT perso_ok FROM users WHERE id = ?').get(req.user.id)?.perso_ok }));
+      // 🧍 la création du personnage (la première fois qu'on arrive en Ville, ou quand on le modifie) : tout est enregistré d'un coup
+      app.post('/api/outfits/create', auth, (req, res) => {
+        if (guest(req, res)) return; const uid = req.user.id, b = req.body || {};
+        const o = String(b.outfit || ''); if (o && LIST[o] && !has(uid, o)) return res.status(400).json({ error: 'Cette tenue n\'est pas à toi' });
+        if (o && LIST[o]) db.prepare('UPDATE users SET outfit = ? WHERE id = ?').run(o, uid);
+        const d = decoObj(uid);
+        if (b.hair !== undefined) { if (DYES[b.hair]) d.hair = b.hair; else delete d.hair; }
+        for (const k of ['tall', 'build']) if (b[k] !== undefined) { const v = SIZE(b[k]); if (v) d[k] = v; else delete d[k]; }
+        for (const k of SLOTS) if (b[k] !== undefined) { const id = String(b[k] || ''); if (!id) delete d[k]; else if (ACC[id] && ACC[id].slot === k && has(uid, id)) d[k] = id; }
+        db.prepare('UPDATE users SET deco3d = ?, perso_ok = 1 WHERE id = ?').run(JSON.stringify(d), uid); onChange(uid);
+        res.json({ ok: true, current: of(uid), deco: decoObj(uid) });
+      });
       app.post('/api/outfits/deco', auth, (req, res) => { if (guest(req, res)) return; const r = setDeco(req.user.id, String(req.body?.slot || ''), String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
-      app.post('/api/outfits/buy', auth, (req, res) => { if (guest(req, res)) return; const r = buy(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
+      app.post('/api/outfits/buy', auth, (req, res) => { if (guest(req, res)) return; const CM = require('./public/js/citymap.js'); if (!CM.shopsOpen()) return res.status(400).json({ error: CM.closedMsg() }); const r = buy(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
       app.post('/api/outfits/wear', auth, (req, res) => { if (guest(req, res)) return; const r = wear(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
     },
   };

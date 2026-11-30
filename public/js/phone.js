@@ -50,13 +50,33 @@ const Phone = (() => {
     document.body.append(root);
     applyLook();
     setupGestures();
+    setupMove();
     setInterval(trackTime, 15000);
     setInterval(() => { const t = root.querySelector('.ph-time'); if (t) t.textContent = time(); const c = root.querySelector('.ph-clock b'); if (c) c.textContent = time(); }, 15000);
+  }
+  // ✥ sur ordinateur et tablette : on attrape le téléphone par sa poignée (ou son cadre) et on le pose où on veut ; il garde sa place
+  function phScale() { return Math.max(.62, Math.min(1, (innerHeight - 70) / 790)); }
+  function place(x, y) {
+    const d = root?.querySelector('.ph-device'); if (!d || innerWidth <= 600) return; const sc = phScale(), w = 380 * sc, h = Math.min(780, 790) * sc;
+    x = Math.max(4, Math.min(innerWidth - w - 4, x)); y = Math.max(56, Math.min(innerHeight - h - 4, y));
+    d.style.setProperty('--phs', sc); d.style.left = x + 'px'; d.style.top = y + 'px'; return [x, y];
+  }
+  function defaultPos() { const sc = phScale(); return [innerWidth - 380 * sc - 28, 64]; }
+  function setupMove() {
+    const d = root.querySelector('.ph-device'); const grab = el('div', { class: 'ph-grab', title: 'Fais glisser pour déplacer le téléphone' }, '✥ Déplacer'); d.append(grab);
+    let start = null;
+    const down = e => { if (innerWidth <= 600) return; if (e.target !== grab && e.target !== d && !e.target.classList?.contains('ph-status')) return; e.preventDefault(); const r = d.getBoundingClientRect(); start = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId }; d.classList.add('moving'); try { d.setPointerCapture(e.pointerId); } catch (x) {} };
+    const move = e => { if (!start || e.pointerId !== start.id) return; place(start.l + e.clientX - start.x, start.t + e.clientY - start.y); };
+    const up = e => { if (!start) return; d.classList.remove('moving'); const r = d.getBoundingClientRect(); start = null; setOpt('pos', JSON.stringify([Math.round(r.left), Math.round(r.top)])); };
+    d.addEventListener('pointerdown', down); d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+    grab.addEventListener('dblclick', () => { setOpt('pos', ''); place(...defaultPos()); });
+    const apply = () => { let p = null; try { p = JSON.parse(opt('pos', '') || 'null'); } catch (e) {} place(...(Array.isArray(p) ? p : defaultPos())); };
+    addEventListener('resize', apply); apply();
   }
   function open(app) {
     if (state.me?.isGuest) return toast('Inscris-toi pour avoir ton téléphone 📱');
     if (!root) build();
-    root.classList.remove('hidden'); document.body.classList.add('phone-open'); hideReturn();
+    root.classList.remove('hidden'); document.body.classList.add('phone-open'); hideReturn(); try { const p = JSON.parse(opt('pos', '') || 'null'); place(...(Array.isArray(p) ? p : defaultPos())); } catch (e) {}
     refreshBadges();
     const go2 = () => (app && APPS[app] ? (markRecent(app), APPS[app].open()) : home());
     // 🔒 comme un vrai iPhone : il faut le déverrouiller (avec code si tu en as mis un), sauf si tu l'as rangé il y a moins de 2 minutes

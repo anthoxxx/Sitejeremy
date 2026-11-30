@@ -30,9 +30,13 @@ module.exports = function setupNeeds({ db, emitToUser, presentIn = () => false, 
   const warned = new Map(); // pour ne pas répéter les mêmes avertissements
   const once = (uid, key, ms = 600000) => { const k = uid + ':' + key, t = warned.get(k) || 0; if (Date.now() - t < ms) return false; warned.set(k, Date.now()); return true; };
   // chaque minute : la faim et la soif baissent pour ceux qui jouent dans la Ville ou le complexe
+  // 🏃 on a plus faim et plus soif quand on court, qu'on danse ou qu'il fait chaud (le navigateur dit ce qu'on a fait)
+  const act = new Map();
+  function activity(uid, a) { const run = Math.max(0, Math.min(1, Number(a?.run) || 0)), walk = Math.max(0, Math.min(1, Number(a?.walk) || 0)), drive = Math.max(0, Math.min(1, Number(a?.drive) || 0)); act.set(uid, { m: 1 + walk * .3 + run * 1.1 - drive * .2, at: Date.now() }); }
   function tick(uid) {
     const s = get(uid); if (!s) return;
-    s.hunger = clamp(s.hunger - RATE.hunger); s.thirst = clamp(s.thirst - RATE.thirst);
+    const A = act.get(uid), mul = A && Date.now() - A.at < 120000 ? Math.max(.7, A.m) : 1;
+    s.hunger = clamp(s.hunger - RATE.hunger * mul); s.thirst = clamp(s.thirst - RATE.thirst * mul * (weatherNow()?.temp > 26 ? 1.3 : 1));
     let msg = '';
     if (s.hunger <= 0 || s.thirst <= 0) s.health = clamp(s.health - 2);
     else if (s.hunger > 50 && s.thirst > 50 && !s.sick) s.health = clamp(s.health + 1);
@@ -78,11 +82,11 @@ module.exports = function setupNeeds({ db, emitToUser, presentIn = () => false, 
     warned.set(k, Date.now()); const s = get(uid); s.health = 100; s.sick = ''; s.hunger = Math.max(s.hunger, 40); s.thirst = Math.max(s.thirst, 40); save(uid, s); send(uid, s, '🩺 La Dre Bobo t\'a soigné : tu es en pleine forme !'); return { ok: true, needs: out(s) };
   }
   return {
-    effectOf, consume, buyMed, hospital, MEDS, SICK, state: uid => { const s = get(uid); return s ? out(s) : null; },
+    effectOf, consume, activity, buyMed, hospital, MEDS, SICK, state: uid => { const s = get(uid); return s ? out(s) : null; },
     routes(app, auth) {
       app.get('/api/needs', auth, (req, res) => res.json(out(get(req.user.id) || { hunger: 100, thirst: 100, health: 100, sick: '' })));
       app.get('/api/needs/meds', auth, (req, res) => res.json({ meds: MEDS }));
-      app.post('/api/needs/med', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = buyMed(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
+      app.post('/api/needs/med', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); { const CM = require('./public/js/citymap.js'); if (!CM.shopsOpen()) return res.status(400).json({ error: CM.closedMsg() }); } const r = buyMed(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
       app.post('/api/needs/hospital', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = hospital(req.user.id); res.status(r.error ? 400 : 200).json(r); });
     },
   };

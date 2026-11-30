@@ -10,6 +10,7 @@ const Outfits = (() => {
   const SHOPS = {
     clothes: { icon: '👗', name: 'Paradise Mode', sub: 'La boutique de vêtements', npc: '🛍️ Inès, la vendeuse', hello: 'Bienvenue ! Touche une tenue pour l\'essayer, ton personnage se change devant toi ✨' },
     hair: { icon: '💇', name: 'Salon de Jessy', sub: 'Le coiffeur : change la couleur de tes cheveux', npc: '✂️ Jessy, la coiffeuse', hello: 'Installe-toi ! Touche une couleur pour voir ce que ça donne, c\'est offert par la maison 💇' },
+    create: { icon: '🧍', name: 'Crée ton personnage', sub: 'Ton look, tes cheveux, ta silhouette, tes accessoires', npc: '🎮 Le guide du Paradise', hello: 'Bienvenue au Paradise ! Avant d\'entrer en Ville, crée ton personnage : il sera enregistré, et tu pourras le changer quand tu veux ✨' },
     acc: { icon: '💍', name: 'Bijouterie Diamant', sub: 'Couronnes, lunettes, ailes et bijoux', npc: '💎 Monsieur Diamant', hello: 'Couronnes, auréoles, ailes… Touche un bijou pour l\'essayer, rien n\'est trop beau pour toi ✨' },
   };
   const decoStr = d => Object.entries(d).filter(([, v]) => v).map(([k, v]) => k + '=' + v).join(';');
@@ -22,6 +23,7 @@ const Outfits = (() => {
   async function open(m) {
     if (open_) return;
     mode = SHOPS[m] ? m : 'clothes'; const SH = SHOPS[mode];
+    if (mode !== 'create' && window.CityMap && !CityMap.shopsOpen()) return toast(CityMap.closedMsg()); // 🕘 fermé la nuit
     if (state.me?.isGuest) return toast('Inscris-toi pour entrer au magasin de vêtements 🛍️');
     if (!window.City3D?.kit) return toast('😕 La 3D ne marche pas sur cet appareil');
     open_ = true;
@@ -30,7 +32,7 @@ const Outfits = (() => {
       el('div', { class: 'ofs-top' },
         el('div', { class: 'ofs-sign' }, el('span', {}, SH.icon), el('div', {}, el('b', {}, SH.name), el('small', {}, SH.sub))),
         el('span', { class: 'ofs-coins' }, coinsTxt()),
-        el('button', { class: 'btn btn-sm ofs-x', title: 'Sortir du magasin', onclick: close }, '✕')),
+        el('button', { class: 'btn btn-sm ofs-x', title: mode === 'create' ? 'Plus tard' : 'Sortir du magasin', onclick: close }, mode === 'create' ? 'Plus tard' : '✕')),
       el('div', { class: 'ofs-npc' }, el('b', {}, SH.npc), el('span', { class: 'ofs-say' }, SH.hello)),
       el('div', { class: 'ofs-load' }, el('div', { class: 'ofs-spin' }), el('span', {}, 'On ouvre la boutique…')),
       el('div', { class: 'ofs-panel' }));
@@ -42,7 +44,7 @@ const Outfits = (() => {
       THREE = K.THREE;
       tab = state.me.gender === 'f' ? 'f' : 'h';
       sel = data.current || myKey();
-      tryDeco = { ...(data.deco || {}) }; selAcc = ''; accTab = 'head';
+      tryDeco = { ...(data.deco || {}) }; selAcc = ''; accTab = 'head'; step = 'look';
       build();
       await tryOn(sel);
       root.querySelector('.ofs-load')?.remove();
@@ -163,7 +165,7 @@ const Outfits = (() => {
     hum.g.position.y = .16; hum.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     scene.add(hum.g);
     playAnim(anim, true);
-    const o = data.list[id]; if (mode === 'clothes') say(o ? `${o.name} : ${o.price ? 'trop beau sur toi ! 😍' : 'un classique qui te va bien 👌'}` : '✨');
+    const o = data.list[id]; if (mode === 'create' && step === 'look') say(o ? `${o.name} : ça te va super bien 😍` : '✨'); if (mode === 'clothes') say(o ? `${o.name} : ${o.price ? 'trop beau sur toi ! 😍' : 'un classique qui te va bien 👌'}` : '✨');
     renderPanel();
   }
   function playAnim(n, now) {
@@ -175,7 +177,7 @@ const Outfits = (() => {
   const say = t => { const s = root?.querySelector('.ofs-say'); if (s) s.textContent = t; };
 
   // 💇💍 essayer une couleur ou un bijou : on rhabille le personnage avec
-  function tryDecoNow(slot, id) { if (id) tryDeco[slot] = id; else delete tryDeco[slot]; tryOn(data.current || myKey()); }
+  function tryDecoNow(slot, id) { if (id) tryDeco[slot] = id; else delete tryDeco[slot]; tryOn(mode === 'create' ? sel : data.current || myKey()); }
   const animRow = () => el('div', { class: 'ofs-anims' }, ...[['idle', '🧍', 'Pose'], ['walk', '🚶', 'Défilé'], ['dance', '💃', 'Danse']].map(([k, ic, l]) => el('button', { class: 'ofs-an' + (anim === k ? ' on' : ''), title: l, onclick: () => { playAnim(k); renderPanel(); } }, ic, el('span', {}, ' ' + l))));
   function hairPanel(P) {
     const cur = (data.deco || {}).hair || '', want = tryDeco.hair || '';
@@ -210,8 +212,42 @@ const Outfits = (() => {
       say(`💎 Merci ! « ${a.name} » est à toi, et tu le portes déjà 😍`); toast(`💍 ${a.name} acheté !`); renderPanel(); } catch (e) { toast(e.message); }
   }
   // ---------- 🛍️ le panneau des tenues ----------
+  // 🧍 la création du personnage : 4 étapes, puis on enregistre tout d'un coup
+  let step = 'look';
+  const STEPS = [['look', '👕 Look'], ['hair', '💇 Cheveux'], ['size', '📏 Silhouette'], ['acc', '💍 Accessoires']];
+  function createPanel(P) {
+    const steps = el('div', { class: 'ofs-tabs cre-steps' }, ...STEPS.map(([k, l], i) => el('button', { class: 'ofs-tab' + (step === k ? ' on' : ''), onclick: () => { step = k; renderPanel(); } }, `${i + 1}. ${l}`)));
+    const owned = new Set(data.owned || []), has = id => data.list[id].price === 0 || owned.has(id);
+    let body;
+    if (step === 'look') {
+      const gtab = el('div', { class: 'cre-g' }, ...[['h', '👔 Homme'], ['f', '👗 Femme']].map(([k, l]) => el('button', { class: 'btn btn-sm' + (tab === k ? ' btn-primary' : ''), onclick: () => { tab = k; renderPanel(); } }, l)));
+      const ids = Object.keys(data.list).filter(id => data.list[id].g === tab && has(id));
+      body = el('div', { class: 'cre-body' }, gtab, el('div', { class: 'ofs-cards' }, ...ids.map(id => el('button', { class: 'ofs-card' + (sel === id ? ' sel' : ''), onclick: () => tryOn(id) }, el('img', { src: IMG(id), alt: '', loading: 'lazy' }), el('b', {}, data.list[id].name), el('small', {}, data.list[id].price ? '✅ À toi' : '🆓 Offert'), loadingId === id ? el('i', { class: 'ofs-cl' }) : null))),
+        el('small', { class: 'help' }, '🛍️ D\'autres tenues t\'attendent à la boutique Paradise Mode, en Ville.'));
+    } else if (step === 'hair') {
+      body = el('div', { class: 'ofs-dyes' }, el('button', { class: 'ofs-dye' + (!tryDeco.hair ? ' sel' : ''), onclick: () => tryDecoNow('hair', '') }, el('i', { style: 'background:repeating-linear-gradient(45deg,#555 0 6px,#333 6px 12px)' }), el('small', {}, 'Naturels')),
+        ...Object.entries(data.dyes).map(([id, d]) => el('button', { class: 'ofs-dye' + (tryDeco.hair === id ? ' sel' : ''), onclick: () => tryDecoNow('hair', id) }, el('i', { style: `background:${d.hex}` }), el('small', {}, d.name))));
+    } else if (step === 'size') {
+      const slider = (k, label, lo, hi) => { const v = +tryDeco[k] || 1; return el('label', { class: 'cre-sl' }, el('b', {}, label), el('input', { type: 'range', min: .9, max: 1.1, step: .02, value: v, oninput: e => { const n = Math.round(e.target.value * 100) / 100; if (n === 1) delete tryDeco[k]; else tryDeco[k] = String(n); clearTimeout(slider.t); slider.t = setTimeout(() => tryOn(sel), 120); } }), el('small', {}, `${lo} ↔ ${hi}`)); };
+      body = el('div', { class: 'cre-body' }, slider('tall', '📏 Taille', 'Petit', 'Grand'), slider('build', '💪 Corpulence', 'Mince', 'Costaud'));
+    } else {
+      const mine = Object.entries(data.acc).filter(([id]) => owned.has(id));
+      body = !mine.length ? el('p', { class: 'help' }, '💍 Tu n\'as pas encore d\'accessoire. La Bijouterie Diamant en Ville vend des couronnes, des lunettes, des ailes…')
+        : el('div', { class: 'ofs-dyes' }, ...mine.map(([id, a]) => el('button', { class: 'ofs-dye' + (tryDeco[a.slot] === id ? ' sel' : ''), onclick: () => tryDecoNow(a.slot, tryDeco[a.slot] === id ? '' : id) }, el('i', { style: 'display:grid;place-items:center;font-size:1.4rem;background:rgba(255,255,255,.08)' }, a.icon), el('small', {}, a.name))));
+    }
+    const i = STEPS.findIndex(s2 => s2[0] === step), last = i === STEPS.length - 1;
+    const next = el('button', { class: 'btn btn-primary ofs-buy', onclick: () => last ? saveCreate() : (step = STEPS[i + 1][0], renderPanel()) }, last ? '✅ Valider mon personnage' : 'Suivant ›');
+    P.replaceChildren(steps, body, el('div', { class: 'ofs-act' }, animRow(), next));
+  }
+  async function saveCreate() {
+    try { const body = { outfit: sel, hair: tryDeco.hair || '', tall: tryDeco.tall || '1', build: tryDeco.build || '1' }; for (const k of ['head', 'face', 'back', 'neck']) body[k] = tryDeco[k] || '';
+      const r = await api('/api/outfits/create', { method: 'POST', body }); data.current = r.current; data.deco = r.deco; data.created = true;
+      say('🎉 Ton personnage est prêt ! Bienvenue en Ville 🌴'); toast('🧍 Ton personnage est enregistré !'); try { window.LC?.confetti?.(['✨', '🎉', '🌴']); } catch (e) {} setTimeout(close, 1400);
+    } catch (e) { toast(e.message); }
+  }
   function renderPanel() {
     const P = root?.querySelector('.ofs-panel'); if (!P || !data) return;
+    if (mode === 'create') return createPanel(P);
     if (mode === 'hair') return hairPanel(P);
     if (mode === 'acc') return accPanel(P);
     const owned = new Set(data.owned || []), wearing = data.current || myKey();
@@ -247,6 +283,8 @@ const Outfits = (() => {
       renderPanel();
     } catch (e) { toast(e.message); }
   }
-  return { open, close, isOpen: () => open_, pose: a => { freeze = a; } /* pour les tests : fige la rotation */ };
+  // la première fois qu'on arrive en Ville : on crée son personnage (une seule fois, ensuite il est enregistré)
+  async function maybeCreate() { if (open_ || state.me?.isGuest) return; try { const d = await api('/api/outfits'); if (!d.created) open('create'); } catch (e) {} }
+  return { open, close, maybeCreate, isOpen: () => open_, pose: a => { freeze = a; } /* pour les tests : fige la rotation */ };
 })();
 window.Outfits = Outfits;

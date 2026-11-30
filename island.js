@@ -32,7 +32,7 @@ const ENTRY = { club: [600, 690], cinema: [600, 740], house: [460, 1010], pool: 
 const DOORS = Object.fromEntries(Object.entries({ club: 'complex', cinema: 'cinema', house: 'houses', pool: 'pool', cafe: 'cafe', arcade: 'arcade', campfire: 'campfire' }).map(([k, p]) => { const P = CityMap.placeOf(p); return [k, P ? [Math.round(P.x), Math.round(P.y)] : CityMap.spawn()]; }));
 // Actions possibles dans chaque lieu
 const ACTIONS = {
-  island: ['dance', 'eat'],
+  island: ['dance', 'eat', 'wave', 'clap', 'jump', 'yes', 'no', 'laugh', 'point', 'flex', 'cheer', 'cry', 'kiss', 'think', 'sit'],
   club: ['dance', 'drink', 'dj', 'sit'],
   cinema: ['sit', 'popcorn'],
   house: ['dj', 'sit', 'sleep', 'cook', 'dance', 'drink', 'read', 'work', 'watch', 'warm', 'bath', 'piano', 'play', 'coffee', 'mirror', 'dress', 'wash', 'shower', 'guitar', 'sport'],

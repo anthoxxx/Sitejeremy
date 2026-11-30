@@ -14,6 +14,7 @@ const Garage = (() => {
   async function open(m) {
     if (open_) return;
     mode = m === 'dealer' ? 'dealer' : 'garage';
+    if (window.CityMap && !CityMap.shopsOpen()) return toast(CityMap.closedMsg()); // 🕘 fermé la nuit
     if (state.me?.isGuest) return toast(mode === 'dealer' ? 'Inscris-toi pour acheter une voiture 🚗' : 'Inscris-toi pour aller au garage 🔧');
     if (!window.City3D?.kit) return toast('😕 La 3D ne marche pas sur cet appareil');
     open_ = true;
@@ -155,7 +156,7 @@ const Garage = (() => {
       say(id ? '🔧 Et voilà le travail ! Va la montrer dans la Ville 😎' : 'C\'est remis d\'origine 👌'); toast('🚗 Ta voiture est prête !'); try { if (id) window.LC?.confetti?.(['🔧', '🚗', '✨']); } catch (e) {} renderPanel(); showCar(); } catch (e) { toast(e.message); }
   }
   // 🧽 le lavage auto : ta voiture brille
-  function wash() { try { window.LC?.confetti?.(['🫧', '🧽', '✨', '💦']); } catch (e) {} toast('🧽 Lavage terminé : ta voiture brille comme neuve ✨ (touche « Conduire » pour la sortir)'); }
+  function wash() { if (window.CityMap && !CityMap.shopsOpen()) return toast(CityMap.closedMsg()); try { window.LC?.confetti?.(['🫧', '🧽', '✨', '💦']); } catch (e) {} toast('🧽 Lavage terminé : ta voiture brille comme neuve ✨ (touche « Conduire » pour la sortir)'); }
   return { open, close, wash, isOpen: () => open_ };
 })();
 window.Garage = Garage;

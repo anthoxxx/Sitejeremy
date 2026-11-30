@@ -1592,13 +1592,16 @@ const Island = (() => {
     if (!best) return card.classList.add('hidden');
     if (best.k != null && !best.slug) {
       const [name, icon] = SHOP_TYPES[best.k];
-      card.replaceChildren(el('div', {}, el('b', {}, `${icon} ${name}`), el('small', {}, window.City?.blurb(name) || 'Entre dans la boutique')),
-        el('button', { class: 'btn btn-primary', onclick: () => window.City?.open(name) }, '🚪 Entrer'));
+      const shut = !CMAP.shopsOpen(name);
+      card.replaceChildren(el('div', {}, el('b', {}, `${icon} ${name}`, shut ? el('span', { class: 'isl-shut' }, ' 🔒 Fermé') : null), el('small', {}, shut ? `Ouvert de ${CMAP.OPEN_H} h à ${CMAP.CLOSE_H} h` : window.City?.blurb(name) || 'Entre dans la boutique')),
+        el('button', { class: 'btn btn-primary' + (shut ? ' btn-ghost' : ''), onclick: () => window.City?.open(name) }, shut ? '🔒 Fermé' : '🚪 Entrer'));
       return card.classList.remove('hidden');
     }
     if (best.inst) {
       const txt = { complex: ['Casino, bowling, laser game, cinéma, boîte de nuit, karting, aquarium, zoo, fête foraine…', '🏬 Entrer'], club: ['La boîte de nuit : musique YouTube, piste de danse, bar…', '🪩 Entrer'], cinema: ['Le cinéma 3D : plusieurs salles et des escalators, regardez des films ensemble', '🎬 Entrer'], houses: ['Ta maison et celles de tes amis', '🏠 Voir les maisons'],
         pool: ['Le parc aquatique 3D : piscine, toboggans et aquarium', '🏊 Entrer'], garage: ['Le mécano : peinture, finition, néons, jantes, vitres, aileron, plaque…', '🔧 Entrer'], station: ['Café, sandwichs et boissons pour la route', '⛽ Entrer'], hyper: ['Plein de courses : de quoi manger et boire, et pour ton animal', '🛒 Entrer'], mall: ['Vêtements, coiffeur, bijouterie, glacier, librairie…', '🛍️ Entrer'], dealer: ['13 voitures à acheter : citadine, SUV, cabriolet, limousine, voiture de course…', '🚗 Entrer'], carwash: ['Ta voiture comme neuve, toute brillante', '🧽 Laver ma voiture'], cafe: ['Commande, trinque et joue du piano', '☕ Entrer'], arcade: ['Machine à sous, fléchettes, pince à peluches', '🕹️ Entrer'], campfire: ['Guitare, chamallows et vœux sous les étoiles', '🔥 Entrer'], fortune: ['Madame Paradisia lit ton avenir dans sa boule de cristal', '🔮 Consulter'] }[best.inst];
+      const shut = { garage: 1, dealer: 1, station: 1, hyper: 1, mall: 1, carwash: 1 }[best.inst] && !CMAP.shopsOpen();
+      if (shut) { txt[0] = `🔒 Fermé · ouvert de ${CMAP.OPEN_H} h à ${CMAP.CLOSE_H} h${best.inst === 'station' ? ' (les pompes à essence marchent toute la nuit ⛽)' : ''}`; }
       card.replaceChildren(el('div', {}, el('b', {}, `${best.icon} ${best.label}`), el('small', {}, txt[0])),
         el('button', { class: 'btn btn-primary', onclick: () => (best.zone ? window.Casino?.open({ zone: best.zone }) : { garage: 1, dealer: 1 }[best.inst] ? window.Garage?.open(best.inst) : best.inst === 'carwash' ? window.Garage?.wash() : best.inst === 'station' ? window.City?.open('Station-service') : best.inst === 'hyper' ? window.City?.open('Supermarché') : best.inst === 'mall' ? mallPanel() : best.inst === 'complex' ? window.Casino?.open() : best.inst === 'houses' ? housesPanel() : best.inst === 'fortune' ? window.Fortune?.open() : socket.emit('inst_enter', best.inst, r => r?.error && toast(r.error))) }, txt[1]));
     } else {

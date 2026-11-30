@@ -32,6 +32,7 @@ const City = (() => {
 
   async function open(name) {
     const S = SHOPS[name]; if (!S) return;
+    if (window.CityMap && !CityMap.shopsOpen(name)) return toast(CityMap.closedMsg()); // 🕘 fermé la nuit
     if (state.me?.isGuest) return toast('Inscris-toi pour entrer dans les boutiques 🏙️');
     // 👗💇💍 directement dans le magasin 3D (vêtements, coiffeur, bijouterie) : ça change le vrai personnage 3D
     if (window.Outfits && { Boutique: 1, Coiffeur: 1, Bijouterie: 1 }[name]) return window.Outfits.open({ Boutique: 'clothes', Coiffeur: 'hair', Bijouterie: 'acc' }[name]);

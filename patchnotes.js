@@ -1730,4 +1730,25 @@ module.exports = [
     changed: ['🧍 Les personnages sont en haute définition : visages et vêtements plus nets, relief des tissus, peau plus naturelle'],
     removed: [],
   },
+  {
+    id: 123,
+    date: '2026-11-30',
+    title: 'Crée ton personnage, émotes, GPS, talkie-walkie, CarPlay et essence 🧍📻🚗⛽',
+    added: [
+      '🧍 La création du personnage : la première fois que tu arrives en Ville, tu choisis ton look, tes cheveux, ta taille, ta corpulence et tes accessoires. C\'est enregistré, et tu peux le modifier quand tu veux (bouton Émotes → Mon perso)',
+      '😀 Le panneau d\'émotes : saluer, applaudir, hourra, sauter, oui, non, rire, montrer, muscles, bisou, pleurer, réfléchir, s\'asseoir, danser (tout le monde les voit)',
+      '📍 Le GPS remplace le taxi : il trace le chemin le plus court par les routes, en bleu sur le sol et sur la mini-carte',
+      '📻 Le talkie-walkie : choisis un canal (1 à 99) et maintiens le bouton (ou la touche T) pour parler à tous ceux du même canal',
+      '🖥️ Le CarPlay dans les voitures : compteur de vitesse, essence, radio, GPS, talkie et téléphone',
+      '⛽ L\'essence : elle baisse quand tu roules (les sportives consomment plus), et tu fais le plein à la station-service, jour et nuit',
+      '🕘 Les commerces ouvrent à 9 h et ferment à 20 h (heure de Paris) : les vitrines s\'éteignent la nuit. L\'hôpital et l\'hôtel restent ouverts',
+      '📱 Sur ordinateur, le téléphone se déplace où tu veux (poignée « Déplacer ») et garde sa place',
+    ],
+    changed: [
+      '🚗 Les voitures de la concession ont été refaites avec des formes arrondies, comme de vraies carrosseries',
+      '🍔 La faim et la soif sont plus vivantes : les barres baissent en continu, « +28 » quand tu manges, l\'écran se colore quand ça manque, et courir creuse plus vite',
+      '📱 Le téléphone s\'adapte à la taille de l\'écran sur ordinateur',
+    ],
+    removed: ['🚕 Le taxi (remplacé par le GPS)'],
+  },
 ];

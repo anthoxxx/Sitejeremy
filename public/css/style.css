@@ -4862,7 +4862,7 @@ body.fl-on { overflow: hidden; }
 
 /* 🗺️ la mini-carte de la Ville 3D (radar) et 🚕 le taxi */
 .c3-map { position: absolute; right: 14px; top: calc(110px + env(safe-area-inset-top)); width: 124px; height: 124px; border-radius: 50%; z-index: 6; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
-.c3-taxi { position: absolute; right: 14px; top: calc(64px + env(safe-area-inset-top)); z-index: 6; border-radius: 999px; padding: 8px 16px; font-weight: 800; background: linear-gradient(135deg, #ffd23f, #ff9f1c); color: #1a1030; border: 0; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.c3-taxi { position: absolute; right: 14px; top: calc(64px + env(safe-area-inset-top)); z-index: 6; border-radius: 999px; padding: 8px 16px; font-weight: 800; background: linear-gradient(135deg, #1f6fff, #38c8ff); color: #fff; border: 0; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .c3-taxi-list { display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow: auto; }
 .c3-taxi-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 @media (max-width: 700px) { .c3-map { width: 104px; height: 104px; left: auto; right: 10px; top: calc(108px + env(safe-area-inset-top)); } .c3-taxi { top: calc(64px + env(safe-area-inset-top)); right: 10px; padding: 6px 12px; } }
@@ -4882,3 +4882,76 @@ body.fl-on { overflow: hidden; }
 .gar-plate { display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; } .gar-plate-in { font-size: 1.3rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; text-align: center; }
 .gar-tune { background: rgba(255,255,255,.1); color: #fff; }
 @media (max-width: 759px) { .gar-cars { display: flex; overflow-x: auto; overflow-y: hidden; } .gar-car { flex: 0 0 130px; } }
+
+/* 😀 les émotes de la Ville 3D */
+.c3-emo { position: absolute; right: 14px; top: calc(300px + env(safe-area-inset-top)); z-index: 6; border-radius: 999px; padding: 8px 14px; font-weight: 800; background: rgba(20,16,40,.82); color: #fff; border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(6px); }
+.c3-emotes { position: absolute; right: 150px; top: calc(250px + env(safe-area-inset-top)); z-index: 7; display: grid; grid-template-columns: repeat(4, 64px); gap: 6px; padding: 10px; border-radius: 18px; background: rgba(16,12,36,.92); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 14px 40px rgba(0,0,0,.5); animation: c3pop .18s ease-out; }
+.c3-emote { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; border-radius: 12px; background: rgba(255,255,255,.07); color: #fff; padding: 8px 2px; cursor: pointer; font: inherit; }
+.c3-emote span { font-size: 1.6rem; } .c3-emote small { font-size: .62rem; font-weight: 700; } .c3-emote:active { transform: scale(.92); }
+@keyframes c3pop { from { transform: scale(.85); opacity: 0; } }
+@media (max-width: 700px) { .c3-emo { top: auto; bottom: calc(262px + env(safe-area-inset-bottom)); right: 10px; padding: 7px 12px; font-size: .85rem; } .c3-emotes { top: auto; bottom: calc(306px + env(safe-area-inset-bottom)); right: 10px; grid-template-columns: repeat(4, 58px); } }
+
+/* 🧍 la création du personnage */
+.cre-steps .ofs-tab { font-size: .74rem; }
+.cre-body { display: flex; flex-direction: column; gap: 12px; flex: 1; overflow: auto; }
+.cre-g { display: flex; gap: 6px; }
+.cre-sl { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.cre-sl input { width: 100%; accent-color: #ff4fa8; } .cre-sl small { opacity: .7; font-size: .74rem; display: flex; justify-content: space-between; }
+
+/* 📍 le GPS */
+.c3-gps-bar { position: absolute; left: 50%; transform: translateX(-50%); top: calc(62px + env(safe-area-inset-top)); z-index: 7; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 999px; background: linear-gradient(135deg, #1f6fff, #38c8ff); color: #fff; font-weight: 800; box-shadow: 0 8px 22px rgba(0,0,0,.4); max-width: 70vw; }
+.c3-gps-bar b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .c3-gps-bar small { opacity: .9; } .c3-gps-bar .btn { background: rgba(0,0,0,.25); color: #fff; border: 0; }
+
+/* 🍔💧❤️ la faim, la soif, la santé : plus vivantes */
+.nd-row { position: relative; transition: transform .2s; } .nd-row em { font-style: normal; font-size: 10px; font-weight: 800; width: 20px; text-align: right; opacity: .85; }
+.nd-row i b { transition: width .9s cubic-bezier(.2,.8,.3,1); box-shadow: 0 0 8px currentColor; }
+.nd-row.low i { animation: ndPulse 1.2s ease-in-out infinite; } .nd-row.crit i { animation-duration: .6s; } .nd-row.crit em { color: #ff5a5a; }
+.nd-row.bump { transform: scale(1.12); }
+@keyframes ndPulse { 50% { box-shadow: 0 0 0 2px rgba(255,80,80,.7); } }
+.nd-pop { position: absolute; right: 0; top: -4px; font-weight: 900; font-size: 13px; color: #2bff88; text-shadow: 0 1px 4px rgba(0,0,0,.6); animation: ndPop 1.3s ease-out forwards; pointer-events: none; }
+@keyframes ndPop { to { transform: translateY(-26px); opacity: 0; } }
+.nd-vig { position: fixed; inset: 0; pointer-events: none; z-index: 2500; opacity: 0; transition: opacity 1.5s; }
+.nd-vig.on { opacity: 1; animation: ndVig 2.4s ease-in-out infinite; }
+.nd-vig.hunger { box-shadow: inset 0 0 90px 20px rgba(255,140,40,.45); } .nd-vig.thirst { box-shadow: inset 0 0 90px 20px rgba(40,150,255,.45); } .nd-vig.health { box-shadow: inset 0 0 110px 30px rgba(255,30,60,.55); }
+@keyframes ndVig { 50% { opacity: .55; } }
+.nd-sick.hidden { display: none; }
+
+/* 📱 sur ordinateur et tablette : le téléphone se pose où on veut, à la bonne taille pour l'écran */
+@media (min-width: 601px) {
+  .phone { display: block; padding: 0; }
+  .phone.hidden { display: none; }
+  .phone .ph-device { position: absolute; left: calc(100vw - 410px); top: 64px; height: 780px !important; width: 380px; transform: scale(var(--phs, 1)); transform-origin: top left; animation: none; }
+  .phone .ph-device.moving { cursor: grabbing; box-shadow: 0 0 0 2px #4fb3ff, 0 40px 90px rgba(0,0,0,.75) !important; }
+  .ph-grab { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 9; padding: 4px 14px; border-radius: 999px; background: rgba(20,20,30,.9); color: #fff; font: 700 12px Outfit, Inter, sans-serif; cursor: grab; user-select: none; border: 1px solid rgba(255,255,255,.2); white-space: nowrap; }
+  .ph-close { right: 14px !important; top: 46px !important; width: 30px !important; height: 30px !important; font-size: 14px !important; display: flex; align-items: center; justify-content: center; }
+  body.island-open .phone { padding: 0; } body.island-open .ph-device { height: 780px !important; }
+}
+@media (max-width: 600px) { .ph-grab { display: none; } }
+
+/* 📻 le talkie-walkie */
+.tk-btn { position: absolute; right: 14px; top: calc(344px + env(safe-area-inset-top)); z-index: 6; display: flex; flex-direction: column; align-items: center; min-width: 96px; padding: 7px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.25); background: rgba(20,16,40,.82); color: #fff; font: inherit; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; backdrop-filter: blur(6px); }
+.tk-btn b { font-size: .9rem; } .tk-btn small { font-size: .62rem; opacity: .75; min-height: .7rem; }
+.tk-btn.on { background: linear-gradient(135deg, #1f8a4a, #2bd07a); } .tk-btn.talk { background: linear-gradient(135deg, #d3122e, #ff4f6a); box-shadow: 0 0 0 4px rgba(255,60,80,.35); animation: tkTalk .8s ease-in-out infinite; }
+@keyframes tkTalk { 50% { box-shadow: 0 0 0 9px rgba(255,60,80,.15); } }
+.tk-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 990; width: min(360px, 92vw); display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: rgba(16,12,36,.96); color: #fff; border: 1px solid rgba(255,255,255,.18); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.tk-head { display: flex; justify-content: space-between; align-items: center; } .tk-head b { font-size: 1.1rem; }
+.tk-chans { display: flex; flex-wrap: wrap; gap: 6px; } .tk-num { width: 64px; padding: 6px 8px; }
+.tk-ptt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px; border-radius: 20px; border: 0; background: linear-gradient(135deg, #2f6fd6, #38c8ff); color: #fff; font: inherit; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tk-ptt span { font-size: 2.2rem; } .tk-ptt.talk { background: linear-gradient(135deg, #d3122e, #ff4f6a); }
+.tk-log { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; } .tk-m { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,.06); } .tk-m small { opacity: .6; flex: 1; } .tk-m.me b { color: #2bff88; }
+@media (max-width: 700px) { .tk-btn { right: auto; left: 10px; top: auto; bottom: calc(410px + env(safe-area-inset-bottom)); min-width: 80px; padding: 6px 10px; } .c3-emotes { right: 10px; } }
+
+/* 🖥️ le CarPlay de la voiture */
+.cp { position: absolute; left: 50%; transform: translateX(-50%); top: calc(60px + env(safe-area-inset-top)); z-index: 6; display: flex; gap: 10px; align-items: stretch; padding: 8px; border-radius: 22px; background: rgba(8,8,14,.88); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 14px 40px rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(8px); }
+.cp-dash { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 4px 10px; min-width: 96px; }
+.cp-speed { display: flex; align-items: baseline; gap: 4px; } .cp-speed b { font-size: 2rem; font-weight: 900; font-variant-numeric: tabular-nums; } .cp-speed small { opacity: .7; font-size: .7rem; }
+.cp-fuel { display: flex; align-items: center; gap: 6px; font-size: .75rem; } .cp-fuel i { flex: 1; height: 7px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; display: block; min-width: 50px; } .cp-fuel i b { display: block; height: 100%; background: linear-gradient(90deg, #ffb02e, #2bff88); transition: width .5s; }
+.cp-fuel em { font-style: normal; font-weight: 800; } .cp-fuel.low i b { background: #ff3b30; } .cp-fuel.low { animation: ndBlink 1s infinite; }
+.cp-screen { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px; border-radius: 16px; background: linear-gradient(160deg, #1c2340, #0e1224); min-width: 280px; }
+.cp-top { display: flex; gap: 10px; align-items: center; font-size: .78rem; } .cp-clock { font-weight: 900; } .cp-now { opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+.cp-apps { display: flex; gap: 6px; } .cp-app { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 54px; padding: 5px 0; border: 0; border-radius: 12px; background: rgba(255,255,255,.08); color: #fff; font: inherit; cursor: pointer; }
+.cp-app span { font-size: 1.35rem; } .cp-app small { font-size: .58rem; font-weight: 700; } .cp-app:active { transform: scale(.92); } .cp-app.hidden { display: none; }
+.cp-pump { background: linear-gradient(135deg, #1f8a4a, #2bd07a); animation: tkTalk 1.2s ease-in-out infinite; }
+.cp-radios { display: flex; flex-wrap: wrap; gap: 6px; max-height: 50vh; overflow: auto; }
+body.c3-driving .c3-gps-bar { display: none; }
+@media (max-width: 700px) { .cp { top: calc(58px + env(safe-area-inset-top)); width: calc(100vw - 20px); gap: 6px; padding: 6px; } .cp-dash { min-width: 74px; padding: 2px 4px; } .cp-speed b { font-size: 1.4rem; } .cp-screen { min-width: 0; flex: 1; padding: 4px 6px; } .cp-app { width: 42px; } .cp-app span { font-size: 1.1rem; } .cp-now { max-width: 150px; } body.c3-driving .c3-map { top: calc(150px + env(safe-area-inset-top)); } body.c3-driving .c3-taxi { display: none; } }

@@ -333,6 +333,11 @@
   const spawn = (rand = Math.random) => { const a = Math.PI / 2 + (rand() - .5) * 1.2, r = 245 + rand() * 50; return [PLAZA.x + Math.cos(a) * r, PLAZA.y + Math.sin(a) * r]; }; // sur la grande place, devant la fontaine
   // la zone d'un point, en mots (pour les indices de la chasse au trésor)
   const zoneName = (x, y) => ({ downtown: 'au centre-ville', beach: 'près de la plage', seaside: 'près du front de mer', residential: 'dans les quartiers résidentiels', hills: 'sur les collines', commercial: 'dans la zone commerciale', marina: 'vers la marina', park: 'dans le parc du lac' }[district(x, y)] || 'en ville') + (x < W / 3 ? ' (à l\'ouest)' : x > W * 2 / 3 ? ' (à l\'est)' : '');
-  const CityMap = { W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
+  // 🕘 les horaires des commerces : ouverts de 9 h à 20 h (heure de Paris), fermés la nuit (l'hôpital et l'hôtel restent ouverts)
+  const OPEN_H = 9, CLOSE_H = 20, ALWAYS = ['Hôpital', 'Hôtel'];
+  function parisHour() { let h; try { const f = typeof localStorage !== 'undefined' && localStorage.getItem('lc_hour'); if (f) return +f; } catch (e) {} const [a, b] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); h = a + b / 60; return h; }
+  const shopsOpen = (name = '') => ALWAYS.includes(name) || (parisHour() >= OPEN_H && parisHour() < CLOSE_H);
+  const closedMsg = () => `🔒 C'est fermé ! Les commerces ouvrent à ${OPEN_H} h et ferment à ${CLOSE_H} h. Reviens demain matin 🌅`;
+  const CityMap = { shopsOpen, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
   if (typeof module !== 'undefined' && module.exports) module.exports = CityMap; else root.CityMap = CityMap;
 })(typeof window !== 'undefined' ? window : globalThis);

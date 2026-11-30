@@ -44,7 +44,7 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
   }
   const save = (uid, c) => db.prepare('UPDATE users SET car3d = ? WHERE id = ?').run(JSON.stringify(c), uid);
   const valid = (part, id) => ({ paint: PAINT, neon: NEON, rims: RIMS, finish: FINISH, tint: TINT, spoiler: SPOILER, lower: LOWER }[part] || {})[id];
-  const out = (model, f = {}) => ({ model, paint: valid('paint', f.paint) ? f.paint : '', neon: valid('neon', f.neon) ? f.neon : '', rims: valid('rims', f.rims) ? f.rims : '', finish: valid('finish', f.finish) ? f.finish : '', tint: valid('tint', f.tint) ? f.tint : '', spoiler: valid('spoiler', f.spoiler) ? f.spoiler : '', lower: valid('lower', f.lower) ? f.lower : '', plate: cleanPlate(f.plate),
+  const out = (model, f = {}) => ({ model, paint: valid('paint', f.paint) ? f.paint : '', neon: valid('neon', f.neon) ? f.neon : '', rims: valid('rims', f.rims) ? f.rims : '', finish: valid('finish', f.finish) ? f.finish : '', tint: valid('tint', f.tint) ? f.tint : '', spoiler: valid('spoiler', f.spoiler) ? f.spoiler : '', lower: valid('lower', f.lower) ? f.lower : '', plate: cleanPlate(f.plate), fuel: Math.round(Number.isFinite(f.fuel) ? f.fuel : 100),
     paintHex: PAINT[f.paint]?.hex || '', neonHex: NEON[f.neon] || '', rimsHex: RIMS[f.rims]?.hex || '' });
   const active = uid => { const c = load(uid); return out(c.active, c.cfg[c.active]); };
   const cost = (part, id) => !id ? 0 : PRICE[part] ?? valid(part, id)?.price ?? 0;
@@ -70,15 +70,25 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
     const c = load(uid); if (!c.owned.includes(model)) return { error: 'Tu n\'as pas encore cette voiture' };
     c.active = model; save(uid, c); return { ok: true, car: changed(uid), owned: c.owned };
   }
-  const info = uid => { const c = load(uid); return { car: active(uid), owned: c.owned, active: c.active, models: MODELS, paint: PAINT, neon: NEON, rims: RIMS, finish: FINISH, tint: TINT, spoiler: SPOILER, lower: LOWER, price: PRICE }; };
+  // ⛽ l'essence : elle baisse quand on roule (le navigateur dit combien), on fait le plein à la station-service (ouverte jour et nuit)
+  const FUEL_PRICE = .6; // pièces par % du réservoir (le plein complet = 60 pièces)
+  function useFuel(uid, amt) { amt = Math.max(0, Math.min(5, Number(amt) || 0)); if (!amt) return { ok: true }; const c = load(uid), f = c.cfg[c.active]; f.fuel = Math.max(0, (Number.isFinite(f.fuel) ? f.fuel : 100) - amt); save(uid, c); return { ok: true, fuel: Math.round(f.fuel * 10) / 10 }; }
+  function refuel(uid) {
+    const c = load(uid), f = c.cfg[c.active], cur = Number.isFinite(f.fuel) ? f.fuel : 100, need = 100 - cur; if (need < 1) return { error: 'Ton réservoir est déjà plein ⛽' };
+    const price = Math.ceil(need * FUEL_PRICE); if (coins && !coins.spend(uid, price, '⛽ Station-service : le plein')) return { error: `Il te faut ${price} pièces 💰 pour faire le plein` };
+    f.fuel = 100; save(uid, c); return { ok: true, price, car: changed(uid), coins: coins ? coins.balance(uid) : null };
+  }
+  const info = uid => { const c = load(uid); return { car: active(uid), owned: c.owned, active: c.active, fuelPrice: FUEL_PRICE, models: MODELS, paint: PAINT, neon: NEON, rims: RIMS, finish: FINISH, tint: TINT, spoiler: SPOILER, lower: LOWER, price: PRICE }; };
   return {
     get: uid => active(uid),
     routes(app, auth) {
       const guest = (req, res) => { if (req.user.is_guest) { res.status(403).json({ error: 'Inscris-toi d\'abord' }); return true; } return false; };
-      const reply = (res, r) => res.status(r.error ? 400 : 200).json(r);
+      const CM = require('./public/js/citymap.js'), reply = (res, r) => res.status(r.error ? 400 : 200).json(r), shut = (res) => { if (CM.shopsOpen()) return false; res.status(400).json({ error: CM.closedMsg() }); return true; };
       app.get('/api/garage', auth, (req, res) => res.json(info(req.user.id)));
-      app.post('/api/garage', auth, (req, res) => { if (guest(req, res)) return; reply(res, set(req.user.id, String(req.body?.part || ''), req.body?.id)); });
-      app.post('/api/garage/buy', auth, (req, res) => { if (guest(req, res)) return; reply(res, buy(req.user.id, String(req.body?.model || ''))); });
+      app.post('/api/garage', auth, (req, res) => { if (guest(req, res) || shut(res)) return; reply(res, set(req.user.id, String(req.body?.part || ''), req.body?.id)); });
+      app.post('/api/garage/fuel', auth, (req, res) => reply(res, useFuel(req.user.id, req.body?.use)));
+      app.post('/api/garage/refuel', auth, (req, res) => { if (guest(req, res)) return; reply(res, refuel(req.user.id)); });
+      app.post('/api/garage/buy', auth, (req, res) => { if (guest(req, res) || shut(res)) return; reply(res, buy(req.user.id, String(req.body?.model || ''))); });
       app.post('/api/garage/select', auth, (req, res) => { if (guest(req, res)) return; reply(res, select(req.user.id, String(req.body?.model || ''))); });
     },
   };

@@ -137,12 +137,13 @@ module.exports = function setupCity({ onEat = () => null, db, coins, pets, getUs
   function routes(app, auth) {
     const wrap = fn => (req, res) => { if (guestNo(req.user)) return res.status(403).json({ error: 'Inscris-toi pour profiter des boutiques de la Ville 🏙️' }); const r = fn(req.user.id, req.body || {}); res.status(r.error ? 400 : 200).json(r); };
     app.get('/api/city/catalog', auth, (req, res) => res.json({ food: FOOD, pet: PET, flowers: FLOWERS, cards: CARDS }));
-    app.post('/api/city/food', auth, wrap((id, b) => buyFood(id, String(b.shop || ''), b.idx)));
-    app.post('/api/city/pet', auth, wrap((id, b) => petCare(id, String(b.item || ''))));
-    app.post('/api/city/gym', auth, wrap((id, b) => gym(id, b.score)));
+    const CM = require('./public/js/citymap.js'), shut = (name, fn) => (id, b) => CM.shopsOpen(name(b)) ? fn(id, b) : { error: CM.closedMsg() }; // 🕘 fermé la nuit
+    app.post('/api/city/food', auth, wrap(shut(b => String(b.shop || ''), (id, b) => buyFood(id, String(b.shop || ''), b.idx))));
+    app.post('/api/city/pet', auth, wrap(shut(() => '', (id, b) => petCare(id, String(b.item || '')))));
+    app.post('/api/city/gym', auth, wrap(shut(() => '', (id, b) => gym(id, b.score))));
     app.get('/api/city/bank', auth, wrap(id => bank(id)));
-    app.post('/api/city/bank/interest', auth, wrap(id => interest(id)));
-    app.post('/api/city/send', auth, wrap((id, b) => send(id, String(b.kind || ''), b.to, String(b.item || ''), b.text)));
+    app.post('/api/city/bank/interest', auth, wrap(shut(() => '', id => interest(id))));
+    app.post('/api/city/send', auth, wrap(shut(() => '', (id, b) => send(id, String(b.kind || ''), b.to, String(b.item || ''), b.text))));
     app.post('/api/city/read', auth, wrap(id => read(id)));
   }
   return { routes, FOOD };
