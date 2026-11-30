@@ -1279,7 +1279,7 @@ function requireCode() {
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   const box = el('div', { class: 'code-gate' }, el('div', { class: 'code-card' },
     el('div', { class: 'code-ico' }, '🔑'), el('h3', {}, 'Choisis ton code'),
-    el('p', { class: 'help' }, 'Comme sur Coco, chaque membre a un code à côté de son pseudo : 3 à 6 lettres ou chiffres, que tu choisis. Il est obligatoire, et tous tes comptes auront le même.'),
+    el('p', { class: 'help' }, 'Chaque membre a un code à côté de son pseudo : 3 à 6 lettres ou chiffres, que tu choisis. Il est obligatoire, et tous tes comptes auront le même.'),
     el('p', { class: 'help', style: 'font-size:.8rem' }, '🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni'),
     inp, err, el('button', { class: 'btn btn-primary', style: 'width:100%', onclick: go }, 'Valider mon code')));
   document.body.append(box); setTimeout(() => inp.focus(), 100);

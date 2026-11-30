@@ -259,7 +259,7 @@ function openMyProfile(target) {
       choice(Object.keys(LC.BANNERS).map(k => [k, k]), 'bannerStyle', v => el('span', { class: 'banner-swatch', style: `background:${LC.BANNERS[v]}` })))),
     !T ? f('🔑 Mon code', (() => { const inp = el('input', { class: 'input', maxlength: 6, value: state.me.code || '', placeholder: 'Ex. : JULIE, K7Q2…', style: 'text-transform:uppercase;letter-spacing:.12em;font-weight:800;max-width:160px' });
       const save = el('button', { type: 'button', class: 'btn btn-sm btn-primary', style: 'margin-left:6px', onclick: async () => { try { const r = await api('/api/me/code', { method: 'POST', body: { code: inp.value } }); state.me.code = r.code; d.code = r.code; refresh(); toast(`🔑 Ton code est ${r.code}${r.accounts > 1 ? ` (pour tes ${r.accounts} comptes)` : ''}`); } catch (e) { toast(e.message); } } }, 'Enregistrer');
-      return el('div', {}, inp, save); })(), 'Choisis ton code (3 à 6 lettres ou chiffres), comme sur Coco. Tous tes comptes ont le même. 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni.') : null,
+      return el('div', {}, inp, save); })(), 'Choisis ton code (3 à 6 lettres ou chiffres). Tous tes comptes ont le même. 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni.') : null,
     f('🎨 Couleur du pseudo', el('div', {}, namePick,
       el('button', { type: 'button', class: 'btn btn-sm', style: 'margin-top:8px', onclick: () => {
         const inp = namePick.querySelector('input[type=color]');
