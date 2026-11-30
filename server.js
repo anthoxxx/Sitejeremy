@@ -111,16 +111,33 @@ function isBirthday(u) {
 let badgesOf = () => []; // 🏅 remplacé plus bas par les vrais badges
 let AdventRef = null; // 🎄 Calendrier de l'Avent (créé plus bas)
 let PageantRef = null; // 👑 Miss & Mister Paradise (créé plus bas)
-// 🔑 Le « code » de chaque pseudo (comme sur Coco) : 4 caractères calculés à partir de l'appareil (sinon de la connexion)
-// avec une clé secrète. Deux pseudos qui ont le même code viennent du même appareil. On ne peut pas retrouver l'appareil ni l'IP à partir du code.
-let coSecret = null;
-const CO_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', coCache = new Map();
-function coCode(u) {
-  const src = u.device_id || u.signup_ip || ''; if (!src) return '';
-  if (coCache.has(src)) return coCache.get(src);
-  if (!coSecret) { const r = db.prepare("SELECT value FROM settings WHERE key='coCodeSecret'").get(); coSecret = r?.value || require('crypto').randomBytes(24).toString('hex'); if (!r) db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('coCodeSecret',?)").run(coSecret); }
-  const h = require('crypto').createHmac('sha256', coSecret).update(src).digest(); let c = ''; for (let i = 0; i < 4; i++) c += CO_ABC[h[i] % 32];
-  coCache.set(src, c); return c;
+// 🔑 Le « code » de chaque pseudo (comme sur Coco) : c'est la personne qui le choisit (3 à 6 lettres ou chiffres).
+// Tous les comptes d'un même appareil partagent le même code (on ne peut pas en avoir un différent par compte),
+// et deux personnes différentes ne peuvent pas avoir le même. Couleur : 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni.
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'co_code')) db.exec("ALTER TABLE users ADD COLUMN co_code TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+const coKey = u => u.device_id ? 'd:' + u.device_id : u.signup_ip ? 'i:' + u.signup_ip : 'u:' + u.id;
+let coGroups = null, coAt = 0;
+function coGroupsNow() { // appareil → { code, n (comptes), banned }
+  if (coGroups && Date.now() - coAt < 30000) return coGroups;
+  const G = new Map(), t = Date.now();
+  for (const u of db.prepare('SELECT id, device_id, signup_ip, co_code, banned, ban_until, is_guest FROM users').all()) {
+    if (u.is_guest) continue; const k = coKey(u), g = G.get(k) || { code: '', n: 0, banned: false }; g.n++;
+    if (u.co_code && !g.code) g.code = u.co_code; if (u.banned && (!u.ban_until || u.ban_until > t)) g.banned = true; G.set(k, g);
+  }
+  coGroups = G; coAt = t; return G;
+}
+const coDirty = () => { coGroups = null; };
+function coInfo(u) { if (!u || u.is_guest) return null; const g = coGroupsNow().get(coKey(u)); return g && g.code ? { code: g.code, level: g.banned ? 'ban' : g.n > 1 ? 'multi' : 'one' } : { code: '', level: g?.banned ? 'ban' : (g?.n || 1) > 1 ? 'multi' : 'one' }; }
+function setCoCode(u, raw) {
+  const code = String(raw || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (code.length < 3) return { error: 'Ton code doit faire de 3 à 6 lettres ou chiffres' };
+  if (filterWords(code) !== code) return { error: 'Ce code n\'est pas autorisé' };
+  const k = coKey(u), taken = db.prepare('SELECT id, device_id, signup_ip FROM users WHERE co_code = ? AND is_guest = 0').all(code).some(o => coKey(o) !== k);
+  if (taken) return { error: 'Ce code est déjà pris par quelqu\'un d\'autre 😕' };
+  // le même code pour tous les comptes de cet appareil
+  const ids = db.prepare('SELECT id, device_id, signup_ip FROM users WHERE is_guest = 0').all().filter(o => coKey(o) === k).map(o => o.id);
+  const up = db.prepare('UPDATE users SET co_code = ? WHERE id = ?'); for (const id of ids) up.run(code, id);
+  coDirty(); return { ok: true, code, accounts: ids.length };
 }
 function publicUser(u) {
   if (!u) return null;
@@ -142,7 +159,7 @@ function publicUser(u) {
     refused: !!u.refused && !isVerified(u),
     isBirthday: isBirthday(u),
     noPm: !!u.no_pm, // 🚫 No PV
-    code: coCode(u), // 🔑 le code de l'appareil
+    ...(() => { const c = coInfo(u); return c ? { code: c.code, codeLevel: c.level } : {}; })(), // 🔑 le code choisi (et sa couleur)
   };
 }
 // Ce que la personne voit d'elle-même (âge et ville même s'ils sont cachés aux autres)
@@ -856,6 +873,7 @@ function meProfile(req, res) {
   res.json({ user: selfUser(updated) });
 }
 app.put('/api/me', auth, meProfile);
+app.post('/api/me/code', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = setCoCode(req.user, req.body?.code); if (r.error) return res.status(400).json(r); for (const e of online.values()) { const f = getUser(e.user.id); if (f) e.user = f; } schedulePresence(); res.json(r); });
 
 // Photo de profil et bannière (image envoyée en base64, déjà redimensionnée par le navigateur)
 const IMAGE_TYPES = [

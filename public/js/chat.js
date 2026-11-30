@@ -599,9 +599,7 @@ function renderUsers() {
   const awayRows = away.length ? [el('div', { class: 'away-title' }, `💤 Déconnectés (${away.length})`), ...away.map(u => el('div', { class: 'list-item is-away' + LC.ringRow(u).cls, style: LC.ringRow(u).style || null, 'data-uid': u.id, onclick: () => openProfile(u.id) }, LC.avatar(u),
     el('div', { class: 'meta' }, el('div', { class: 'name' }, LC.name({ ...u, nameRing: '' }), ' ', el('span', { class: 'g-' + u.gender }, LC.heartOf(u))), el('div', { class: 'sub' }, '⚪ Déconnecté · ' + timeAgo(u.lastSeen)))))] : [];
   if (!users.length) return $('userList').replaceChildren(el('div', { class: 'empty' }, 'Personne ici pour le moment'), ...awayRows);
-  // 🔑 les codes en double (deux pseudos du même appareil) ressortent en orange
-  const codeN = {}; for (const u of users) if (u.code) codeN[u.code] = (codeN[u.code] || 0) + 1;
-  const codeChip = u => u.code ? el('span', { class: 'u-code' + (codeN[u.code] > 1 ? ' dup' : ''), title: codeN[u.code] > 1 ? `🔑 Code ${u.code} : plusieurs pseudos connectés ont ce code (même appareil)` : `🔑 Code de l'appareil : deux pseudos avec le même code viennent du même appareil` }, u.code) : null;
+  const codeChip = u => LC.codeChip(u);
   $('userList').replaceChildren(...users.map(u => {
     const av = LC.avatar(u); av.append(dotFor(u.id));
     const muted = typeof isUserMuted === 'function' && isUserMuted(u.id);

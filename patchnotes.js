@@ -1771,7 +1771,7 @@ module.exports = [
     id: 126,
     date: '2026-11-30',
     title: 'Le code de chaque pseudo 🔑',
-    added: ['🔑 Chaque pseudo a maintenant un petit code (comme sur Coco) à côté de son nom : deux pseudos avec le même code viennent du même appareil. Quand c\'est le cas, le code ressort en orange dans la liste des connectés'],
+    added: ['🔑 Choisis ton code (comme sur Coco) dans « Mon profil » : 3 à 6 lettres ou chiffres, affiché à côté de ton pseudo. Tous tes comptes ont le même code. 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni'],
     changed: [],
     removed: [],
   },

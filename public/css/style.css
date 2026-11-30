@@ -4966,5 +4966,7 @@ body:not(.sc-admin) img, body:not(.sc-admin) video { -webkit-user-drag: none; -w
 
 /* 🔑 le code de l'appareil à côté du pseudo (comme sur Coco) */
 .u-code { display: inline-block; margin: 0 4px; padding: 0 5px; border-radius: 6px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); font: 800 10px/16px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; color: #cfd6e6; vertical-align: middle; }
-.u-code.dup { background: rgba(255,150,40,.2); border-color: #ff9a3d; color: #ffb066; }
+.u-code.lv-one { background: rgba(43,208,122,.18); border-color: #2bd07a; color: #6ff0a8; }
+.u-code.lv-multi { background: rgba(255,150,40,.2); border-color: #ff9a3d; color: #ffb066; }
+.u-code.lv-ban { background: rgba(255,50,60,.22); border-color: #ff3b4e; color: #ff8a95; }
 .pname .u-code { font-size: 12px; line-height: 20px; }
