@@ -1823,4 +1823,12 @@ module.exports = [
     changed: ['🛋️ Dans la maison 3D, le canapé posé devant la télé se tourne vers elle', '🧱 « Construire » et « Ranger mes meubles » restent sur le plan vu du dessus, plus précis pour placer les choses'],
     removed: [],
   },
+  {
+    id: 133,
+    date: '2026-11-30',
+    title: 'Des meubles vraiment utilisables dans la maison 3D 🛋️',
+    added: ['🪑 On s\'assoit pour de vrai : sur les places du canapé, le fauteuil, les chaises autour de la table, le bureau, le banc du piano, les toilettes, le trône', '🛏️ On s\'allonge la tête sur l\'oreiller (à deux dans un grand lit), et on se baigne assis dans la baignoire ou le jacuzzi', '🍳 Les meubles réagissent : les plaques chauffent et fument quand on cuisine, la porte du frigo s\'ouvre, la douche et le robinet coulent, le feu danse dans la cheminée, l\'ordinateur et la borne d\'arcade s\'allument', '🎹 Nouveaux meubles en 3D : piano, cheminée, borne d\'arcade, aquarium avec ses poissons, jacuzzi, trône, bureau avec sa chaise'],
+    changed: ['🧍 Les personnages sont à la bonne taille dans les maisons, à l\'échelle des meubles', '🔪 Le mur juste devant toi s\'abaisse aussi'],
+    removed: [],
+  },
 ];

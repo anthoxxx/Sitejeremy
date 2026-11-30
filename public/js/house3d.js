@@ -7,9 +7,9 @@
 const House3D = (() => {
   let K = null, THREE = null, R = null, canvas = null, scene = null, camera = null, loading = null, failed = false, H = null;
   let built = '', world = null, walls = [], wallMesh = null, glassMesh = null, hotSprites = [], tvScreen = null, lamps = [];
-  const people = new Map(), mats = new Map(), texCache = new Map();
+  const people = new Map(), mats = new Map(), texCache = new Map(), spots = new Map();
   let hemi = null, sun = null, camPos = null, camAt = null, ray = null, ptr = null, lastTex = 0;
-  const HK = 174 / 43; // les personnages de la Ville font 43 unités : ici ils font 1,74 m
+  const HK = 160 / 43; // les personnages de la Ville font 43 unités : ici ils font 1,60 m (à l'échelle des meubles)
   const isOn = () => !!(R && H && window.Island?.isOpen?.() && window.Island.kind() === 'house' && !H.editing() && canvas && !failed);
 
   // ---------- démarrage ----------
@@ -101,7 +101,7 @@ const House3D = (() => {
     const key = Math.round(myZ / 25); if (!force && key === lastCut) return; lastCut = key;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(); let a = 0, b = 0;
     for (const w of walls) {
-      const low = w.front || w.z - w.d / 2 > myZ + 30, h = low ? 28 : 250;
+      const low = w.front || w.z + w.d / 2 > myZ + 12, h = low ? 28 : 250;
       p.set(w.x, 0, w.z); s.set(w.w, h, w.d); m.compose(p, q, s);
       if (w.k === 'g') glassMesh.setMatrixAt(b++, m); else wallMesh.setMatrixAt(a++, m);
       if (w.pane) w.pane.visible = !low;
@@ -119,32 +119,69 @@ const House3D = (() => {
   // ---------- 🛋️ les meubles ----------
   // Les meubles les plus courants ont un vrai modèle 3D ; les autres (déco, néons, objets rares) gardent leur dessin,
   // posé debout dans la pièce comme une figurine en carton peint, avec un socle en volume.
-  const SPEC = { sofa: [92, 88], armchair: [84, 92], bed: [205, 56], table: [92, 76], chair: [48, 92], kitchen: [64, 92], fridge: [70, 186], tv: [46, 0], rug: [0, 0], plant: [46, 0], lamp: [40, 0], shelf: [36, 186], bath: [86, 58], wardrobe: [62, 205], nightstand: [44, 56], toilet: [66, 0], sink: [48, 0], shower: [96, 0], desk: [72, 76] };
+  const SPEC = { sofa: [92, 88], armchair: [84, 92], bed: [205, 56], table: [92, 76], chair: [48, 92], kitchen: [64, 92], fridge: [70, 186], tv: [46, 0], rug: [0, 0], plant: [46, 0], lamp: [40, 0], shelf: [36, 186], bath: [86, 58], wardrobe: [62, 205], nightstand: [44, 56], toilet: [66, 0], sink: [48, 0], shower: [96, 0], desk: [120, 76], piano: [110, 120], fireplace: [50, 115], arcade: [70, 175], aquarium: [50, 130], jacuzzi: [150, 70], throne: [80, 150] };
   function box(g, w, h, d, col, x, y, z, o) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof col === 'string' ? M(col, o) : col); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
   function cyl(g, r1, r2, h, col, x, y, z, seg = 14) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), typeof col === 'string' ? M(col) : col); m.position.set(x, y + h / 2, z); m.castShadow = true; g.add(m); return m; }
   const TVW = 164, TVH = 92, WOOD = '#9a6a42', WOOD2 = '#6b4423', WHITE = '#f4f2ee', STEEL = '#c9ced6';
+  const glow = (c, i = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: .4 });
+  // une chaise (utilisée seule, à la table, au bureau)
+  function chairAt(g, x, z, face, col = WOOD) { const c = new THREE.Group(); box(c, 44, 5, 44, col, 0, 44, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(c, 4, 44, 4, WOOD2, sx * 18, 0, sz * 18); box(c, 44, 44, 4, col, 0, 48, -20); c.position.set(x, 0, z); c.rotation.y = face; g.add(c); return c; }
+  // la vapeur, l'eau, les flammes : de petits nuages qui montent
+  function puffs(g, n, col, x, y, z, w, d, op = .5) { const L = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(6, 8, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false })); m.visible = false; g.add(m); L.push({ m, k: i / n, x: x + (Math.random() - .5) * w, z: z + (Math.random() - .5) * d }); } return L; }
+  // Chaque meuble utilisable sait où l'on s'y met (dans son repère : x à droite, y en haut, z vers l'avant) :
+  //  seats : [x, y, z, sens] pour s'asseoir · beds : [x, y, z] (la tête) pour s'allonger · soak : dans le bain · stand : debout devant
   function model(t, d, A, f) {
-    const g = new THREE.Group(), w = d.w, [dep, ht] = SPEC[t] || [];
+    const g = new THREE.Group(), w = d.w, [dep, ht] = SPEC[t] || [], U = g.userData;
     switch (t) {
       case 'sofa': case 'armchair': { const W2 = w - 6, D = dep; box(g, W2, 20, D, WOOD2, 0, 4, 0); box(g, W2 - 8, 22, D - 18, A, 0, 22, 6, { roughness: .95 }); box(g, W2, 50, 20, A, 0, 30, -D / 2 + 10, { roughness: .95 }); for (const s of [-1, 1]) box(g, 20, 34, D, shade(A, .9), s * (W2 / 2 - 10), 22, 0, { roughness: .95 });
-        const n = t === 'sofa' ? 3 : 1; for (let i = 0; i < n; i++) box(g, (W2 - 46) / n - 6, 8, D - 30, shade(A, 1.12), -((W2 - 46) / 2) + (i + .5) * (W2 - 46) / n, 44, 6, { roughness: .95 }); break; }
-      case 'bed': { const L = dep, W2 = w - 10; box(g, W2, 28, L, WOOD, 0, 0, 0); box(g, W2, 100, 10, WOOD2, 0, 0, -L / 2 + 5); box(g, W2 - 10, 22, L - 16, WHITE, 0, 28, 2); box(g, W2 - 6, 6, L * .62, A, 0, 48, L * .17, { roughness: .95 }); for (const s of [-1, 1]) box(g, W2 / 2 - 22, 14, 38, '#ffffff', s * (W2 / 4), 50, -L / 2 + 34); break; }
-      case 'table': case 'desk': { const D = dep; box(g, w - 10, 5, D, t === 'desk' ? '#3b3f48' : WOOD, 0, ht - 5, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 6, ht - 5, 6, WOOD2, sx * (w / 2 - 14), 0, sz * (D / 2 - 10)); if (t === 'desk') { box(g, 60, 36, 4, '#16171b', 0, ht, -D / 2 + 16); box(g, 54, 30, 1, new THREE.MeshBasicMaterial({ color: 0x5ab0ff }), 0, ht + 3, -D / 2 + 18.5); } break; }
-      case 'chair': { box(g, 44, 5, 44, WOOD, 0, 44, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 4, 44, 4, WOOD2, sx * 18, 0, sz * 18); box(g, 44, 44, 4, WOOD, 0, 48, -20); break; }
-      case 'kitchen': { const D = dep; box(g, w - 4, 86, D, WHITE, 0, 0, 0); box(g, w, 5, D + 4, '#2d2f35', 0, 86, 0); for (let i = 0; i < Math.floor(w / 55); i++) box(g, 2, 70, 1, '#d8d6d0', -w / 2 + (i + 1) * w / Math.floor(w / 55 + 1), 8, D / 2 + .5); cyl(g, 10, 10, 1, '#111', -w / 4, 91, 0); cyl(g, 10, 10, 1, '#111', -w / 4 + 26, 91, 0); box(g, 46, 2, 30, STEEL, w / 4, 90, 0, { metalness: .8, roughness: .3 }); break; }
-      case 'fridge': { box(g, w - 4, ht, dep, '#eef1f4', 0, 0, 0, { metalness: .2, roughness: .35 }); box(g, w - 4, 2, dep + 1, '#c5ccd4', 0, ht * .62, .5); box(g, 3, 40, 4, STEEL, w / 2 - 14, ht * .7, dep / 2 + 2, { metalness: .9, roughness: .2 }); box(g, 3, 30, 4, STEEL, w / 2 - 14, ht * .35, dep / 2 + 2, { metalness: .9, roughness: .2 }); break; }
-      case 'shelf': { box(g, w, ht, dep, WOOD2, 0, 0, -2); for (let i = 1; i < 5; i++) { box(g, w - 8, 3, dep - 4, WOOD, 0, i * ht / 5, 0); for (let k = 0; k < 7; k++) box(g, 7 + (k % 3) * 2, ht / 5 - 12, dep - 12, ['#c0392b', '#2980b9', '#27ae60', '#f1c40f', '#8e44ad', '#e67e22', '#ecf0f1'][(k + i) % 7], -w / 2 + 12 + k * (w - 24) / 7, i * ht / 5 + 3, 2); } break; }
-      case 'wardrobe': { box(g, w - 4, ht, dep, WOOD, 0, 0, 0); box(g, 2, ht - 20, 1, WOOD2, 0, 10, dep / 2 + .5); for (const s of [-1, 1]) box(g, 3, 24, 3, '#d4af37', s * 8, ht * .5, dep / 2 + 2, { metalness: .9, roughness: .3 }); break; }
+        const n = t === 'sofa' ? Math.max(2, Math.min(4, Math.round((W2 - 46) / 70))) : 1; U.seats = []; for (let i = 0; i < n; i++) { const x = -((W2 - 46) / 2) + (i + .5) * (W2 - 46) / n; box(g, (W2 - 46) / n - 6, 8, D - 30, shade(A, 1.12), x, 44, 6, { roughness: .95 }); U.seats.push([x, 52, 4, 0]); } break; }
+      case 'throne': { box(g, 80, 50, 70, '#d4a24a', 0, 0, 0, { metalness: .8, roughness: .3 }); box(g, 66, 8, 58, '#b8333a', 0, 50, 4); box(g, 80, 110, 14, '#d4a24a', 0, 40, -30, { metalness: .8, roughness: .3 }); for (const s of [-1, 1]) box(g, 12, 30, 66, '#d4a24a', s * 36, 50, 0, { metalness: .8, roughness: .3 }); cyl(g, 10, 6, 20, '#ffd34d', 0, 150, -30); U.seats = [[0, 58, 4, 0]]; break; }
+      case 'chair': { chairAt(g, 0, 0, 0); U.seats = [[0, 49, 0, 0]]; break; }
+      case 'bed': { const L = dep, W2 = w - 10; box(g, W2, 28, L, WOOD, 0, 0, 0); box(g, W2, 100, 10, WOOD2, 0, 0, -L / 2 + 5); box(g, W2 - 10, 22, L - 16, WHITE, 0, 28, 2); box(g, W2 - 6, 6, L * .55, A, 0, 50, L * .2, { roughness: .95 }); for (const s of [-1, 1]) box(g, W2 / 2 - 22, 14, 38, '#ffffff', s * (W2 / 4), 50, -L / 2 + 34);
+        U.beds = W2 > 150 ? [[-W2 / 4, 62, -L / 2 + 34], [W2 / 4, 62, -L / 2 + 34]] : [[0, 62, -L / 2 + 34]]; break; }
+      case 'table': { const D = dep; box(g, w - 10, 5, D, WOOD, 0, ht - 5, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 6, ht - 5, 6, WOOD2, sx * (w / 2 - 14), 0, sz * (D / 2 - 10));
+        // des chaises autour (on s'y assoit pour manger)
+        U.seats = []; const n = Math.max(1, Math.min(3, Math.floor((w - 20) / 60))); for (let i = 0; i < n; i++) { const x = -((w - 20) / 2) + (i + .5) * (w - 20) / n; chairAt(g, x, D / 2 + 14, Math.PI); U.seats.push([x, 49, D / 2 + 14, Math.PI]); } break; }
+      case 'desk': { const D = 72; box(g, w - 10, 5, D, '#3b3f48', 0, ht - 5, -20); for (const sx of [-1, 1]) box(g, 5, ht - 5, D - 10, '#2d2f35', sx * (w / 2 - 12), 0, -20); box(g, 60, 36, 4, '#16171b', 0, ht, -44); const scr = box(g, 54, 30, 1, glow('#5ab0ff', .6), 0, ht + 3, -41.5); box(g, 40, 2, 14, '#22252b', 0, ht, -14);
+        chairAt(g, 0, 30, Math.PI, '#2d2f35'); U.seats = [[0, 49, 30, Math.PI]]; U.anim = (tt, on) => { scr.material.emissiveIntensity = on ? .9 + Math.sin(tt * 5) * .1 : .35; }; break; }
+      case 'piano': { const W2 = Math.min(w, 150); box(g, W2, 120, 50, '#141418', 0, 0, -30, { roughness: .25, metalness: .2 }); box(g, W2, 6, 26, '#f4f4f0', 0, 72, 4); for (let i = 0; i < 14; i++) box(g, 3, 4, 14, '#111', -W2 / 2 + 8 + i * (W2 - 16) / 13, 78, -2); box(g, W2 + 4, 4, 54, '#141418', 0, 120, -30);
+        const bench = new THREE.Group(); box(bench, 80, 6, 34, '#141418', 0, 44, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(bench, 4, 44, 4, '#141418', sx * 34, 0, sz * 13); bench.position.z = 48; g.add(bench); U.seats = [[0, 50, 48, Math.PI]]; break; }
+      case 'kitchen': { const D = dep; box(g, w - 4, 86, D, WHITE, 0, 0, 0); box(g, w, 5, D + 4, '#2d2f35', 0, 86, 0); for (let i = 0; i < Math.floor(w / 55); i++) box(g, 2, 70, 1, '#d8d6d0', -w / 2 + (i + 1) * w / Math.floor(w / 55 + 1), 8, D / 2 + .5);
+        const z1 = cyl(g, 10, 10, 1, '#111', -w / 4, 91, 0), z2 = cyl(g, 10, 10, 1, '#111', -w / 4 + 26, 91, 0); box(g, 46, 2, 30, STEEL, w / 4, 90, 0, { metalness: .8, roughness: .3 }); cyl(g, 9, 8, 12, '#3b3f48', -w / 4, 92, 0);
+        const st = puffs(g, 8, '#ffffff', -w / 4, 104, 0, 16, 16, .45); z1.material = glow('#1a1a1a', 0); z2.material = glow('#1a1a1a', 0);
+        U.stand = [0, D / 2 + 30, Math.PI]; U.anim = (tt, on) => { for (const z of [z1, z2]) { z.material.emissive.set(on ? '#ff3b1a' : '#000'); z.material.emissiveIntensity = on ? .9 : 0; } for (const q of st) { q.m.visible = on; if (on) { const k = (tt * .5 + q.k) % 1; q.m.position.set(q.x + Math.sin(tt + q.k * 9) * 4, 104 + k * 70, q.z); q.m.scale.setScalar(.6 + k * 1.6); q.m.material.opacity = .45 * (1 - k); } } }; break; }
+      case 'fridge': { box(g, w - 4, ht, dep - 6, '#eef1f4', 0, 0, -3, { metalness: .2, roughness: .35 }); const inside = box(g, w - 14, ht - 20, 4, glow('#e9f6ff', .5), 0, 10, dep / 2 - 9); inside.visible = false;
+        for (let i = 0; i < 4; i++) box(g, 12, 18, 12, ['#ff5f5f', '#ffd34d', '#5fbf5f', '#5fa8ff'][i], -20 + i * 14, ht * .35 + (i % 2) * 40, dep / 2 - 20);
+        const door = new THREE.Group(); door.position.set(w / 2 - 2, 0, dep / 2 - 3); g.add(door); box(door, w - 4, ht, 6, '#f6f8fa', -(w - 4) / 2, 0, 3, { metalness: .2, roughness: .3 }); box(door, 3, 40, 4, STEEL, -(w - 4) + 12, ht * .6, 8, { metalness: .9, roughness: .2 });
+        U.stand = [-w / 2 - 6, dep / 2 + 62, Math.PI * .85]; U.anim = (tt, on, dt) => { door.rotation.y += ((on ? 1.7 : 0) - door.rotation.y) * Math.min(1, dt * 5); inside.visible = door.rotation.y > .2; }; break; }
+      case 'shelf': { box(g, w, ht, dep, WOOD2, 0, 0, -2); for (let i = 1; i < 5; i++) { box(g, w - 8, 3, dep - 4, WOOD, 0, i * ht / 5, 0); for (let k = 0; k < 7; k++) box(g, 7 + (k % 3) * 2, ht / 5 - 12, dep - 12, ['#c0392b', '#2980b9', '#27ae60', '#f1c40f', '#8e44ad', '#e67e22', '#ecf0f1'][(k + i) % 7], -w / 2 + 12 + k * (w - 24) / 7, i * ht / 5 + 3, 2); } U.stand = [0, dep / 2 + 34, Math.PI]; break; }
+      case 'wardrobe': { box(g, w - 4, ht, dep, WOOD, 0, 0, 0); box(g, 2, ht - 20, 1, WOOD2, 0, 10, dep / 2 + .5); for (const s of [-1, 1]) box(g, 3, 24, 3, '#d4af37', s * 8, ht * .5, dep / 2 + 2, { metalness: .9, roughness: .3 }); U.stand = [0, dep / 2 + 34, Math.PI]; break; }
       case 'nightstand': { box(g, w - 6, ht, dep, WOOD, 0, 0, 0); box(g, w - 14, 2, 1, WOOD2, 0, ht * .5, dep / 2 + .5); cyl(g, 7, 9, 18, '#f4e4c1', 0, ht, 0); cyl(g, 14, 10, 16, '#fff6dc', 0, ht + 18, 0); break; }
       case 'tv': { const sw = TVW, sh = TVH; box(g, Math.min(w, 200), 48, dep, '#2a2d33', 0, 0, 0); box(g, sw + 12, sh + 12, 6, '#0c0d10', 0, 62, -6, { roughness: .3 });
-        const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ color: 0x07080c })); scr.position.set(0, 62 + 6 + sh / 2, -2.9); g.add(scr); g.userData.screen = scr; break; }
+        const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ color: 0x07080c })); scr.position.set(0, 62 + 6 + sh / 2, -2.9); g.add(scr); U.screen = scr;
+        U.anim = tt => { const on = !!H.media?.()?.current; scr.material.color.set(on ? '#2a4a7a' : '#07080c'); }; break; }
       case 'rug': { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.5, d.h), M(A, { roughness: 1 })); m.position.y = .8; m.receiveShadow = true; g.add(m); const b = new THREE.Mesh(new THREE.BoxGeometry(w - 30, 1.6, d.h - 30), M(shade(A, 1.25), { roughness: 1 })); b.position.y = 1; g.add(b); break; }
       case 'plant': { cyl(g, 16, 12, 30, '#c0703f', 0, 0, 0); for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(16 + (i % 3) * 3, 10, 8), M(['#2e8b57', '#3cab6a', '#27794b'][i % 3])); const a = i / 7 * 6.28; l.position.set(Math.cos(a) * 12, 48 + (i % 3) * 14, Math.sin(a) * 12); l.scale.y = 1.3; l.castShadow = true; g.add(l); } break; }
-      case 'lamp': { cyl(g, 14, 16, 4, '#2d2f35', 0, 0, 0); cyl(g, 2, 2, 130, '#2d2f35', 0, 4, 0); const sh = cyl(g, 14, 24, 30, '#fff3d6', 0, 130, 0); sh.material = new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffd590, emissiveIntensity: .8 }); g.userData.light = 150; break; }
-      case 'bath': { const D = dep; box(g, w - 10, ht, D, WHITE, 0, 0, 0, { roughness: .2 }); const water = new THREE.Mesh(new THREE.BoxGeometry(w - 34, 2, D - 24), new THREE.MeshStandardMaterial({ color: 0x7fd3ff, roughness: .05, transparent: true, opacity: .85 })); water.position.y = ht - 6; g.add(water); cyl(g, 3, 3, 26, STEEL, w / 2 - 22, ht, -D / 2 + 10); break; }
-      case 'toilet': { box(g, 40, 40, 20, WHITE, 0, 0, -24, { roughness: .2 }); box(g, 40, 70, 18, WHITE, 0, 0, -38, { roughness: .2 }); cyl(g, 19, 16, 42, WHITE, 0, 0, -4); box(g, 40, 3, 44, '#f8f8f8', 0, 42, -6); break; }
-      case 'sink': { box(g, Math.min(w, 80), 84, 44, WOOD, 0, 0, 0); box(g, Math.min(w, 80), 8, 48, WHITE, 0, 84, 0, { roughness: .2 }); cyl(g, 2, 2, 22, STEEL, 0, 92, -16); box(g, 60, 70, 3, new THREE.MeshStandardMaterial({ color: 0xdff4ff, metalness: .9, roughness: .05 }), 0, 120, -22); break; }
-      case 'shower': { box(g, Math.min(w, 100), 6, 96, '#e9eef2', 0, 0, 0); for (const s of [-1, 1]) box(g, 2, 200, 96, new THREE.MeshPhysicalMaterial({ color: 0xdff4ff, transmission: .6, transparent: true, opacity: .3, roughness: .05 }), s * (Math.min(w, 100) / 2 - 1), 6, 0); cyl(g, 2, 2, 200, STEEL, 0, 6, -44); cyl(g, 10, 10, 3, STEEL, 0, 190, -36); break; }
+      case 'lamp': { cyl(g, 14, 16, 4, '#2d2f35', 0, 0, 0); cyl(g, 2, 2, 130, '#2d2f35', 0, 4, 0); const sh = cyl(g, 14, 24, 30, '#fff3d6', 0, 130, 0); sh.material = glow('#ffd590', .8); U.light = 150; break; }
+      case 'bath': case 'jacuzzi': { const D = dep, round = t === 'jacuzzi'; if (round) { cyl(g, w / 2 - 6, w / 2 - 6, ht, WHITE, 0, 0, 0, 28); } else box(g, w - 10, ht, D, WHITE, 0, 0, 0, { roughness: .2 });
+        const water = new THREE.Mesh(round ? new THREE.CylinderGeometry(w / 2 - 16, w / 2 - 16, 2, 28) : new THREE.BoxGeometry(w - 34, 2, D - 24), new THREE.MeshStandardMaterial({ color: 0x7fd3ff, roughness: .05, transparent: true, opacity: .8 })); water.position.y = ht - 8; g.add(water);
+        if (!round) cyl(g, 3, 3, 26, STEEL, w / 2 - 22, ht, -D / 2 + 10);
+        const bub = puffs(g, 12, '#ffffff', 0, ht - 6, 0, round ? w * .6 : w - 50, round ? w * .6 : D - 30, .7);
+        U.soak = round ? [[-w / 5, ht - 46, 0, Math.PI / 2], [w / 5, ht - 46, 0, -Math.PI / 2]] : [[-w / 2 + 40, ht - 46, 0, Math.PI / 2]];
+        U.anim = (tt, on) => { for (const q of bub) { q.m.visible = on || round; if (q.m.visible) { const k = (tt * .8 + q.k) % 1; q.m.position.set(q.x, ht - 6 + k * 8, q.z); q.m.scale.setScalar(.5 + k); q.m.material.opacity = .6 * (1 - k); } } }; break; }
+      case 'toilet': { box(g, 40, 40, 20, WHITE, 0, 0, -24, { roughness: .2 }); box(g, 40, 70, 18, WHITE, 0, 0, -38, { roughness: .2 }); cyl(g, 19, 16, 42, WHITE, 0, 0, -4); box(g, 40, 3, 44, '#f8f8f8', 0, 42, -6); U.seats = [[0, 46, 0, 0]]; break; }
+      case 'sink': { box(g, Math.min(w, 80), 84, 44, WOOD, 0, 0, 0); box(g, Math.min(w, 80), 8, 48, WHITE, 0, 84, 0, { roughness: .2 }); cyl(g, 2, 2, 22, STEEL, 0, 92, -16); box(g, 60, 70, 3, new THREE.MeshStandardMaterial({ color: 0xdff4ff, metalness: .9, roughness: .05 }), 0, 120, -22);
+        const wt = puffs(g, 6, '#9fdcff', 0, 108, -8, 2, 2, .8); U.stand = [0, 54, Math.PI]; U.anim = (tt, on) => { for (const q of wt) { q.m.visible = on; if (on) { const k = (tt * 2 + q.k) % 1; q.m.position.set(q.x, 108 - k * 20, q.z + 4); q.m.scale.setScalar(.25); } } }; break; }
+      case 'shower': { const W2 = Math.min(w, 100); box(g, W2, 6, 96, '#e9eef2', 0, 0, 0); for (const s of [-1, 1]) box(g, 2, 200, 96, new THREE.MeshPhysicalMaterial({ color: 0xdff4ff, transmission: .6, transparent: true, opacity: .3, roughness: .05 }), s * (W2 / 2 - 1), 6, 0); cyl(g, 2, 2, 200, STEEL, 0, 6, -44); cyl(g, 10, 10, 3, STEEL, 0, 190, -36);
+        const drops = puffs(g, 40, '#8fd4ff', 0, 186, -20, 44, 40, .9); U.stand = [0, -6, 0]; U.anim = (tt, on) => { for (const q of drops) { q.m.visible = on; if (on) { const k = (tt * 1.6 + q.k) % 1; q.m.position.set(q.x, 186 - k * 180, q.z); q.m.scale.set(.3, 2.2, .3); } } }; break; }
+      case 'fireplace': { box(g, w, ht, dep, '#9b8f84', 0, 0, 0, { roughness: 1 }); box(g, w - 50, 70, 10, '#1a1412', 0, 8, dep / 2 - 4); box(g, w + 20, 10, dep + 10, '#7a6f66', 0, ht, 0);
+        const fl = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(10, 36, 8), glow(['#ff7a1a', '#ffb02e', '#ff4d1a'][i % 3], 1.4)); m.position.set(-36 + i * 18, 26, dep / 2 - 6); g.add(m); fl.push(m); }
+        U.light = 60; U.stand = [0, dep / 2 + 50, Math.PI]; U.anim = tt => { fl.forEach((m, i) => { m.scale.y = .8 + Math.sin(tt * 11 + i * 2) * .25; m.scale.x = .9 + Math.sin(tt * 7 + i) * .1; }); }; break; }
+      case 'arcade': { box(g, w - 4, ht, dep, '#2a1150', 0, 0, 0); const scr = box(g, w - 18, 46, 2, glow('#38e8ff', .9), 0, 110, dep / 2 - 14); box(g, w - 8, 10, 30, '#1a0a38', 0, 88, dep / 2 - 4); cyl(g, 3, 3, 10, '#ff2d55', -12, 98, dep / 2 + 2); box(g, w - 4, 16, dep, glow('#ff4fd8', .8), 0, ht - 16, 0);
+        U.stand = [0, dep / 2 + 30, Math.PI]; U.anim = (tt, on) => { scr.material.emissive.setHSL((tt * (on ? .3 : .05)) % 1, .9, .5); }; break; }
+      case 'aquarium': { box(g, w, 70, dep, '#2d2f35', 0, 0, 0); const tank = box(g, w - 6, 56, dep - 6, new THREE.MeshPhysicalMaterial({ color: 0x5fc8ff, transmission: .4, transparent: true, opacity: .55, roughness: .05 }), 0, 70, 0); void tank;
+        const fish = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(5, 8, 6), glow(['#ff7a1a', '#ffd34d', '#ff4fd8', '#38e8ff'][i], .5)); m.scale.set(1.6, 1, .6); g.add(m); fish.push(m); }
+        U.stand = [0, dep / 2 + 34, Math.PI]; U.anim = tt => fish.forEach((m, i) => { const a = tt * (.6 + i * .15) + i * 2; m.position.set(Math.sin(a) * (w / 2 - 20), 88 + i * 8, Math.cos(a * 1.3) * (dep / 2 - 14)); m.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI; }); break; }
       default: return null;
     }
     return g;
@@ -169,6 +206,11 @@ const House3D = (() => {
       if (f.t === 'tv') { tvScreen = g.userData.screen; }
       if (g.userData.light) lamps.push({ x: f.x, y: f.y, h: g.userData.light });
       wrap.traverse(o => { if (o.isMesh) o.userData.furn = f; });
+      // les places : là où l'on s'assoit, s'allonge, se baigne, se met debout (dans le repère de la maison)
+      wrap.updateMatrixWorld(true); const U = g.userData, yaw = new THREE.Vector3(), q = new THREE.Quaternion(); g.getWorldQuaternion(q);
+      const W = ([x, y, z, fa = 0]) => { const p = g.localToWorld(new THREE.Vector3(x, y, z)), v = new THREE.Vector3(Math.sin(fa), 0, Math.cos(fa)).applyQuaternion(q); return { x: p.x, y: p.y, z: p.z, face: Math.atan2(v.x, v.z) }; };
+      const bk = new THREE.Vector3(0, 0, -1).applyQuaternion(q); void yaw;
+      spots.set(f, { f, seats: (U.seats || []).map(W), beds: (U.beds || []).map(b => ({ ...W(b), face: Math.atan2(bk.x, bk.z) })), soak: (U.soak || []).map(W), stand: U.stand ? W(U.stand) : null, anim: U.anim || null });
       return wrap;
     }
     // la figurine : le dessin du meuble, debout (ou à plat pour les tapis)
@@ -191,7 +233,7 @@ const House3D = (() => {
   function build() {
     const s = sig(); if (s === built) return; built = s;
     if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    world = new THREE.Group(); scene.add(world); lamps = []; tvScreen = null; lastCut = null;
+    world = new THREE.Group(); scene.add(world); lamps = []; tvScreen = null; lastCut = null; spots.clear();
     const h = H.house(), th = H.THEME[h?.theme] || H.THEME.cosy, plan = H.plan(), wc = h?.build?.wc || th.wall || '#f3e2c7', bw = h?.build?.bw || wc, night = H.nightLevel();
     const ft = canvasTex(floorCanvas(plan, th)); const floor = new THREE.Mesh(new THREE.PlaneGeometry(1800, 900), new THREE.MeshStandardMaterial({ map: ft, roughness: .7 })); floor.rotation.x = -Math.PI / 2; floor.position.set(900, 0, 650); floor.receiveShadow = true; floor.userData.floor = true; world.add(floor);
     const out = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), M('#2a2238', { roughness: 1 })); out.rotation.x = -Math.PI / 2; out.position.set(900, -2, 650); world.add(out);
@@ -240,27 +282,40 @@ const House3D = (() => {
     const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); o.x = tx; o.y = ty;
     const sp = d / Math.max(dt, .001), moving = p.moving || sp > 25;
     if (d > .4) o.face = Math.atan2(dx, dy);
-    const pose = !moving && H.poseOf(p);
+    const use = !moving && p.action ? useSpot(p, o) : null;
     o.g.position.set(o.x, 0, o.y); o.g.rotation.set(0, o.face, 0, 'YXZ');
     let want = p.action === 'dance' && !moving ? 'dance' : moving ? (sp > 330 ? 'run' : 'walk') : 'idle';
-    if (pose?.type === 'lie') want = 'idle';
     if (want !== o.cur && o.act[want]) { const a = o.act[want]; a.reset().play(); o.act[o.cur]?.crossFadeTo(a, .25, false); o.cur = want; }
     if (o.act.walk) o.act.walk.timeScale = Math.max(.7, Math.min(1.6, sp / 150));
     o.mixer.update(dt);
-    if (pose) {
-      const r = -(pose.r || 0);
-      if (pose.type === 'lie') { const hy = pose.d?.lieH ?? (pose.f?.t === 'bed' ? 70 : 38), o2 = { x: Math.sin(r) * 150, z: Math.cos(r) * 150 }; o.g.position.set(pose.x + o2.x, hy, pose.y + o2.z); o.g.rotation.set(-Math.PI / 2, r, 0, 'YXZ'); }
-      else { const seat = { sofa: 44, armchair: 44, chair: 48, throne: 50 }[pose.f?.t] ?? 46; o.g.position.set(pose.x, seat - 50, pose.y); o.g.rotation.set(0, r + (pose.f?.b || faceTV(pose.f) ? Math.PI : 0), 0); o.g.updateMatrixWorld(true); for (const b of ['R', 'L']) { turn(o, b + '_Thigh', [1, 0, 0], -1.45); turn(o, b + '_Calf', [1, 0, 0], 1.45); } }
-    } else if (!moving && p.action && !['dance'].includes(p.action) && H.furn().some(f => H.FD(f)?.act === p.action)) {
-      // devant un meuble (cuisiner, lire, le frigo…) : on le regarde
-      o.g.rotation.y = Math.PI;
+    let tagY = 200;
+    if (use) {
+      const S = use.slot, HIP = 80;
+      if (use.kind === 'beds') { // 🛏️ allongé, la tête sur l'oreiller
+        const bx = Math.sin(S.face), bz = Math.cos(S.face); o.g.position.set(S.x - bx * 150, S.y + 6, S.z - bz * 150); o.g.rotation.set(-Math.PI / 2, S.face + Math.PI, 0, 'YXZ'); tagY = S.y + 70;
+      } else if (use.kind === 'seats' || use.kind === 'soak') { // 🪑 assis pour de vrai (dans le bain : les jambes allongées)
+        o.g.position.set(S.x, S.y - HIP, S.z); o.g.rotation.set(0, S.face, 0, 'YXZ'); o.g.updateMatrixWorld(true);
+        for (const b of ['R', 'L']) { turn(o, b + '_Thigh', [1, 0, 0], -1.45); if (use.kind === 'seats') turn(o, b + '_Calf', [1, 0, 0], 1.45); }
+        tagY = S.y + 85;
+      } else { o.g.position.set(S.x, 0, S.z); o.g.rotation.set(0, S.face, 0, 'YXZ'); } // debout, face au meuble
     }
-    tag(p, o); o.tag.position.set(o.g.position.x, (pose?.type === 'lie' ? 120 : 215) + (o.g.position.y > 0 && pose?.type !== 'lie' ? o.g.position.y : 0), o.g.position.z);
+    tag(p, o); o.tag.position.set(o.g.position.x, tagY + (o.g.position.y > 0 && !use ? o.g.position.y : 0), o.g.position.z);
     // 🐾 son animal trottine derrière
     if (p.pet) { const side = p.id % 2 ? 1 : -1, px = o.x - side * 70, py = o.y + 16; if (!o.pet) { o.pet = new THREE.Sprite(new THREE.SpriteMaterial({ map: petTex(p.pet.icon), transparent: true, depthWrite: false })); o.pet.scale.set(60, 60, 1); o.px = px; o.py = py; scene.add(o.pet); }
       const k = Math.min(1, dt * 4); o.px += (px - o.px) * k; o.py += (py - o.py) * k; o.pet.position.set(o.px, 32 + Math.abs(Math.sin(t * 9)) * (Math.hypot(px - o.px, py - o.py) > 3 ? 8 : 0), o.py); }
     else if (o.pet) { scene.remove(o.pet); o.pet = null; }
     return o;
+  }
+  const KIND = { sit: 'seats', sleep: 'beds', bath: 'soak' };
+  let taken = new Set(), active = new Set();
+  function useSpot(p, o) {
+    const kind = KIND[p.action] || 'stand'; let best = null, bd = 260;
+    for (const sp of spots.values()) {
+      if (H.FD(sp.f)?.act !== p.action) continue;
+      const list = kind === 'stand' ? (sp.stand ? [sp.stand] : []) : sp[kind]?.length ? sp[kind] : kind === 'soak' && sp.beds.length ? sp.beds : [];
+      list.forEach((slot, i) => { const key = sp.f.t + sp.f.x + ',' + sp.f.y + '#' + kind + i; if (taken.has(key)) return; const dd = Math.hypot(slot.x - o.x, slot.z - o.y); if (dd < bd) { bd = dd; best = { slot, key, sp, kind: kind === 'soak' && !sp.soak.length ? 'beds' : kind }; } });
+    }
+    if (!best) return null; taken.add(best.key); active.add(best.sp.f); return best;
   }
   function petTex(icon) { const k = 'pet:' + icon; if (texCache.has(k)) return texCache.get(k); const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '100px "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon, 64, 70); const t = canvasTex(c); texCache.set(k, t); return t; }
   // les points où l'on peut faire quelque chose (s'asseoir, dormir, l'escalier, la porte…)
@@ -277,13 +332,16 @@ const House3D = (() => {
     if (canvas.classList.contains('hidden')) { canvas.classList.remove('hidden'); fit(); built = ''; }
     build();
     const me = H.players.get(H.me), seen = new Set(), fl = H.floor();
+    taken = new Set(); active = new Set();
     for (const p of H.players.values()) { if ((p.floor || 0) !== fl) continue; person(p, t, dt); seen.add(p.id); }
+    for (const sp of spots.values()) if (sp.anim) try { sp.anim(t, active.has(sp.f), dt); } catch (e) {}
     for (const [id, o] of people) if (!seen.has(id)) { scene.remove(o.g); if (o.tag) scene.remove(o.tag); if (o.pet) scene.remove(o.pet); people.delete(id); }
     hotsDraw(t);
     // la caméra suit mon personnage, en hauteur, un peu en arrière (la pièce vue « de 3/4 »)
     const mx = me ? me.x : 900, mz = me ? me.y : 650, z = H.zoom ? H.zoom() : 1, D = (innerWidth < 700 ? 760 : 680) / Math.max(.5, z);
     const want = new THREE.Vector3(mx, 110 + D * .78, mz + D * .62), at = new THREE.Vector3(mx, 70, mz - 40), k = Math.min(1, dt * 4);
     camPos.lerp(want, k); camAt.lerp(at, k); camera.position.copy(camPos); camera.lookAt(camAt);
+    if (window.__h3cam) { const c = window.__h3cam; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); } // (pour les tests)
     cutaway(mz);
     sun.position.set(mx - 500, 1500, mz + 900); sun.target.position.set(mx, 0, mz);
     R.render(scene, camera);
