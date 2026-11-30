@@ -258,7 +258,7 @@ function openMyProfile(target) {
     f('🖼️ Bannière', el('div', {}, imageButtons('banner', 1200, 400),
       el('small', { class: 'help', style: 'display:block;margin:10px 0 6px' }, 'Ou un dégradé (utilisé quand il n\'y a pas d\'image) :'),
       choice(Object.keys(LC.BANNERS).map(k => [k, k]), 'bannerStyle', v => el('span', { class: 'banner-swatch', style: `background:${LC.BANNERS[v]}` })))),
-    !T && !d.isGuest && state.me.role !== 'superadmin' ? el('button', { type: 'button', class: 'btn btn-sm btn-danger-outline unsub-link', onclick: () => goAccount() }, '🚪 Me désinscrire du site') : null,
+    !T && !d.isGuest ? el('button', { type: 'button', class: 'btn btn-sm btn-danger-outline unsub-link', onclick: () => goAccount() }, '🚪 Me désinscrire du site') : null,
     !T ? f('🔑 Mon code', (() => { const inp = el('input', { class: 'input', maxlength: 6, value: state.me.code || '', placeholder: 'Ex. : JULIE, K7Q2…', style: 'text-transform:uppercase;letter-spacing:.12em;font-weight:800;max-width:160px' });
       const save = el('button', { type: 'button', class: 'btn btn-sm btn-primary', style: 'margin-left:6px', onclick: async () => { try { const r = await api('/api/me/code', { method: 'POST', body: { code: inp.value } }); state.me.code = r.code; d.code = r.code; refresh(); toast(`🔑 Ton code est ${r.code}${r.accounts > 1 ? ` (pour tes ${r.accounts} comptes)` : ''}`); } catch (e) { toast(e.message); } } }, 'Enregistrer');
       return el('div', {}, inp, save); })(), 'Choisis ton code (3 à 6 lettres ou chiffres). Tous tes comptes ont le même. 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni · ⚪ revenu après s\'être désinscrit.') : null,
@@ -369,7 +369,9 @@ function openMyProfile(target) {
         try { const r = await api('/api/me/dev', { method: 'POST', body: { on: !state.me.dev } }); Object.assign(state.me, r.user); renderMe?.(); toast(r.user.dev ? '💻 Tu es maintenant le Développeur du site !' : 'Rôle Développeur retiré'); if (r.user.dev) LC.confetti(['💻', '⚡', '✨']); e.target.textContent = r.user.dev ? 'Retirer le rôle' : 'Activer mon rôle Développeur'; e.target.classList.toggle('btn-primary', !r.user.dev); } catch (err) { toast(err.message); }
       } }, state.me.dev ? 'Retirer le rôle' : 'Activer mon rôle Développeur')) : null,
     el('div', { class: 'staff-actions' }, el('button', { class: 'btn btn-danger', style: 'width:100%', onclick: logout }, '🚪 Se déconnecter')),
-    d.isGuest || state.me.role === 'superadmin' ? null : el('div', { class: 'delete-zone' },
+    d.isGuest ? null : state.me.role === 'superadmin' && !T ? el('div', { class: 'delete-zone' }, el('div', { class: 'delete-title' }, '🗑️ Se désinscrire'),
+      el('p', { class: 'help', style: 'margin:4px 0 10px' }, '👑 Tu es le super-admin : tu ne peux pas supprimer ton compte, sinon le site n\'aurait plus de propriétaire. Tes membres, eux, peuvent se désinscrire ici.'),
+      el('button', { class: 'btn btn-sm btn-danger-outline', type: 'button', disabled: true }, 'Supprimer mon compte')) : el('div', { class: 'delete-zone' },
       el('div', { class: 'delete-title' }, '🗑️ Se désinscrire'),
       el('p', { class: 'help', style: 'margin:4px 0 10px' }, 'Tu veux quitter le site ? Tu peux supprimer ton compte ici. C\'est définitif : ton profil, tes messages, tes amis, tes coins, ta maison et ton animal seront effacés. Si tu reviens un jour avec un nouveau compte, tu retrouveras ton code, mais il sera blanc ⚪.'),
       el('button', { class: 'btn btn-sm btn-danger-outline', type: 'button', onclick: askDeleteAccount }, 'Supprimer mon compte')));
