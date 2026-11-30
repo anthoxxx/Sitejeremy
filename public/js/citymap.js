@@ -258,7 +258,7 @@
     const sat = (A, Bb) => { // les deux rectangles se touchent-ils ?
       const ax = [[Math.cos(A.ang), Math.sin(A.ang)], [-Math.sin(A.ang), Math.cos(A.ang)], [Math.cos(Bb.ang), Math.sin(Bb.ang)], [-Math.sin(Bb.ang), Math.cos(Bb.ang)]];
       const ca = corners(A).slice(0, 4), cb = corners(Bb).slice(0, 4);
-      for (const [x, y] of ax) { const pa = ca.map(p => p[0] * x + p[1] * y), pb = cb.map(p => p[0] * x + p[1] * y); if (Math.max(...pa) + 14 < Math.min(...pb) || Math.max(...pb) + 14 < Math.min(...pa)) return false; }
+      for (const [x, y] of ax) { const pa = ca.map(p => p[0] * x + p[1] * y), pb = cb.map(p => p[0] * x + p[1] * y); const m = (A.type === 'house' || A.type === 'villa' || Bb.type === 'house' || Bb.type === 'villa') ? 70 : 14; if (Math.max(...pa) + m < Math.min(...pb) || Math.max(...pb) + m < Math.min(...pa)) return false; }
       return true;
     };
     const free = (b, margin = SW + 8) => {
@@ -309,7 +309,7 @@
     const treeFree = (x, y, m = 30) => !inWater(x, y) && !B.some(b => hyp(b.x - x, b.y - y) < b.r + m) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 40);
     for (const r of ROADS) {
       if (r.kind === 'blvd') for (let s = 100; s < r.len; s += 230) { const p = at(r, s); if (treeFree(p.x, p.y, -9999) && !JUNCTIONS.some(J => hyp(J.x - p.x, J.y - p.y) < J.r + 90) && !onBridge(p.x, p.y)) trees.push({ x: p.x, y: p.y, s: .9 + rnd() * .3, kind: 'palm' }); }
-      const stepL = r.kind === 'hwy' ? 520 : 380;
+      const stepL = r.kind === 'hwy' ? 900 : 760;
       for (let s = 80; s < r.len; s += stepL) for (const side of [1, -1]) { const p = at(r, s + (side > 0 ? 0 : stepL / 2)), o = r.w / 2 + 14; const x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (walk(x, y) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 30) && !onBridge(x, y)) lamps.push({ x, y, ang: p.ang + (side > 0 ? -Math.PI / 2 : Math.PI / 2) }); }
       if (r.kind !== 'hwy') for (let s = 200; s < r.len; s += 300) for (const side of [1, -1]) { const p = at(r, s), o = r.w / 2 + SW + 26, x = p.x + p.nx * side * o, y = p.y + p.ny * side * o, dd = district(x, y); if (dd === 'commercial') continue; if (rnd() < .35 && treeFree(x, y) && walk(x, y)) trees.push({ x, y, s: .7 + rnd() * .35, kind: dd === 'beach' || dd === 'seaside' || dd === 'marina' ? 'palm' : 'tree' }); }
     }

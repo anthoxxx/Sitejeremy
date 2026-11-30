@@ -1783,4 +1783,12 @@ module.exports = [
     changed: ['🚪 Le bouton « Me désinscrire du site » est maintenant tout en haut de « Mon profil »'],
     removed: [],
   },
+  {
+    id: 128,
+    date: '2026-11-30',
+    title: 'La Ville plus propre : trottoirs, carrefours et ponts 🛣️',
+    added: [],
+    changed: ['🏡 Les jardins des maisons : une petite clôture blanche devant, une haie basse autour, et plus rien qui déborde sur le trottoir', '🏘️ Les maisons ne se chevauchent plus', '💡 Deux fois moins de lampadaires, plus fins', '🚦 Les carrefours sont nets (fini les triangles gris) et les passages piétons sont bien droits', '🌉 Les ponts et leurs garde-corps suivent maintenant la route'],
+    removed: [],
+  },
 ];

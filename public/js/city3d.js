@@ -639,16 +639,18 @@ const City3D = (() => {
       // les passages piétons de chaque côté des carrefours
       if (r.kind !== 'hwy') for (const J of CM.JUNCTIONS) { const o = sOn(r, J.x, J.y); if (!o || o.d > r.w / 2 + 40) continue;
         for (const sd of [-1, 1]) { const s0 = o.s + sd * (J.r + SW / 2 + 6); if (s0 < 40 || s0 > r.len - 40) continue;
-          for (let u = -r.w / 2 + 16; u < r.w / 2 - 16; u += 26) strip(sub(r, s0 - 30, s0 + 30), u, u + 14, y + .07, 'white', 300, 0); } }
+          const pa = CM.at(r, s0 - 40), pb = CM.at(r, s0 + 40); if (Math.abs(Math.atan2(Math.sin(pa.ang - pb.ang), Math.cos(pa.ang - pb.ang))) > .25) continue; // (pas dans un virage)
+          const p0 = CM.at(r, s0); for (let u = -r.w / 2 + 18; u <= r.w / 2 - 30; u += 28) { const cx = p0.x + p0.nx * (u + 7), cz = p0.y + p0.ny * (u + 7); box(cx, cz, y + .02, 64, .12, 14, p0.ang, null, 'white'); } } }
     });
-    // les carrefours : un disque de trottoir pour les coins, puis l'asphalte par-dessus
+    // les carrefours : l'asphalte par-dessus le croisement
     for (const J of CM.JUNCTIONS) {
-      const c1 = new THREE.CircleGeometry(J.r + CM.SW + 30, 32); c1.rotateX(-Math.PI / 2); c1.translate(J.x, .45, J.y); const u1 = c1.attributes.uv; for (let i = 0; i < u1.count; i++) u1.setXY(i, c1.attributes.position.getX(i) / 140, c1.attributes.position.getZ(i) / 140); gb('walk').geom(c1);
-      const c2 = new THREE.CircleGeometry(J.r - 6, 32); c2.rotateX(-Math.PI / 2); c2.translate(J.x, 1.15, J.y); const u2 = c2.attributes.uv; for (let i = 0; i < u2.count; i++) u2.setXY(i, c2.attributes.position.getX(i) / 300, c2.attributes.position.getZ(i) / 300); gb('asph').geom(c2);
+      const c2 = new THREE.CircleGeometry(J.r + 4, 40); c2.rotateX(-Math.PI / 2); c2.translate(J.x, 1.15, J.y); const u2 = c2.attributes.uv; for (let i = 0; i < u2.count; i++) u2.setXY(i, c2.attributes.position.getX(i) / 300, c2.attributes.position.getZ(i) / 300); gb('asph').geom(c2);
     }
     // les ponts : le tablier, les garde-corps, les piliers dans l'eau
     for (const b of CM.BRIDGES) {
-      const c = Math.cos(b.ang), s = Math.sin(b.ang);
+      const c = Math.cos(b.ang), s = Math.sin(b.ang), r = CM.ROADS[b.road], o = sOn(r, b.x, b.y);
+      if (r && o) { const P = sub(r, Math.max(0, o.s - b.len / 2), Math.min(r.len, o.s + b.len / 2)); for (const sd of [-1, 1]) { wall(P, sd * (b.w / 2 - 4), 0, 26, 'trim'); wall(P, sd * (b.w / 2), -14, 1.6, 'stone'); } strip(P, -b.w / 2, b.w / 2, -2, 'stone', 200, 0);
+        for (let k = -2; k <= 2; k++) { const q = CM.at(r, o.s + k * b.len / 5); for (const sd of [-1, 1]) box(q.x + q.nx * sd * (b.w / 2 - 10), q.y + q.ny * sd * (b.w / 2 - 10), -60, 30, 58, 30, q.ang, 'stone', null); } continue; }
       box(b.x, b.y, -14, b.len, 14, b.w, b.ang, 'stone', null, { u1: true });
       for (const sd of [-1, 1]) { const ox = -s * sd * (b.w / 2 - 6), oz = c * sd * (b.w / 2 - 6); box(b.x + ox, b.y + oz, 0, b.len, 30, 8, b.ang, 'trim', 'trim', { u1: true }); for (let k = -2; k <= 2; k++) box(b.x + ox + c * k * b.len / 5, b.y + oz + s * k * b.len / 5, -60, 30, 60, 30, b.ang, 'stone', null); }
     }
@@ -684,9 +686,13 @@ const City3D = (() => {
         if (h0 % 4 === 0) box(b.x, b.y, h, b.w, 8, b.d, b.ang, 'trim', 'flat'); else roof(b.x, b.y, h, b.w, b.d, b.ang, 60 + (h0 % 3) * 14, 'tile', 'f:maison:' + col);
         box(b.x + fx * (b.d / 2 + 2), b.y + fz * (b.d / 2 + 2), 0, 36, 64, 4, b.ang, 'door', 'door'); // la porte
         // le jardin : la haie autour, l'allée, parfois la piscine
-        const gw = b.w + 120, gd = b.d + 130, c = Math.cos(b.ang), s = Math.sin(b.ang), gx = b.x - fx * 30, gz = b.y - fz * 30;
-        for (const [u, v, w2, d2] of [[0, -gd / 2, gw, 14], [-gw / 2, 0, 14, gd], [gw / 2, 0, 14, gd]]) { const x = gx + c * u - s * v, z = gz + s * u + c * v; box(x, z, 0, w2, 28, d2, b.ang, 'hedge', 'hedge'); }
-        for (const sd of [-1, 1]) { const u = sd * (gw / 4 + 30), v = gd / 2; box(gx + c * u - s * v, gz + s * u + c * v, 0, gw / 2 - 60, 22, 10, b.ang, 'trim', 'trim'); }
+        const c = Math.cos(b.ang), s = Math.sin(b.ang), gw = b.w + 50, vf = -(b.d / 2 + 55), vb = b.d / 2 + 45, at2 = (u, v) => [b.x + c * u - s * v, b.y + s * u + c * v];
+        const okAt = (u, v) => { const [x, z] = at2(u, v), n = CM.roadNear(x, z); return !n || n.e > CM.SW + 6; };
+        // devant : une petite clôture blanche, avec l'ouverture de l'allée au milieu
+        for (const sd of [-1, 1]) { const u = sd * (gw / 4 + 14), w2 = gw / 2 - 28; if (okAt(u - w2 / 2, vf) && okAt(u + w2 / 2, vf)) { const [x, z] = at2(u, vf); box(x, z, 0, w2, 13, 4, b.ang, 'trim', 'trim'); } }
+        // sur les côtés et derrière : une haie basse
+        for (const [u, v, w2, d2] of [[-gw / 2, (vf + vb) / 2, 10, vb - vf], [gw / 2, (vf + vb) / 2, 10, vb - vf], [0, vb, gw, 10]]) if (okAt(u, vf) && okAt(u, vb)) { const [x, z] = at2(u, v); box(x, z, 0, w2, 20, d2, b.ang, 'hedge', 'hedge'); }
+        { const [x, z] = at2(0, vf / 2 - b.d / 4); box(x, z, .4, 34, .6, -vf - b.d / 2, b.ang, null, 'walk'); } // l'allée jusqu'à la porte
         if (b.pool) { const u = b.w / 2 + 10, v = -b.d / 2 - 10; box(b.x + c * u - s * v, b.y + s * u + c * v, -1, 80, 3, 60, b.ang, null, 'pool'); }
       } else if (b.type === 'villa') {
         const col = pickc(NEWSTYLE.villa);
@@ -840,10 +846,10 @@ const City3D = (() => {
     const NL = BD.lamps.length;
     if (NL) {
       const lm = STD({ color: 0x2b2f36, metalness: .7, roughness: .4 });
-      const pg = new THREE.CylinderGeometry(2.4, 3.6, 190, 5, 1, true); pg.translate(0, 95, 0); const ag = new THREE.BoxGeometry(60, 3, 3); ag.translate(30, 188, 0);
+      const pg = new THREE.CylinderGeometry(1.5, 2.4, 190, 6, 1, true); pg.translate(0, 95, 0); const ag = new THREE.BoxGeometry(56, 2, 2); ag.translate(28, 188, 0);
       const pole = new THREE.InstancedMesh(LIB.BGU.mergeGeometries([pg, ag]), lm, NL);
       lampMat = STD({ color: 0xfff4d6, emissive: 0xffe2a8, emissiveIntensity: 0, roughness: .3 });
-      const hg = new THREE.BoxGeometry(22, 5, 11); hg.translate(58, 185, 0); const head = new THREE.InstancedMesh(hg, lampMat, NL);
+      const hg = new THREE.BoxGeometry(20, 4, 10); hg.translate(54, 186, 0); const head = new THREE.InstancedMesh(hg, lampMat, NL);
       BD.lamps.forEach((l, i) => { q.position.set(l.x, 0, l.y); q.rotation.set(0, -l.ang, 0); q.scale.setScalar(1); q.updateMatrix(); pole.setMatrixAt(i, q.matrix); head.setMatrixAt(i, q.matrix); });
       pole.castShadow = SH; scene.add(pole, head);
     }
