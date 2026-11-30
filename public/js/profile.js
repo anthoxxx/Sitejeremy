@@ -30,7 +30,7 @@ function profileCard(u, opts = {}) {
     el('div', { class: 'pbanner', style: `background:${LC.bannerCss(u)}` }),
     el('div', { class: 'pbody' },
       el('div', { class: 'pavatar' }, LC.avatar(u, true)),
-      el('div', { class: 'pname' }, LC.name(u), ' ', LC.badge(u), (typeof state !== 'undefined' && (state.customs?.enabled || state.customs?.media) && !['admin', 'superadmin', 'moderator'].includes(u.role)) ? LC.douaneBadges(u) : u.avatar ? LC.photoBadge(u) : null),
+      el('div', { class: 'pname' }, LC.name(u), ' ', LC.badge(u), u.code ? el('span', { class: 'u-code', title: '🔑 Code de l\'appareil : deux pseudos avec le même code viennent du même appareil' }, u.code) : null, (typeof state !== 'undefined' && (state.customs?.enabled || state.customs?.media) && !['admin', 'superadmin', 'moderator'].includes(u.role)) ? LC.douaneBadges(u) : u.avatar ? LC.photoBadge(u) : null),
       u.isBirthday ? el('div', { class: 'pbday' }, '🎉 C\'est son anniversaire aujourd\'hui ! 🎂') : null,
       u.statusEmoji || u.statusText ? el('div', { class: 'pstatus' }, `${u.statusEmoji || ''} ${u.statusText || ''}`.trim()) : null,
       u.level ? el('div', { class: 'plevel' }, `⭐ Niveau ${u.level}`) : null,

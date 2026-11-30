@@ -4963,3 +4963,8 @@ body.sc-blur > *:not(.sc-shield) { filter: blur(18px) brightness(.6); transition
 body.sc-blur::after { content: '🔒 Contenu protégé — reviens sur la page'; position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1.2rem Outfit, Inter, sans-serif; pointer-events: none; }
 body:not(.sc-admin) img, body:not(.sc-admin) video { -webkit-user-drag: none; -webkit-touch-callout: none; }
 @media print { body:not(.sc-admin) { display: none !important; } }
+
+/* 🔑 le code de l'appareil à côté du pseudo (comme sur Coco) */
+.u-code { display: inline-block; margin: 0 4px; padding: 0 5px; border-radius: 6px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); font: 800 10px/16px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; color: #cfd6e6; vertical-align: middle; }
+.u-code.dup { background: rgba(255,150,40,.2); border-color: #ff9a3d; color: #ffb066; }
+.pname .u-code { font-size: 12px; line-height: 20px; }

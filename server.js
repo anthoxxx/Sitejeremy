@@ -111,6 +111,17 @@ function isBirthday(u) {
 let badgesOf = () => []; // 🏅 remplacé plus bas par les vrais badges
 let AdventRef = null; // 🎄 Calendrier de l'Avent (créé plus bas)
 let PageantRef = null; // 👑 Miss & Mister Paradise (créé plus bas)
+// 🔑 Le « code » de chaque pseudo (comme sur Coco) : 4 caractères calculés à partir de l'appareil (sinon de la connexion)
+// avec une clé secrète. Deux pseudos qui ont le même code viennent du même appareil. On ne peut pas retrouver l'appareil ni l'IP à partir du code.
+let coSecret = null;
+const CO_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', coCache = new Map();
+function coCode(u) {
+  const src = u.device_id || u.signup_ip || ''; if (!src) return '';
+  if (coCache.has(src)) return coCache.get(src);
+  if (!coSecret) { const r = db.prepare("SELECT value FROM settings WHERE key='coCodeSecret'").get(); coSecret = r?.value || require('crypto').randomBytes(24).toString('hex'); if (!r) db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('coCodeSecret',?)").run(coSecret); }
+  const h = require('crypto').createHmac('sha256', coSecret).update(src).digest(); let c = ''; for (let i = 0; i < 4; i++) c += CO_ABC[h[i] % 32];
+  coCache.set(src, c); return c;
+}
 function publicUser(u) {
   if (!u) return null;
   return {
@@ -131,6 +142,7 @@ function publicUser(u) {
     refused: !!u.refused && !isVerified(u),
     isBirthday: isBirthday(u),
     noPm: !!u.no_pm, // 🚫 No PV
+    code: coCode(u), // 🔑 le code de l'appareil
   };
 }
 // Ce que la personne voit d'elle-même (âge et ville même s'ils sont cachés aux autres)
