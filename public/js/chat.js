@@ -950,6 +950,7 @@ socket.on('hello', async ({ user, announcement, ghost, ghostAnon }) => {
   let slug = state.view?.slug;
   try { slug = slug || localStorage.getItem('lc_room'); } catch (e) {}
   Media.load();
+  if (!user.isGuest && !user.code) requireCode();
   if (needsCustoms() || slug === 'douane' && !state.customs?.enabled) return joinDefaultRoom();
   if (!state.rooms.find(r => r.slug === slug && !(r.membersOnly && user.isGuest))) return joinDefaultRoom();
   joinRoom(slug);
@@ -1268,3 +1269,19 @@ setTimeout(loadRecent, 2500); setInterval(loadRecent, 60000);
   setInterval(() => { if (!idle && Date.now() - last > 5 * 60000) { idle = true; socket.emit('idle', true); } }, 30000);
   socket.on('connect', () => { if (idle) socket.emit('idle', true); });
 })();
+
+// 🔑 Le code est obligatoire : ceux qui n'en ont pas encore doivent le choisir avant de continuer
+function requireCode() {
+  if (document.querySelector('.code-gate')) return;
+  const inp = el('input', { class: 'input', maxlength: 6, placeholder: 'Ex. : JULIE', autocomplete: 'off', style: 'text-transform:uppercase;letter-spacing:.16em;font-weight:900;font-size:1.3rem;text-align:center' });
+  const err = el('div', { class: 'error' });
+  const go = async () => { err.textContent = ''; try { const r = await api('/api/me/code', { method: 'POST', body: { code: inp.value } }); state.me.code = r.code; box.remove(); toast(`🔑 Ton code est ${r.code} !`); renderUsers?.(); } catch (e) { err.textContent = e.message; } };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  const box = el('div', { class: 'code-gate' }, el('div', { class: 'code-card' },
+    el('div', { class: 'code-ico' }, '🔑'), el('h3', {}, 'Choisis ton code'),
+    el('p', { class: 'help' }, 'Comme sur Coco, chaque membre a un code à côté de son pseudo : 3 à 6 lettres ou chiffres, que tu choisis. Il est obligatoire, et tous tes comptes auront le même.'),
+    el('p', { class: 'help', style: 'font-size:.8rem' }, '🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni'),
+    inp, err, el('button', { class: 'btn btn-primary', style: 'width:100%', onclick: go }, 'Valider mon code')));
+  document.body.append(box); setTimeout(() => inp.focus(), 100);
+}
+socket.on('connect', () => { if (state.me && !state.me.isGuest && !state.me.code) requireCode(); });

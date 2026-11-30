@@ -4970,3 +4970,8 @@ body:not(.sc-admin) img, body:not(.sc-admin) video { -webkit-user-drag: none; -w
 .u-code.lv-multi { background: rgba(255,150,40,.2); border-color: #ff9a3d; color: #ffb066; }
 .u-code.lv-ban { background: rgba(255,50,60,.22); border-color: #ff3b4e; color: #ff8a95; }
 .pname .u-code { font-size: 12px; line-height: 20px; }
+
+/* 🔑 le code obligatoire */
+.code-gate { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5,3,15,.82); backdrop-filter: blur(8px); }
+.code-card { width: min(380px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 22px; background: var(--panel, #1a1430); border: 1px solid rgba(255,255,255,.15); box-shadow: 0 20px 60px rgba(0,0,0,.6); text-align: center; }
+.code-ico { font-size: 2.6rem; } .code-card h3 { margin: 0; }

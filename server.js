@@ -729,10 +729,15 @@ app.post('/api/register', vpnGuard, (req, res) => {
   }
   const isFirst = db.prepare('SELECT COUNT(*) c FROM users WHERE is_guest=0').get().c === 0;
   const role = isFirst || (process.env.ADMIN_USER && process.env.ADMIN_USER.toLowerCase() === username.toLowerCase()) ? 'superadmin' : 'user';
+  // 🔑 le code (obligatoire) : si cet appareil a déjà un compte avec un code, le nouveau compte le reprend tout seul
+  const coGrp = coGroupsNow().get(coKey({ device_id: req.cookies.lc_dev || '', signup_ip: req.ip || '' }));
+  const coNew = coGrp?.code ? '' : String(req.body.code || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (!coGrp?.code) { if (coNew.length < 3) return res.status(400).json({ error: '🔑 Choisis ton code : 3 à 6 lettres ou chiffres' }); if (filterWords(coNew) !== coNew) return res.status(400).json({ error: 'Ce code n\'est pas autorisé' }); if (db.prepare('SELECT 1 FROM users WHERE co_code = ? AND is_guest = 0').get(coNew)) return res.status(409).json({ error: 'Ce code est déjà pris par quelqu\'un d\'autre 😕' }); }
   const info = db.prepare(`INSERT INTO users (username,password_hash,gender,age,city,color,role,created_at,last_seen,device_id,signup_ip)
     VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(
     username, bcrypt.hashSync(password, 10), req.body.gender, parseInt(req.body.age, 10),
     clean(req.body.city, 40), genderColor(req.body.gender), role, now(), now(), req.cookies.lc_dev, req.ip || '');
+  db.prepare('UPDATE users SET co_code = ? WHERE id = ?').run(coGrp?.code || coNew, info.lastInsertRowid); coDirty();
   if (!customsOn()) db.prepare('UPDATE users SET verified=1 WHERE id=?').run(info.lastInsertRowid);
   if (email) db.prepare('UPDATE users SET email=? WHERE id=?').run(email, info.lastInsertRowid);
   createSession(res, info.lastInsertRowid);
@@ -3426,6 +3431,7 @@ io.on('connection', socket => {
   socket.on('message', (payload, ack) => {
     const u = current();
     if (!u || u.banned) return;
+    if (!u.is_guest && !coInfo(u)?.code) return ack && ack({ error: '🔑 Choisis d\'abord ton code (Mon profil → Mon code)', needCode: true });
     if (!entry.room) return ack && ack({ error: 'Rejoins un salon d\'abord' });
     if (entry.room === PATCH_SLUG) return ack && ack({ error: '📝 Personne ne peut écrire dans le salon Patch note : seul le bot y annonce les nouveautés' });
     if (u.muted_until && u.muted_until > now()) return ack && ack({ error: 'Tu es rendu muet pour le moment' });
