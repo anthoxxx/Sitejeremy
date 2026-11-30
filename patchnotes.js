@@ -1759,4 +1759,12 @@ module.exports = [
     changed: ['🎵 La radio du CarPlay marche maintenant dans toutes les voitures (avec des radios en direct si aucune n\'est réglée)'],
     removed: [],
   },
+  {
+    id: 125,
+    date: '2026-11-30',
+    title: 'Protection contre les captures d\'écran 🔒',
+    added: ['🔒 Le site est protégé contre les captures d\'écran sur ordinateur : l\'écran devient noir, l\'image n\'est pas copiée, le site se floute quand on ouvre un outil de capture, et on ne peut plus imprimer ni enregistrer les photos'],
+    changed: [],
+    removed: [],
+  },
 ];

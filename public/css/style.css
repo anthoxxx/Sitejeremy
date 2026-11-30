@@ -4955,3 +4955,11 @@ body.fl-on { overflow: hidden; }
 .cp-radios { display: flex; flex-wrap: wrap; gap: 6px; max-height: 50vh; overflow: auto; }
 body.c3-driving .c3-gps-bar { display: none; }
 @media (max-width: 700px) { .cp { top: calc(58px + env(safe-area-inset-top)); width: calc(100vw - 20px); gap: 6px; padding: 6px; } .cp-dash { min-width: 74px; padding: 2px 4px; } .cp-speed b { font-size: 1.4rem; } .cp-screen { min-width: 0; flex: 1; padding: 4px 6px; } .cp-app { width: 42px; } .cp-app span { font-size: 1.1rem; } .cp-now { max-width: 150px; } body.c3-driving .c3-map { top: calc(150px + env(safe-area-inset-top)); } body.c3-driving .c3-taxi { display: none; } }
+
+/* 🛡️ la protection contre les captures d'écran */
+.sc-shield { position: fixed; inset: 0; z-index: 2147483000; background: #000; display: none; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.sc-shield.on { display: flex; } .sc-shield div { display: flex; flex-direction: column; gap: 6px; } .sc-shield b { font-size: 1.4rem; } .sc-shield small { opacity: .7; }
+body.sc-blur > *:not(.sc-shield) { filter: blur(18px) brightness(.6); transition: filter .15s; }
+body.sc-blur::after { content: '🔒 Contenu protégé — reviens sur la page'; position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1.2rem Outfit, Inter, sans-serif; pointer-events: none; }
+body:not(.sc-admin) img, body:not(.sc-admin) video { -webkit-user-drag: none; -webkit-touch-callout: none; }
+@media print { body:not(.sc-admin) { display: none !important; } }
