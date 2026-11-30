@@ -342,8 +342,11 @@
   // 🕘 les horaires des commerces : ouverts de 9 h à 20 h (heure de Paris), fermés la nuit (l'hôpital et l'hôtel restent ouverts)
   const OPEN_H = 9, CLOSE_H = 20, ALWAYS = ['Hôpital', 'Hôtel', 'Distributeur'];
   function parisHour() { let h; try { const f = typeof localStorage !== 'undefined' && localStorage.getItem('lc_hour'); if (f) return +f; } catch (e) {} const [a, b] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); h = a + b / 60; return h; }
-  const shopsOpen = (name = '') => ALWAYS.includes(name) || (parisHour() >= OPEN_H && parisHour() < CLOSE_H);
+  // 👑 le créateur du site : pour lui, les commerces sont toujours ouverts (le serveur dit qui c'est)
+  let ownerId = () => (typeof state !== 'undefined' && state.me?.devOwner ? state.me.id : 0);
+  const setOwner = f => { ownerId = f; };
+  const shopsOpen = (name = '', uid) => { if (ALWAYS.includes(name)) return true; if (uid == null && typeof state !== 'undefined') uid = state.me?.id; if (uid && uid === ownerId()) return true; return parisHour() >= OPEN_H && parisHour() < CLOSE_H; };
   const closedMsg = () => `🔒 C'est fermé ! Les commerces ouvrent à ${OPEN_H} h et ferment à ${CLOSE_H} h. Reviens demain matin 🌅`;
-  const CityMap = { shopsOpen, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
+  const CityMap = { shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
   if (typeof module !== 'undefined' && module.exports) module.exports = CityMap; else root.CityMap = CityMap;
 })(typeof window !== 'undefined' ? window : globalThis);

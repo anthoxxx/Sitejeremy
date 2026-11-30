@@ -86,7 +86,7 @@ module.exports = function setupNeeds({ db, emitToUser, presentIn = () => false, 
     routes(app, auth) {
       app.get('/api/needs', auth, (req, res) => res.json(out(get(req.user.id) || { hunger: 100, thirst: 100, health: 100, sick: '' })));
       app.get('/api/needs/meds', auth, (req, res) => res.json({ meds: MEDS }));
-      app.post('/api/needs/med', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); { const CM = require('./public/js/citymap.js'); if (!CM.shopsOpen()) return res.status(400).json({ error: CM.closedMsg() }); } const r = buyMed(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
+      app.post('/api/needs/med', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); { const CM = require('./public/js/citymap.js'); if (!CM.shopsOpen('', req.user.id)) return res.status(400).json({ error: CM.closedMsg() }); } const r = buyMed(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
       app.post('/api/needs/hospital', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = hospital(req.user.id); res.status(r.error ? 400 : 200).json(r); });
     },
   };

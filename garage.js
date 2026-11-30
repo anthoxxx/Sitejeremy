@@ -84,12 +84,12 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
     get: uid => active(uid),
     routes(app, auth) {
       const guest = (req, res) => { if (req.user.is_guest) { res.status(403).json({ error: 'Inscris-toi d\'abord' }); return true; } return false; };
-      const CM = require('./public/js/citymap.js'), reply = (res, r) => res.status(r.error ? 400 : 200).json(r), shut = (res) => { if (CM.shopsOpen()) return false; res.status(400).json({ error: CM.closedMsg() }); return true; };
+      const CM = require('./public/js/citymap.js'), reply = (res, r) => res.status(r.error ? 400 : 200).json(r), shut = (res, req) => { if (CM.shopsOpen('', req?.user?.id)) return false; res.status(400).json({ error: CM.closedMsg() }); return true; };
       app.get('/api/garage', auth, (req, res) => res.json(info(req.user.id)));
-      app.post('/api/garage', auth, (req, res) => { if (guest(req, res) || shut(res)) return; reply(res, set(req.user.id, String(req.body?.part || ''), req.body?.id)); });
+      app.post('/api/garage', auth, (req, res) => { if (guest(req, res) || shut(res, req)) return; reply(res, set(req.user.id, String(req.body?.part || ''), req.body?.id)); });
       app.post('/api/garage/fuel', auth, (req, res) => reply(res, useFuel(req.user.id, req.body?.use)));
       app.post('/api/garage/refuel', auth, (req, res) => { if (guest(req, res)) return; reply(res, refuel(req.user.id)); });
-      app.post('/api/garage/buy', auth, (req, res) => { if (guest(req, res) || shut(res)) return; reply(res, buy(req.user.id, String(req.body?.model || ''))); });
+      app.post('/api/garage/buy', auth, (req, res) => { if (guest(req, res) || shut(res, req)) return; reply(res, buy(req.user.id, String(req.body?.model || ''))); });
       app.post('/api/garage/select', auth, (req, res) => { if (guest(req, res)) return; reply(res, select(req.user.id, String(req.body?.model || ''))); });
     },
   };

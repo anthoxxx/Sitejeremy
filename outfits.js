@@ -136,7 +136,7 @@ module.exports = function setupOutfits({ db, coins = null, onChange = () => {} }
         res.json({ ok: true, current: of(uid), deco: decoObj(uid) });
       });
       app.post('/api/outfits/deco', auth, (req, res) => { if (guest(req, res)) return; const r = setDeco(req.user.id, String(req.body?.slot || ''), String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
-      app.post('/api/outfits/buy', auth, (req, res) => { if (guest(req, res)) return; const CM = require('./public/js/citymap.js'); if (!CM.shopsOpen()) return res.status(400).json({ error: CM.closedMsg() }); const r = buy(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
+      app.post('/api/outfits/buy', auth, (req, res) => { if (guest(req, res)) return; const CM = require('./public/js/citymap.js'); if (!CM.shopsOpen('', req.user.id)) return res.status(400).json({ error: CM.closedMsg() }); const r = buy(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
       app.post('/api/outfits/wear', auth, (req, res) => { if (guest(req, res)) return; const r = wear(req.user.id, String(req.body?.id || '')); res.status(r.error ? 400 : 200).json(r); });
     },
   };
