@@ -13,3 +13,4 @@ Ville 3D — origine des fichiers de ce dossier
 - cars/f1.glb : « McLaren MP4/5 » par vecarz (https://sketchfab.com/3d-models/mclaren-mp45-wwwvecarzcom-b0db423a98584469a73ad9b5df2ab969), licence CC BY 4.0. Allégé, logos et marques retirés (peinture unie), vendu en jeu sous le nom « Formule Classique ».
 - cars/concept.glb : « Car Concept » des Khronos glTF Sample Assets (https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), licence CC BY 4.0 (logos et marques Khronos exclus et retirés). Allégé, vendu en jeu sous le nom « Hyper Concept ».
 - Les autres voitures (citadine, van, berline, pick-up, SUV, 4x4, cabriolet, muscle car, limousine) sont modélisées directement dans le code du site.
+- cars/electrique.glb : « Tesla 2018 Model 3 » par Ameer Studio (https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f), licence CC BY 4.0. Allégé et compressé pour le web, vendu en jeu sous le nom « Électrique Model 3 ».

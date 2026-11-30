@@ -421,14 +421,14 @@ const Island = (() => {
     }
     if (!best) return null;
     const { f, d } = best, z = f.y + d.h / 2 + 2, r = f.r || 0, at = (ox, oy) => { const o = rot(ox, oy, r); return { x: f.x + o.x, y: f.y + o.y }; };
-    if (p.action === 'sleep' && (f.t === 'bed')) return { type: 'lie', ...at(0, -d.h / 2 + 62), r, z, d };
-    if (p.action === 'sleep' && d.lieY != null) return { type: 'lie', ...at(0, d.lieY), r, z, d };
-    if (p.action === 'sit' && d.seatY != null && !SEAT_Y[f.t]) return { type: 'seat', ...at(0, d.seatY), r, z, d };
-    if (p.action === 'bath' && f.t !== 'shower') return { type: 'soak', ...at(0, -4), r, z, d };
+    if (p.action === 'sleep' && (f.t === 'bed')) return { type: 'lie', ...at(0, -d.h / 2 + 62), r, z, d, f };
+    if (p.action === 'sleep' && d.lieY != null) return { type: 'lie', ...at(0, d.lieY), r, z, d, f };
+    if (p.action === 'sit' && d.seatY != null && !SEAT_Y[f.t]) return { type: 'seat', ...at(0, d.seatY), r, z, d, f };
+    if (p.action === 'bath' && f.t !== 'shower') return { type: 'soak', ...at(0, -4), r, z, d, f };
     if (p.action === 'shower') return { type: 'shower', ...at(0, 8), r: 0, z, d };
     if (p.action === 'sit' && f.b && BACK_DRAWN[f.t]) return { type: 'seat', ...at(0, -d.h / 2 + d.h * .22), r, z: f.y - d.h / 2 + d.h * .3, d };
-    if (p.action === 'sit' && f.o && SIDE_DRAWN[f.t]) return { type: 'seat', ...at(f.f ? -d.w * .08 : d.w * .08, 0), r, z, d };
-    if (p.action === 'sit' && SEAT_Y[f.t]) return { type: 'seat', ...at(0, SEAT_Y[f.t](d)), r, z, d };
+    if (p.action === 'sit' && f.o && SIDE_DRAWN[f.t]) return { type: 'seat', ...at(f.f ? -d.w * .08 : d.w * .08, 0), r, z, d, f };
+    if (p.action === 'sit' && SEAT_Y[f.t]) return { type: 'seat', ...at(0, SEAT_Y[f.t](d)), r, z, d, f };
     return null;
   }
   function wrap(text, max) {
@@ -1455,6 +1455,8 @@ const Island = (() => {
       p.moving = Math.hypot(dx, dy) > 1.5;
       p.dx += dx * Math.min(1, dt * 10); p.dy += dy * Math.min(1, dt * 10);
     }
+    // 🏠 la maison en 3D : la 3D dessine (la logique reste ici : déplacements, actions, meubles)
+    if (kind === 'house' && view3dHouse?.on?.()) { try { view3dHouse.step(t, dt); } catch (e) { console.error(e); } placeScreen(); return; }
     // la « caméra » : sur l'île elle suit mon personnage, dans un lieu on voit toute la pièce
     if (kind === 'island') view = { z: zoom, ox: vw / 2 - cam.x * zoom, oy: vh / 2 - cam.y * zoom };
     else {
@@ -1650,7 +1652,9 @@ const Island = (() => {
   function placeScreen() {
     const r = screenRect(), box = root.querySelector('.isl-screen');
     if (!r || box.classList.contains('hidden')) return;
-    const pos = [view.ox + r.x * view.z, view.oy + r.y * view.z, r.w * view.z, r.h * view.z].map(Math.round).join(',');
+    const b3 = kind === 'house' && view3dHouse?.on?.() ? view3dHouse.screenBox?.() : null; // 📺 en 3D : là où la télé est à l'écran
+    box.style.visibility = b3 === false ? 'hidden' : '';
+    const pos = (b3 ? [b3.x, b3.y, b3.w, b3.h] : [view.ox + r.x * view.z, view.oy + r.y * view.z, r.w * view.z, r.h * view.z]).map(Math.round).join(',');
     if (pos === screenPos) return;
     const [l, tp, w, h] = pos.split(','), [, , ow, oh] = screenPos.split(',');
     // déplacer l'écran sans le redessiner (plus fluide sur téléphone)
@@ -1858,10 +1862,9 @@ const Island = (() => {
     // les halos néon coûtent cher : on peut les couper sans toucher au reste du dessin
     const blur = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
     if (blur?.set) Object.defineProperty(ctx, 'shadowBlur', { get() { return blur.get.call(this); }, set(v) { blur.set.call(this, lowFx ? 0 : v); } });
-    const pick = e => {
-      const r = cv.getBoundingClientRect();
-      const { x, y } = toWorld(e.clientX - r.left, e.clientY - r.top);
-      root.querySelector('.isl-hint').classList.add('gone');
+    const pick = e => { const r = cv.getBoundingClientRect(), w = toWorld(e.clientX - r.left, e.clientY - r.top); return pickWorld(w.x, w.y, e); };
+    const pickWorld = tapWorld = (x, y, e) => {
+      root.querySelector('.isl-hint')?.classList.add('gone');
       root.querySelector('.isl-panel')?.remove();
       if (kind === 'island' && window.CityGames?.snowOn()) { window.CityGames.throwAt(x, y); return; } // ⛄ mode boules de neige : on lance au lieu de marcher
       if (building) {
@@ -2032,7 +2035,7 @@ const Island = (() => {
       el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:10px', onclick: () => close() }, 'Fermer'));
   }
   // ---------- 🎥 pour la vue 3D (city3d.js) : on prête les dessins de la Ville et le déplacement du personnage ----------
-  let view3d = null;
+  let view3d = null, view3dHouse = null, tapWorld = null;
   function sprite3d(fn, x, y, W2, H2, AX, AY, k = innerWidth < 700 ? 1 : 1.5) {
     const c = document.createElement('canvas'); c.width = Math.round(W2 * k); c.height = Math.round(H2 * k);
     const real = ctx; ctx = c.getContext('2d'); ctx.scale(k, k); ctx.translate(AX - x, AY - y);
@@ -2047,7 +2050,9 @@ const Island = (() => {
   }
   const api3d = () => ({ STREETS_X, STREETS_Y, PLAZA, LAKE, BLOCK_X, BLOCK_Y, W, H, terrain, shops, PLACES, TOWERS, ARCHES, lamps, palms, FOUNTAIN, SHOP_TYPES, players, me, onLand, keys, nightLevel, sprite3d, moveMine,
     draw: { shop: (o, n) => drawShop(o, 0, n), tower: (tw, n) => drawTower(tw, 0, n), place: p => drawPlace(p, 0, 0), arch: (a, n) => drawArch(a, 0, n), palm: p => drawPalm(p, 0), lamp: (l, n) => drawLamp(l, 0, n), fountain: n => drawFountain(0, n), player: (p, t) => drawPlayer0(p, t) } });
-  return { set3d: v => { view3d = v; }, api3d, root: () => root, setZoom: z => { zoom = z; }, setCam: (x, y) => { cam.x = x; cam.y = y; const m = players.get(me); if (m) { m.x = m.dx = x; m.y = m.dy = y; } }, root: () => root, kind: () => kind, open: openIsland, close, isOpen: () => open, openHouse, goHome, eat, shops: () => shops, offline: () => offline, mine: () => players.get(me), PLACES, scene: () => scene, me: () => me };
+  // 🏠 ce que la maison 3D a besoin de savoir
+  const house3d = () => ({ players, me, house: () => house, scene: () => scene, floor: () => floorNow, editing: () => editing || building, furn, FURN, FD, THEME, TILES, plan: curBuild, BC, BR, BS, hots, poseOf, nightLevel, sprite3d, drawFurn, walk: houseWalk, zoom: () => houseZoom, tap: (x, y) => tapWorld?.(x, y, { pointerId: 0, clientX: 0, clientY: 0 }), target: () => target, screenRect, media: () => media });
+  return { set3dHouse: v => { view3dHouse = v; }, house3d, set3d: v => { view3d = v; }, api3d, root: () => root, setZoom: z => { zoom = z; }, setCam: (x, y) => { cam.x = x; cam.y = y; const m = players.get(me); if (m) { m.x = m.dx = x; m.y = m.dy = y; } }, root: () => root, kind: () => kind, open: openIsland, close, isOpen: () => open, openHouse, goHome, eat, shops: () => shops, offline: () => offline, mine: () => players.get(me), PLACES, scene: () => scene, me: () => me };
 })();
 $('islandBtn').onclick = () => (Island.isOpen() ? Island.close() : Island.open());
 window.Island = Island;

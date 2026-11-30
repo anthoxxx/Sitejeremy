@@ -41,7 +41,7 @@
     if (!box?.isConnected || hideT) return;
     // on laisse au moins 2,5 s pour profiter de la plage
     const wait = Math.max(0, (first ? 2500 : 900) - (Date.now() - shownAt)); first = false;
-    hideT = setTimeout(() => { hideT = null; clearInterval(timer); if (bar) bar.style.width = '100%'; const b = box; setTimeout(() => { b.classList.add('out'); sound(false); setTimeout(() => { b.remove(); if (box === b) box = null; }, 900); }, 350); }, wait);
+    hideT = setTimeout(() => { hideT = null; clearInterval(timer); if (bar) bar.style.width = '100%'; const b = box; if (!b) return; setTimeout(() => { b.classList.add('out'); sound(false); setTimeout(() => { b.remove(); if (box === b) box = null; }, 900); }, 350); }, wait);
   }
   // on surveille la Ville : « load3d » = la 3D se prépare
   setInterval(() => {

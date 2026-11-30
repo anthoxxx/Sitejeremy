@@ -14,6 +14,7 @@ const MODELS = {
   limo: { name: 'Limousine VIP', kind: 'Limousine', price: 1400, icon: '🥂', speed: 3, desc: 'Pour arriver comme une star au Paradise Complex' },
   gt: { name: 'GT Racing 300', kind: 'Voiture de course', price: 1800, icon: '🏁', speed: 5, desc: 'Une vraie voiture de course, avec son grand aileron' },
   concept: { name: 'Hyper Concept', kind: 'Supercar', price: 2400, icon: '⚡', speed: 5, desc: 'La voiture du futur, toute en courbes' },
+  electrique: { name: 'Électrique Model 3', kind: 'Berline électrique', price: 2000, icon: '⚡', speed: 5, desc: 'La berline 100 % électrique : silencieuse, très rapide, et presque pas de recharge à faire' },
   f1: { name: 'Formule Classique', kind: 'Monoplace', price: 3500, icon: '🏆', speed: 5, desc: 'Une monoplace de course : la plus rapide de la Ville' },
 };
 const PAINT = {

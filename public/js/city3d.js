@@ -969,7 +969,7 @@ const City3D = (() => {
   // 🚗 LES VOITURES : la sportive italienne, 9 voitures modélisées ici (citadine, van, berline, pick-up, SUV, 4x4, cabriolet,
   // muscle car, limousine) et 3 vrais modèles 3D (GT de course, supercar concept, monoplace) — toutes personnalisables
   // =====================================================================================================
-  const CAR_FILES = { gt: ['/city3d/cars/gt.glb', 112], concept: ['/city3d/cars/concept.glb', 106], f1: ['/city3d/cars/f1.glb', 114] };
+  const CAR_FILES = { electrique: ['/city3d/cars/electrique.glb', 113, -Math.PI / 2], gt: ['/city3d/cars/gt.glb', 112], concept: ['/city3d/cars/concept.glb', 106], f1: ['/city3d/cars/f1.glb', 114] };
   // chaque voiture modélisée : sa longueur et largeur, ses roues, le haut de la carrosserie (vue de côté, de l'arrière à l'avant)
   // et le haut de l'habitacle ; la coque est faite de tranches arrondies, comme une vraie carrosserie
   const PROC = {
@@ -1058,8 +1058,8 @@ const City3D = (() => {
     if (PROC[model]) return carTpl[model] || (carTpl[model] = Promise.resolve(procCar(model)));
     if (!CAR_FILES[model]) return italiaTpl();
     if (carTpl[model]) return carTpl[model];
-    const [file, len] = CAR_FILES[model], gl = new LIB.GLTFLoader(); gl.setMeshoptDecoder(LIB.Meshopt);
-    return (carTpl[model] = gl.loadAsync(file).then(g => normalize(g.scene, len, Math.PI / 2)).catch(e => { console.warn('voiture', model, e); delete carTpl[model]; return italiaTpl(); }));
+    const [file, len, rot0 = Math.PI / 2] = CAR_FILES[model], gl = new LIB.GLTFLoader(); gl.setMeshoptDecoder(LIB.Meshopt);
+    return (carTpl[model] = gl.loadAsync(file).then(g => normalize(g.scene, len, rot0)).catch(e => { console.warn('voiture', model, e); delete carTpl[model]; return italiaTpl(); }));
   }
   // la plaque d'immatriculation
   const plateTex = {};
@@ -1108,10 +1108,10 @@ const City3D = (() => {
   }
   // une voiture prête à rouler (avec sa personnalisation)
   async function buildCar(cfg) { const tpl = await carTemplate(cfg?.model || 'italia'); const g = tpl.clone(true); g.userData = { ...tpl.userData }; return styleCar(g, cfg || {}); }
-  const SPEED = { italia: 5, citadine: 2, van: 2, berline: 3, pickup: 3, suv: 3, jeep: 3, cabrio: 4, muscle: 4, limo: 3, gt: 5, concept: 5, f1: 5 };
+  const SPEED = { italia: 5, citadine: 2, van: 2, berline: 3, pickup: 3, suv: 3, jeep: 3, cabrio: 4, muscle: 4, limo: 3, gt: 5, concept: 5, f1: 5, electrique: 5 };
   const topSpeed = () => fuelLeft() <= 0 ? 90 : 600 + 60 * (SPEED[myCarCfg?.model] || 4);
   // ⛽ l'essence : un plein fait environ 8 km (les sportives boivent plus, les citadines moins)
-  const THIRST = { citadine: .7, van: .9, berline: .9, cabrio: 1, suv: 1.2, jeep: 1.2, pickup: 1.3, muscle: 1.6, limo: 1.4, italia: 1.5, gt: 1.7, concept: 1.5, f1: 2 };
+  const THIRST = { citadine: .7, van: .9, berline: .9, cabrio: 1, suv: 1.2, jeep: 1.2, pickup: 1.3, muscle: 1.6, limo: 1.4, italia: 1.5, gt: 1.7, concept: 1.5, f1: 2, electrique: .35 };
   let fuelLocal = null, fuelPending = 0, fuelAt = 0, fuelWarned = false;
   const fuelLeft = () => fuelLocal ?? (myCarCfg?.fuel ?? 100);
   function burn(dist, t) {

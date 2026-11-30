@@ -1815,4 +1815,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 132,
+    date: '2026-11-30',
+    title: 'Les maisons en 3D, la plage au chargement et une voiture électrique 🏠⚡',
+    added: ['🏝️ En entrant dans la Ville : un écran de chargement avec la vidéo de la plage paradisiaque et le bruit des vagues de l\'accueil', '🏠 Les maisons sont en vraie 3D : tes murs, tes sols, tes fenêtres, tes étages et tes meubles, avec ton vrai personnage 3D qui s\'assoit sur le canapé, dort dans le lit et regarde la télé', '🔪 Les murs devant toi s\'abaissent tout seuls pour que tu voies toujours la pièce', '⚡ Nouvelle voiture au concessionnaire : l\'Électrique Model 3 (2 000 pièces), qui ne consomme presque rien'],
+    changed: ['🛋️ Dans la maison 3D, le canapé posé devant la télé se tourne vers elle', '🧱 « Construire » et « Ranger mes meubles » restent sur le plan vu du dessus, plus précis pour placer les choses'],
+    removed: [],
+  },
 ];
