@@ -325,7 +325,11 @@
     // 🅿️ des voitures garées le long des rues des quartiers
     const parked = [];
     for (const r of ROADS) { if (r.kind !== 'street') continue; for (let s = 150; s < r.len - 150; s += 220 + rnd() * 300) { if (rnd() < .45) continue; const side = rnd() < .5 ? 1 : -1, p = at(r, s), o = r.w / 2 - 18, x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 120) || onBridge(x, y) || inWater(x, y)) continue; if (PLACES.some(P => hyp(P.x - x, P.y - y) < 160) || shops.some(o2 => hyp(o2.x - x, o2.y - y) < 120)) continue; parked.push({ x, y, ang: p.ang + (side < 0 ? Math.PI : 0), c: Math.floor(rnd() * 10) }); } }
-    BUILT = { buildings: B, shops, trees, lamps, umbrellas, towers, boats, parked, corners };
+    // 🥤 les distributeurs de snacks (ouverts jour et nuit) : sur les trottoirs, sur la plage, à la station, sur la grande place
+    const vending = [], vfree = (x, y) => walk(x, y) && !inWater(x, y) && !B.some(b => hyp(b.x - x, b.y - y) < b.r + 25) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 60) && !vending.some(v => hyp(v.x - x, v.y - y) < 1400) && !shops.some(o => hyp(o.x - x, o.y - y) < 120) && !PLACES.some(P => hyp(P.x - x, P.y - y) < 140);
+    for (const r of ROADS) { if (r.kind === 'hwy' || r.kind === 'ring') continue; for (let s = 400; s < r.len - 400; s += 700) for (const side of [1, -1]) { const p = at(r, s), o = r.w / 2 + SW - 14, x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (vfree(x, y)) vending.push({ x, y, ang: p.ang + (side < 0 ? Math.PI : 0) }); } }
+    for (let x = 2500; x < W - 1500; x += 2600) { const y = coastY(x) - 520; if (vfree(x, y) && !(x > 14600 * K && x < 17600 * K)) vending.push({ x, y, ang: 0 }); }
+    BUILT = { buildings: B, shops, trees, lamps, umbrellas, towers, boats, parked, corners, vending };
     return BUILT;
   }
   // ---------- 🏁 la course : un tour du centre-ville par les avenues ----------
@@ -334,7 +338,7 @@
   // la zone d'un point, en mots (pour les indices de la chasse au trésor)
   const zoneName = (x, y) => ({ downtown: 'au centre-ville', beach: 'près de la plage', seaside: 'près du front de mer', residential: 'dans les quartiers résidentiels', hills: 'sur les collines', commercial: 'dans la zone commerciale', marina: 'vers la marina', park: 'dans le parc du lac' }[district(x, y)] || 'en ville') + (x < W / 3 ? ' (à l\'ouest)' : x > W * 2 / 3 ? ' (à l\'est)' : '');
   // 🕘 les horaires des commerces : ouverts de 9 h à 20 h (heure de Paris), fermés la nuit (l'hôpital et l'hôtel restent ouverts)
-  const OPEN_H = 9, CLOSE_H = 20, ALWAYS = ['Hôpital', 'Hôtel'];
+  const OPEN_H = 9, CLOSE_H = 20, ALWAYS = ['Hôpital', 'Hôtel', 'Distributeur'];
   function parisHour() { let h; try { const f = typeof localStorage !== 'undefined' && localStorage.getItem('lc_hour'); if (f) return +f; } catch (e) {} const [a, b] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); h = a + b / 60; return h; }
   const shopsOpen = (name = '') => ALWAYS.includes(name) || (parisHour() >= OPEN_H && parisHour() < CLOSE_H);
   const closedMsg = () => `🔒 C'est fermé ! Les commerces ouvrent à ${OPEN_H} h et ferment à ${CLOSE_H} h. Reviens demain matin 🌅`;

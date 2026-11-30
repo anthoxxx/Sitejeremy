@@ -1751,4 +1751,12 @@ module.exports = [
     ],
     removed: ['🚕 Le taxi (remplacé par le GPS)'],
   },
+  {
+    id: 124,
+    date: '2026-11-30',
+    title: 'La radio dans la voiture 🎵 et des distributeurs ouverts 24 h/24 🥤',
+    added: ['🥤 Des distributeurs de snacks et de boissons partout en Ville (trottoirs, plage) : ouverts 24 h/24, même quand les commerces sont fermés'],
+    changed: ['🎵 La radio du CarPlay marche maintenant dans toutes les voitures (avec des radios en direct si aucune n\'est réglée)'],
+    removed: [],
+  },
 ];

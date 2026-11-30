@@ -871,6 +871,15 @@ const City3D = (() => {
       U.forEach((u, i) => { q.position.set(u.x, .3, u.y); q.rotation.set(0, u.a, 0); q.scale.setScalar(1); q.updateMatrix(); um.setMatrixAt(i, q.matrix); pm.setMatrixAt(i, q.matrix); lounge.setMatrixAt(i, q.matrix); um.setColorAt(i, new THREE.Color(UC[u.c % 6])); });
       um.castShadow = SH; scene.add(um, pm, lounge);
     }
+    // 🥤 les distributeurs de snacks (ouverts 24 h/24) : rouges, avec leur vitrine lumineuse
+    if (BD.vending?.length) {
+      const [vc, vg] = cnv(128, 256); vg.fillStyle = '#0b1424'; vg.fillRect(0, 0, 128, 256); vg.fillStyle = '#38e8ff'; vg.font = '900 18px Outfit, sans-serif'; vg.textAlign = 'center'; vg.fillText('SNACKS 24/24', 64, 24);
+      const E = ['🍫', '🥨', '🍪', '🥔', '🍬', '🥪', '🥤', '💧', '🧃', '☕', '🍫', '🥤']; vg.font = '26px "Noto Color Emoji", sans-serif'; E.forEach((e, i) => { vg.fillStyle = 'rgba(255,255,255,.08)'; vg.fillRect(8 + (i % 3) * 40, 38 + Math.floor(i / 3) * 44, 34, 38); vg.fillStyle = '#fff'; vg.fillText(e, 25 + (i % 3) * 40, 66 + Math.floor(i / 3) * 44); });
+      vg.fillStyle = '#ffd23f'; vg.fillRect(20, 222, 88, 20); vg.fillStyle = '#1a1030'; vg.font = '900 13px Outfit, sans-serif'; vg.fillText('🥤 ouvert H24', 64, 237);
+      const vm = new THREE.MeshBasicMaterial({ map: tex(vc), toneMapped: false });
+      for (const v of BD.vending) { const [fx, fz] = front(v); box(v.x, v.y, 0, 44, 92, 34, v.ang, 'c:#c8102e', 'c:#9a0c22', { u1: true }); box(v.x, v.y, 92, 46, 6, 36, v.ang, 'n:#38e8ff', 'n:#38e8ff');
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(34, 68), vm); pl.position.set(v.x + fx * 17.5, 52, v.y + fz * 17.5); pl.rotation.y = Math.atan2(fx, fz); scene.add(pl); addWall(v.x, v.y, 48, 38, v.ang, 100); }
+    }
     for (const t of BD.towers) { box(t.x, t.y, 0, 8, 70, 8, 0, 'wood', null); box(t.x + 60, t.y, 0, 8, 70, 8, 0, 'wood', null); box(t.x + 30, t.y, 70, 90, 50, 70, 0, 'c:#ff3b30', 'c:#f2f2ee'); }
     // la jetée de la grande roue, et les pontons de la marina
     const P = CM.PIER; box(P.x, (P.y0 + P.y1) / 2, 6, P.w, 8, P.y1 - P.y0, 0, 'wood', 'wood', { u1: true }); const disc = new THREE.CylinderGeometry(260, 260, 8, 32); disc.translate(P.x, 10, P.y1 - 80); gb('wood').geom(disc);
@@ -1118,15 +1127,18 @@ const City3D = (() => {
     cp.querySelector('.cp-speed b').textContent = Math.round(Math.abs(speed) / 24 * 3.6);
     const f = fuelLeft(); cp.querySelector('.cp-fuel b').style.width = f + '%'; cp.querySelector('.cp-fuel em').textContent = Math.round(f) + '%'; cp.querySelector('.cp-fuel').classList.toggle('low', f < 15);
     cp.querySelector('.cp-clock').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const M = window.Media, st = M?.current && M.playing ? `🎵 ${M.current.name}` : '';
+    const M = typeof Media !== 'undefined' ? Media : window.Media, st = M?.current && M.playing ? `🎵 ${M.current.name}` : '';
     cp.querySelector('.cp-now').textContent = gps ? `📍 ${gps.name} · ${Math.max(1, Math.round((gps.len || 0) / 24))} m` : st || '🚗 Bonne route !';
     cp.querySelector('.cp-pump').classList.toggle('hidden', !nearPump(m));
   }
   function cpRadio() {
-    const M = window.Media; if (!M) return toast('📻 La radio n\'est pas disponible');
-    const list = M.stations || [], cur = list.findIndex(x => x.url === M.current?.url);
+    const M = typeof Media !== 'undefined' ? Media : window.Media; if (!M) return toast('📻 La radio n\'est pas disponible');
+    if (!M.stations?.length && !cpRadio.tried) { cpRadio.tried = true; return M.load().then(() => cpRadio()).catch(() => cpRadio()); }
+    // les radios du site (réglées par l'équipe) ; s'il n'y en a pas, quelques radios publiques en direct
+    const DEF = [['📻 FIP', 'https://icecast.radiofrance.fr/fip-midfi.mp3'], ['📻 France Inter', 'https://icecast.radiofrance.fr/franceinter-midfi.mp3'], ['📻 Mouv\'', 'https://icecast.radiofrance.fr/mouv-midfi.mp3'], ['📻 France Musique', 'https://icecast.radiofrance.fr/francemusique-midfi.mp3'], ['🌴 FIP Groove', 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3'], ['🎸 FIP Rock', 'https://icecast.radiofrance.fr/fiprock-midfi.mp3'], ['🎷 FIP Jazz', 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3'], ['🌍 FIP Monde', 'https://icecast.radiofrance.fr/fipworld-midfi.mp3']].map(([name, url]) => ({ name, url }));
+    const list = M.stations?.length ? M.stations : DEF, cur = list.findIndex(x => x.url === M.current?.url);
     const body = el('div', { class: 'cp-radios' }, ...list.slice(0, 24).map((x, i) => el('button', { class: 'btn btn-sm' + (i === cur && M.playing ? ' btn-primary' : ''), onclick: () => { M.play(x); close(); toast(`🎵 ${x.name}`); } }, x.name)));
-    const close = modal(el('h3', {}, '🎵 La radio de la voiture'), M.playing ? el('button', { class: 'btn btn-sm btn-danger', style: 'margin-bottom:8px', onclick: () => { M.stop(); close(); } }, '⏹ Couper la radio') : null, list.length ? body : el('p', { class: 'help' }, 'Aucune radio pour l\'instant'), el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:10px', onclick: () => close() }, 'Fermer'));
+    const close = modal(el('h3', {}, '🎵 La radio de la voiture'), M.playing ? el('button', { class: 'btn btn-sm btn-danger', style: 'margin-bottom:8px', onclick: () => { M.stop(); close(); } }, '⏹ Couper la radio') : null, body, el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:10px', onclick: () => close() }, 'Fermer'));
   }
   async function refuel() {
     const f = fuelLeft(); if (f > 98) return toast('⛽ Ton réservoir est déjà plein');

@@ -73,7 +73,7 @@ const Island = (() => {
   // ---------- La ville du Paradise : avenues, trottoirs, passages piétons, grande place, parcs et plage ----------
   const STREETS_Y = [260, 980, 1700, 2420, 2790], STREETS_X = [200, 1000, 1800, 2600, 3400, 4000, 4800, 5600], PLAZA = { x: 2200, y: 1430, r: 190 };
   const shops = [];
-  const SHOP_TYPES = [['Boulangerie', '🥖', '#ffd34d'], ['Pizzeria', '🍕', '#ff2d55'], ['Pharmacie', '💊', '#2bff88'], ['Hôtel', '🏨', '#c64dff'], ['Banque', '🏦', '#38dce6'], ['Fleuriste', '💐', '#ff4fd8'], ['Sushi', '🍣', '#ff8a1f'], ['Coiffeur', '💇', '#ff4fd8'], ['Burger', '🍔', '#ffd34d'], ['Glacier', '🍦', '#38dce6'], ['Boutique', '👗', '#c64dff'], ['Salle de sport', '🏋️', '#2fa8ff'], ['Bar', '🍸', '#ff2d55'], ['Hôpital', '🏥', '#ffffff'], ['Poste', '📮', '#ffd34d'], ['Librairie', '📚', '#2bff88'], ['Supermarché', '🛒', '#2fa8ff'], ['Bijouterie', '💍', '#ffd76a']];
+  const SHOP_TYPES = [['Boulangerie', '🥖', '#ffd34d'], ['Pizzeria', '🍕', '#ff2d55'], ['Pharmacie', '💊', '#2bff88'], ['Hôtel', '🏨', '#c64dff'], ['Banque', '🏦', '#38dce6'], ['Fleuriste', '💐', '#ff4fd8'], ['Sushi', '🍣', '#ff8a1f'], ['Coiffeur', '💇', '#ff4fd8'], ['Burger', '🍔', '#ffd34d'], ['Glacier', '🍦', '#38dce6'], ['Boutique', '👗', '#c64dff'], ['Salle de sport', '🏋️', '#2fa8ff'], ['Bar', '🍸', '#ff2d55'], ['Hôpital', '🏥', '#ffffff'], ['Poste', '📮', '#ffd34d'], ['Librairie', '📚', '#2bff88'], ['Supermarché', '🛒', '#2fa8ff'], ['Bijouterie', '💍', '#ffd76a'], ['Distributeur', '🥤', '#38e8ff']];
   // 🏢 les grands immeubles du quartier des affaires (au sud), à côté du parc et de son lac
   const TOWERS = []; // (les tours sont maintenant de vrais bâtiments de la ville)
   const LAKE = { x: 2200, y: 2600, rx: 300, ry: 105 };
@@ -101,6 +101,7 @@ const Island = (() => {
     for (const u of BD.umbrellas) { g.fillStyle = ['#ff3b30', '#2fa8ff', '#ffd23f', '#ff4fd8', '#34c759', '#ffffff'][u.c % 6]; g.beginPath(); g.arc(u.x, u.y, 60, 0, 7); g.fill(); }
     // 🏪 les boutiques et les palmiers (pour les dessins debout)
     shops.length = 0; for (const o of BD.shops) shops.push({ x: Math.round(o.x), y: Math.round(o.y), k: o.k, h: o.h || 0 });
+    for (const v of BD.vending || []) shops.push({ x: Math.round(v.x), y: Math.round(v.y), k: SHOP_TYPES.length - 1, h: 0, vend: true }); // 🥤 les distributeurs
     palms.length = 0;
   }
   // 🏪 une boutique ou un immeuble avec son enseigne néon
