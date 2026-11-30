@@ -1285,3 +1285,5 @@ function requireCode() {
   document.body.append(box); setTimeout(() => inp.focus(), 100);
 }
 socket.on('connect', () => { if (state.me && !state.me.isGuest && !state.me.code) requireCode(); });
+
+socket.on('me_update', d => { if (state.me && d) Object.assign(state.me, d); });
