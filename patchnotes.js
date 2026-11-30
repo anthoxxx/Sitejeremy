@@ -1799,4 +1799,12 @@ module.exports = [
     changed: ['⛽ La station-service sert à faire le plein de ta voiture : jauge du réservoir, prix du plein, et Kevin remplit le réservoir (plus de sandwichs)', '🚦 Les carrefours en biais : plus de bouts de trottoir au milieu de la route, et les passages piétons ne se chevauchent plus', '🌳 Plus aucun arbre, lampadaire ou voiture garée sur la route'],
     removed: [],
   },
+  {
+    id: 130,
+    date: '2026-11-30',
+    title: 'Un vrai bruit de moteur 🔊',
+    added: ['🔇 Un bouton « Moteur » sur le CarPlay pour couper ou remettre le bruit du moteur'],
+    changed: ['🔊 Le bruit du moteur est refait : un vrai moteur 4 cylindres, grave et doux, qui démarre, tourne au ralenti et monte dans les tours (fini le bourdonnement électronique)', '📯 Le klaxon est moins agressif'],
+    removed: [],
+  },
 ];
