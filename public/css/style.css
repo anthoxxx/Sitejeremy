@@ -4867,3 +4867,18 @@ body.fl-on { overflow: hidden; }
 .c3-taxi-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 @media (max-width: 700px) { .c3-map { width: 104px; height: 104px; left: auto; right: 10px; top: calc(108px + env(safe-area-inset-top)); } .c3-taxi { top: calc(64px + env(safe-area-inset-top)); right: 10px; padding: 6px 12px; } }
 @media (min-width: 701px) { .island.view3d .car3d { bottom: auto; top: calc(248px + env(safe-area-inset-top)); } }
+
+/* 🚗 la concession et le garage étendu */
+.gar-which { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.gar-which b { font-size: 1.05rem; } .gar-which small { opacity: .75; }
+.gar-desc { margin: 0; font-size: .82rem; opacity: .85; }
+.gar-tabs { flex-wrap: wrap; gap: 4px; } .gar-tabs .ofs-tab { flex: 1 0 auto; font-size: .74rem; padding: 6px 8px; }
+.gar-cars { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-content: start; }
+.gar-car { position: relative; border: 2px solid transparent; border-radius: 14px; background: rgba(255,255,255,.06); color: #fff; padding: 10px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: pointer; font: inherit; text-align: left; }
+.gar-car .gar-ic { font-size: 1.6rem; } .gar-car b { font-size: .86rem; } .gar-car small { opacity: .7; font-size: .72rem; } .gar-car em { font-style: normal; font-weight: 800; font-size: .8rem; color: #ffd23f; }
+.gar-car.own em { color: #2bff88; } .gar-car.sel { border-color: #ffd23f; background: rgba(255,210,63,.12); }
+.gar-spd { position: absolute; top: 8px; right: 8px; font-style: normal; font-size: .62rem; }
+.gar-p { font-style: normal; font-size: .62rem; color: #ffd23f; }
+.gar-plate { display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; } .gar-plate-in { font-size: 1.3rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; text-align: center; }
+.gar-tune { background: rgba(255,255,255,.1); color: #fff; }
+@media (max-width: 759px) { .gar-cars { display: flex; overflow-x: auto; overflow-y: hidden; } .gar-car { flex: 0 0 130px; } }

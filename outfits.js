@@ -25,6 +25,20 @@ const LIST = {
   f12: { g: 'f', name: 'Sweat à capuche et bermuda', price: 80, tag: 'Streetwear' },
   f04: { g: 'f', name: 'Blouson en cuir et bottes', price: 95, tag: 'Tendance' },
   fp1: { g: 'f', name: 'Débardeur blanc, short et bottes', price: 120, tag: 'Soirée' },
+  // ✨ la nouvelle collection
+  m11: { g: 'h', name: 'Chemise noire et jean', price: 40, tag: 'Décontracté' },
+  m20: { g: 'h', name: 'Sweat marron et jean', price: 35, tag: 'Décontracté' },
+  m18: { g: 'h', name: 'Sweat à capuche gris', price: 45, tag: 'Streetwear' },
+  m14: { g: 'h', name: 'Chemise grise et chino', price: 50, tag: 'Bureau' },
+  m02: { g: 'h', name: 'Pull beige et pantalon noir', price: 55, tag: 'Chic' },
+  m05: { g: 'h', name: 'Gilet safari et chemise verte', price: 65, tag: 'Aventure' },
+  m07: { g: 'h', name: 'Blazer gris et jean', price: 90, tag: 'Chic' },
+  f13: { g: 'f', name: 'Gilet sans manches et jean', price: 40, tag: 'Décontracté' },
+  f14: { g: 'f', name: 'Cache-cœur gris et jean', price: 45, tag: 'Décontracté' },
+  f09: { g: 'f', name: 'Long gilet gris et pantalon noir', price: 60, tag: 'Chic' },
+  f05: { g: 'f', name: 'Veste rose et jean', price: 70, tag: 'Tendance' },
+  f07: { g: 'f', name: 'Veste cintrée marron et bottes', price: 85, tag: 'Tendance' },
+  f11: { g: 'f', name: 'Robe pull marron et bottes', price: 90, tag: 'Soirée' },
 };
 // 💇 le coiffeur : teintures (gratuites) des cheveux et de la barbe du personnage 3D
 const DYES = {

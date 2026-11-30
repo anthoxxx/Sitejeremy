@@ -1,11 +1,15 @@
 Ville 3D — origine des fichiers de ce dossier
 
-- h1.glb, h2.glb, f1.glb, f2.glb : personnages « Microsoft Rocketbox » (Male_Adult_17, Male_Adult_09, Female_Adult_03, Female_Party_02), https://github.com/microsoft/Microsoft-Rocketbox, licence MIT, Copyright (c) 2020 Microsoft. Convertis et allégés pour le web.
+- h1.glb, h2.glb, f1.glb, f2.glb : personnages « Microsoft Rocketbox » (Male_Adult_17, Male_Adult_09, Female_Adult_03, Female_Party_02), https://github.com/microsoft/Microsoft-Rocketbox, licence MIT, Copyright (c) 2020 Microsoft. Convertis pour le web en haute définition (textures 1024, relief, brillance de la peau).
 - anim_m.glb, anim_f.glb : animations seules (marche, course, repos, samba) de Mixamo (Adobe), tirées des exemples three.js (Soldier, Michelle).
 - car_hi.glb, car_lo.glb : « Ferrari 458 Italia » par vicent091036 (https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), licence CC BY 4.0. Modèle allégé (intérieur retiré, moins de triangles).
 - sky.hdr : « Blouberg Sunrise 2 » de Poly Haven (https://polyhaven.com), licence CC0.
 - grass.jpg : « Dark grass » sur OpenGameArt (http://opengameart.org/content/dark-grass), licence CC BY 3.0. Redimensionnée.
 - La bibliothèque three.js (dossier js/vendor) est sous licence MIT.
 - horse.glb, flamingo.glb, parrot.glb, stork.glb : animaux animés de mirada (ro.me, « 3 Dreams of Black »), fournis avec les exemples three.js (https://github.com/mrdoob/three.js, examples/models/gltf). Le cheval sert pour les zèbres du zoo (rayures ajoutées dans la 3D).
-- outfits/*.glb et outfits/img/*.jpg : les tenues du magasin de vêtements, personnages « Microsoft Rocketbox » (Male_Adult_01, 04, 06, 08, 10, 12, 13, 16 ; Female_Adult_01, 02, 04, 08, 12, 15, 17 ; Female_Party_01), https://github.com/microsoft/Microsoft-Rocketbox, licence MIT, Copyright (c) 2020 Microsoft. Convertis et allégés pour le web ; vignettes tirées des images d'aperçu du projet.
+- outfits/*.glb et outfits/img/*.jpg : les tenues du magasin de vêtements, personnages « Microsoft Rocketbox » (Male_Adult_01, 02, 04, 05, 06, 07, 08, 10, 11, 12, 13, 14, 16, 18, 20 ; Female_Adult_01, 02, 04, 05, 07, 08, 09, 11, 12, 13, 14, 15, 17 ; Female_Party_01), https://github.com/microsoft/Microsoft-Rocketbox, licence MIT, Copyright (c) 2020 Microsoft. Convertis pour le web en haute définition ; vignettes tirées des images d'aperçu du projet.
 - land.json : contours des terres du monde (Natural Earth, domaine public), via le paquet « world-atlas » de Mike Bostock (licence ISC). Simplifiés pour la carte du vol.
+- cars/gt.glb : « Toyota GR Supra GT300 » par vecarz (https://sketchfab.com/3d-models/toyotagr-supra-gt300-wwwvecarzcom-1666c35171b649a8a927da53bdadf228), licence CC BY 4.0. Allégé, logos et marques retirés (peinture unie), vendu en jeu sous le nom « GT Racing 300 ».
+- cars/f1.glb : « McLaren MP4/5 » par vecarz (https://sketchfab.com/3d-models/mclaren-mp45-wwwvecarzcom-b0db423a98584469a73ad9b5df2ab969), licence CC BY 4.0. Allégé, logos et marques retirés (peinture unie), vendu en jeu sous le nom « Formule Classique ».
+- cars/concept.glb : « Car Concept » des Khronos glTF Sample Assets (https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), licence CC BY 4.0 (logos et marques Khronos exclus et retirés). Allégé, vendu en jeu sous le nom « Hyper Concept ».
+- Les autres voitures (citadine, van, berline, pick-up, SUV, 4x4, cabriolet, muscle car, limousine) sont modélisées directement dans le code du site.

@@ -1713,4 +1713,21 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 122,
+    date: '2026-11-30',
+    title: 'La Ville refaite de A à Z : une vraie ville du bord de mer 🌴🏙️🚗',
+    added: [
+      '🏖️ Une toute nouvelle Ville, 4 fois plus grande : la mer et sa grande plage, Ocean Drive et ses palmiers, une rivière et ses ponts, le centre-ville et ses gratte-ciel autour de la grande place ronde, les quartiers avec leurs maisons et leurs jardins, les villas des collines, la zone commerciale et la marina',
+      '🎡 La jetée et sa grande roue, 💡 le phare du cap, 🏳️‍🌈 l\'arche arc-en-ciel sur la promenade, 🔥 le feu de camp sur le sable, ⛵ les bateaux, ⛰️ les montagnes et les grandes lettres PARADISE',
+      '🗺️ Une mini-carte radar et 🚕 un taxi pour aller directement devant n\'importe quel lieu',
+      '🚦 Des voitures qui roulent sur les routes (et qui ralentissent devant toi), des passants qui se promènent sur les trottoirs',
+      '🚗 La Concession : 13 voitures à acheter (citadine, van, berline, pick-up, SUV, 4x4, cabriolet, muscle car, limousine, GT de course, supercar, monoplace…)',
+      '🔧 Le Garage : finition (métallisée, mate, nacrée, chrome), vitres teintées, aileron, voiture rabaissée et ta plaque d\'immatriculation, en plus de la peinture, des néons et des jantes',
+      '👀 Tout le monde voit ta voiture (et sa personnalisation) quand tu roules dans la Ville',
+      '👗 13 nouvelles tenues dans la boutique de vêtements',
+    ],
+    changed: ['🧍 Les personnages sont en haute définition : visages et vêtements plus nets, relief des tissus, peau plus naturelle'],
+    removed: [],
+  },
 ];

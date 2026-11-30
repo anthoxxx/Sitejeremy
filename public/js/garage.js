@@ -1,32 +1,36 @@
-// The Paradise — 🔧 Le Garage Paradise : ta voiture 3D tourne sur le pont élévateur, tu choisis la peinture, les néons et les jantes.
-// Ta voiture garde son style quand tu touches « 🚗 Conduire » dans la Ville.
+// The Paradise — 🔧 Le Garage Paradise et 🚗 la Concession : ta voiture 3D tourne sur le pont élévateur.
+// À la concession, on choisit parmi 13 voitures (citadine, van, berline, pick-up, SUV, 4x4, cabriolet, muscle car, limousine,
+// GT de course, supercar, monoplace…) ; au garage, on la personnalise : peinture, finition, néons, jantes, vitres, aileron,
+// suspension, plaque. Ta voiture garde son style quand tu touches « 🚗 Conduire » dans la Ville, et tout le monde la voit.
 const Garage = (() => {
   let open_ = false, root = null, R = null, scene = null, camera = null, K = null, THREE = null, raf = 0, clock = null;
-  let data = null, car = null, tab = 'paint', trial = {}, spin = 0, drag = null;
+  let data = null, car = null, tab = 'paint', trial = {}, spin = 0, drag = null, mode = 'garage', pick = '', building = 0;
   const mob = () => innerWidth < 760;
   const coinsTxt = () => `💰 ${state.me?.coins ?? 0}`;
   const say = t => { const s = root?.querySelector('.ofs-say'); if (s) s.textContent = t; };
-  const TABS = { paint: '🎨 Peinture', neon: '💡 Néons', rims: '🛞 Jantes' };
+  const TABS = { paint: '🎨 Peinture', finish: '✨ Finition', neon: '💡 Néons', rims: '🛞 Jantes', tint: '🕶️ Vitres', spoiler: '🪽 Aileron', lower: '⬇️ Suspension', plate: '🔤 Plaque' };
+  const PARTS = Object.keys(TABS);
 
-  async function open() {
+  async function open(m) {
     if (open_) return;
-    if (state.me?.isGuest) return toast('Inscris-toi pour aller au garage 🔧');
+    mode = m === 'dealer' ? 'dealer' : 'garage';
+    if (state.me?.isGuest) return toast(mode === 'dealer' ? 'Inscris-toi pour acheter une voiture 🚗' : 'Inscris-toi pour aller au garage 🔧');
     if (!window.City3D?.kit) return toast('😕 La 3D ne marche pas sur cet appareil');
     open_ = true;
     root = el('div', { class: 'ofs gar' },
       el('canvas', { class: 'ofs-cv' }),
       el('div', { class: 'ofs-top' },
-        el('div', { class: 'ofs-sign' }, el('span', {}, '🔧'), el('div', {}, el('b', {}, 'Garage Paradise'), el('small', {}, 'Peinture, néons et jantes pour ta voiture'))),
+        el('div', { class: 'ofs-sign' }, el('span', {}, mode === 'dealer' ? '🚗' : '🔧'), el('div', {}, el('b', {}, mode === 'dealer' ? 'Concession Paradise' : 'Garage Paradise'), el('small', {}, mode === 'dealer' ? 'Choisis ta voiture, essaie-la, achète-la' : 'Personnalise ta voiture de A à Z'))),
         el('span', { class: 'ofs-coins' }, coinsTxt()),
         el('button', { class: 'btn btn-sm ofs-x', title: 'Sortir du garage', onclick: close }, '✕')),
-      el('div', { class: 'ofs-npc' }, el('b', {}, '🧰 Momo, le mécano'), el('span', { class: 'ofs-say' }, 'Salut ! Choisis une couleur, je te la montre direct sur ta voiture 😎')),
+      el('div', { class: 'ofs-npc' }, el('b', {}, mode === 'dealer' ? '🕴️ Max, le vendeur' : '🧰 Momo, le mécano'), el('span', { class: 'ofs-say' }, mode === 'dealer' ? 'Bienvenue ! Touche une voiture, je te la sors sur le plateau 😎' : 'Salut ! Choisis une option, je te la montre direct sur ta voiture 😎')),
       el('div', { class: 'ofs-load' }, el('div', { class: 'ofs-spin' }), el('span', {}, 'On ouvre le garage…')),
       el('div', { class: 'ofs-panel' }));
     document.body.append(root); document.body.classList.add('ofs-on');
     try {
       [K, data] = await Promise.all([window.City3D.kit(), api('/api/garage')]);
       if (!open_) return;
-      THREE = K.THREE; trial = { ...data.car }; build(); showCar();
+      THREE = K.THREE; trial = { ...data.car }; pick = data.active; build(); showCar();
       root.querySelector('.ofs-load')?.remove(); renderPanel();
     } catch (e) { console.warn('garage', e); toast('😕 Le garage n\'a pas pu s\'ouvrir'); close(); }
   }
@@ -79,36 +83,76 @@ const Garage = (() => {
   }
   function resize() {
     if (!R || !root) return; const w = innerWidth, h = innerHeight; R.setSize(w, h, false); camera.aspect = w / h; camera.clearViewOffset();
-    if (mob()) { camera.fov = 42; camera.position.set(0, 120, 300); camera.lookAt(0, 20, 0); camera.setViewOffset(w, h, 0, h * .16, w, h); }
-    else { camera.fov = 36; camera.position.set(60, 95, 230); camera.lookAt(60, 22, 0); }
+    const k = Math.max(1, (car?.userData?.len || 108) / 108);
+    if (mob()) { camera.fov = 42; camera.position.set(0, 120 * k, 300 * k); camera.lookAt(0, 20, 0); camera.setViewOffset(w, h, 0, h * .16, w, h); }
+    else { camera.fov = 36; camera.position.set(60 * k, 95 * k, 230 * k); camera.lookAt(60 * k, 22, 0); }
     camera.updateProjectionMatrix();
   }
-  const cfgOf = t => ({ paintHex: data.paint[t.paint]?.hex || '', neonHex: data.neon[t.neon] || '', rimsHex: data.rims[t.rims]?.hex || '' });
-  function showCar() {
+  const cfgOf = t => ({ ...t, paintHex: data.paint[t.paint]?.hex || '', neonHex: data.neon[t.neon] || '', rimsHex: data.rims[t.rims]?.hex || '' });
+  // la voiture sur le plateau (à la concession : le modèle choisi ; au garage : ta voiture avec les options essayées)
+  async function showCar() {
+    const k = ++building, cfg = mode === 'dealer' ? { model: pick, ...(pick === data.active ? data.car : {}) } : cfgOf(trial);
+    if (mode === 'dealer' && pick === data.active) Object.assign(cfg, cfgOf(data.car), { model: pick });
+    let g; try { g = await K.carAsync(cfg); } catch (e) { g = K.car(cfg); }
+    if (k !== building || !scene) return;
     const L = scene.getObjectByName('lift'); if (car) L.remove(car);
-    car = K.car(cfgOf(trial)); car.position.y = 6; car.traverse(o => { if (o.isMesh) o.castShadow = true; }); L.add(car);
+    car = g; car.position.y = 6; car.traverse(o => { if (o.isMesh) o.castShadow = true; }); L.add(car);
+    const s = Math.max(1, (car.userData.len || 108) / 120); L.children.forEach(c => { if (c !== car) c.scale.set(s, 1, s); }); resize();
   }
+  const fmt = n => n ? `${n} 💰` : 'Offerte';
   function renderPanel() {
     const P = root?.querySelector('.ofs-panel'); if (!P || !data) return;
-    const tabs = el('div', { class: 'ofs-tabs' }, ...Object.entries(TABS).map(([k, l]) => el('button', { class: 'ofs-tab' + (tab === k ? ' on' : ''), onclick: () => { tab = k; renderPanel(); } }, l)));
-    const list = tab === 'paint' ? Object.entries(data.paint).map(([id, c]) => [id, c.name, c.hex]) : tab === 'rims' ? Object.entries(data.rims).map(([id, c]) => [id, c.name, c.hex]) : Object.entries(data.neon).map(([id, hex]) => [id, id[0].toUpperCase() + id.slice(1), hex]);
+    if (mode === 'dealer') return renderDealer(P);
+    const tabs = el('div', { class: 'ofs-tabs gar-tabs' }, ...PARTS.map(k => el('button', { class: 'ofs-tab' + (tab === k ? ' on' : ''), onclick: () => { tab = k; renderPanel(); } }, TABS[k])));
+    const opts = { paint: Object.entries(data.paint).map(([id, c]) => [id, c.name, c.hex]), rims: Object.entries(data.rims).map(([id, c]) => [id, c.name, c.hex]), neon: Object.entries(data.neon).map(([id, hex]) => [id, id[0].toUpperCase() + id.slice(1), hex]),
+      finish: Object.entries(data.finish).map(([id, c]) => [id, c.name, { metal: 'linear-gradient(135deg,#9aa3ad,#e8edf2,#6d747c)', mat: '#5c6066', nacre: 'linear-gradient(135deg,#f6e7ff,#bfe8ff,#ffe0f0)', chrome: 'linear-gradient(135deg,#fff,#8a929c,#fff,#5d636b)' }[id]]),
+      tint: Object.entries(data.tint).map(([id, c]) => [id, c.name, { fumees: '#3a4148', noires: '#050607', miroir: 'linear-gradient(135deg,#dfe8f0,#7d8a96)' }[id]]),
+      spoiler: Object.entries(data.spoiler).map(([id, c]) => [id, c.name, '#2a2d33']), lower: Object.entries(data.lower).map(([id, c]) => [id, c.name, '#2a2d33']) };
     const cur = data.car[tab] || '', want = trial[tab] || '';
-    const sw = (id, name, hex) => el('button', { class: 'ofs-dye' + (want === id ? ' sel' : '') + (cur === id ? ' wear' : ''), onclick: () => { trial[tab] = id; showCar(); say(id ? `${name} ? Ça claque ! 🔥` : 'Comme à la sortie de l\'usine 👌'); renderPanel(); } },
-      el('i', { style: hex ? `background:${hex}${tab === 'neon' ? `;box-shadow:0 0 14px ${hex}` : ''}` : 'background:repeating-linear-gradient(45deg,#555 0 6px,#333 6px 12px)' }), el('small', {}, name));
-    const none = tab === 'paint' ? 'D\'origine' : tab === 'neon' ? 'Pas de néons' : 'D\'origine';
-    // tout ce qui a changé (peinture, néons, jantes) se fait en une fois
-    const todo = Object.keys(TABS).filter(k => (trial[k] || '') !== (data.car[k] || '')), total = todo.reduce((a, k) => a + (trial[k] ? data.price[k] : 0), 0);
+    const price = (part, id) => !id ? 0 : data.price[part] ?? data[part]?.[id]?.price ?? 0;
+    const sw = (id, name, bg) => el('button', { class: 'ofs-dye' + (want === id ? ' sel' : '') + (cur === id ? ' wear' : ''), onclick: () => { trial[tab] = id; showCar(); say(id ? `${name} ? Ça claque ! 🔥` : 'Comme à la sortie de l\'usine 👌'); renderPanel(); } },
+      el('i', { style: bg ? `background:${bg}${tab === 'neon' ? `;box-shadow:0 0 14px ${bg}` : ''}` : 'background:repeating-linear-gradient(45deg,#555 0 6px,#333 6px 12px)' }), el('small', {}, name), id && price(tab, id) ? el('em', { class: 'gar-p' }, price(tab, id) + ' 💰') : null);
+    const none = { paint: 'D\'origine', finish: 'Brillante', neon: 'Pas de néons', rims: 'D\'origine', tint: 'Vitres claires', spoiler: 'Sans aileron', lower: 'Normale' }[tab];
+    let body;
+    if (tab === 'plate') {
+      const inp = el('input', { class: 'input gar-plate-in', maxlength: 8, value: want, placeholder: 'PARADISE', oninput: e => { trial.plate = e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 8); e.target.value = trial.plate; clearTimeout(inp._t); inp._t = setTimeout(() => { showCar(); renderPanel(); }, 500); } });
+      body = el('div', { class: 'gar-plate' }, el('label', {}, '🔤 Ce qui est écrit sur ta plaque (8 lettres ou chiffres) :'), inp, el('small', { class: 'help' }, `${data.price.plate} 💰 · vide = pas de plaque`));
+      setTimeout(() => { const i2 = P.querySelector('.gar-plate-in'); if (i2 && document.activeElement !== i2 && want) { i2.focus(); i2.setSelectionRange(want.length, want.length); } }, 0);
+    } else body = el('div', { class: 'ofs-dyes' }, sw('', none, ''), ...opts[tab].map(([id, n, h]) => sw(id, n, h)));
+    // tout ce qui a changé se fait en une fois
+    const todo = PARTS.filter(k => (trial[k] || '') !== (data.car[k] || '')), total = todo.reduce((a, k) => a + price(k, trial[k]), 0);
     const main = !todo.length ? el('button', { class: 'btn ofs-buy done', disabled: true }, '✅ C\'est ta voiture')
       : el('button', { class: 'btn btn-primary ofs-buy' + ((state.me.coins || 0) >= total ? '' : ' poor'), onclick: () => save(todo, total) }, total ? `🔧 Faire le travail (${todo.length}) · ${total} 💰` : '↩️ Remettre d\'origine · gratuit');
-    P.replaceChildren(tabs, el('div', { class: 'ofs-dyes' }, sw('', none, ''), ...list.map(([id, n, h]) => sw(id, n, h))),
-      el('p', { class: 'help', style: 'margin:0;font-size:.78rem;opacity:.75' }, '🚗 Ta voiture garde ce style quand tu touches « Conduire » dans la Ville.'), el('div', { class: 'ofs-act' }, main));
+    const M = data.models[data.active];
+    P.replaceChildren(el('div', { class: 'gar-which' }, el('b', {}, `${M?.icon || '🚗'} ${M?.name || 'Ta voiture'}`), el('button', { class: 'btn btn-sm', onclick: () => { mode = 'dealer'; pick = data.active; renderPanel(); showCar(); } }, '🚗 Changer de voiture')), tabs, body,
+      el('p', { class: 'help', style: 'margin:0;font-size:.78rem;opacity:.75' }, '🚗 Ta voiture garde ce style quand tu touches « Conduire » dans la Ville, et tout le monde la voit.'), el('div', { class: 'ofs-act' }, main));
+  }
+  // 🚗 la concession : toutes les voitures, du plus petit prix au plus grand
+  function renderDealer(P) {
+    const list = Object.entries(data.models).sort((a, b) => a[1].price - b[1].price);
+    const M = data.models[pick], owned = data.owned.includes(pick), act = data.active === pick;
+    const cards = el('div', { class: 'gar-cars' }, ...list.map(([id, m]) => el('button', { class: 'gar-car' + (id === pick ? ' sel' : '') + (data.owned.includes(id) ? ' own' : ''), onclick: () => { pick = id; say(`${m.name} : ${m.desc}`); showCar(); renderPanel(); } },
+      el('span', { class: 'gar-ic' }, m.icon), el('b', {}, m.name), el('small', {}, m.kind), el('em', {}, data.active === id ? '🚗 La tienne' : data.owned.includes(id) ? '✅ À toi' : fmt(m.price)), el('i', { class: 'gar-spd' }, '⚡'.repeat(m.speed || 3)))));
+    const main = act ? el('button', { class: 'btn ofs-buy done', disabled: true }, '✅ Tu la conduis')
+      : owned ? el('button', { class: 'btn btn-primary ofs-buy', onclick: () => choose('select') }, '🚗 Prendre celle-ci')
+      : el('button', { class: 'btn btn-primary ofs-buy' + ((state.me.coins || 0) >= M.price ? '' : ' poor'), onclick: () => choose('buy') }, `💰 Acheter · ${fmt(M.price)}`);
+    P.replaceChildren(el('div', { class: 'gar-which' }, el('b', {}, `${M.icon} ${M.name}`), el('small', {}, `${M.kind} · vitesse ${'⚡'.repeat(M.speed || 3)}`)), el('p', { class: 'help gar-desc' }, M.desc), cards,
+      el('div', { class: 'ofs-act' }, main, owned ? el('button', { class: 'btn ofs-buy gar-tune', onclick: async () => { if (!act) await choose('select', true); mode = 'garage'; tab = 'paint'; trial = { ...data.car }; renderPanel(); showCar(); } }, '🔧 Personnaliser') : null));
+  }
+  async function choose(what, quiet) {
+    const M = data.models[pick];
+    if (what === 'buy' && (state.me.coins || 0) < M.price) { say(`Il te manque ${M.price - (state.me.coins || 0)} pièces 💰`); return toast(`Il te faut ${M.price} pièces 💰`); }
+    try { const r = await api('/api/garage/' + what, { method: 'POST', body: { model: pick } }); data.car = r.car; data.owned = r.owned || data.owned; data.active = pick; trial = { ...data.car };
+      if (r.coins != null) { state.me.coins = r.coins; window.Shop?.counter?.(); } root.querySelector('.ofs-coins').textContent = coinsTxt();
+      if (!quiet) { say(what === 'buy' ? `🎉 Félicitations ! ${M.name} : elle est à toi. Touche « Conduire » dans la Ville !` : `🔑 Voilà les clés : ${M.name} !`); toast(what === 'buy' ? `🚗 Nouvelle voiture : ${M.name} !` : `🚗 Tu conduis : ${M.name}`); if (what === 'buy') try { window.LC?.confetti?.(['🚗', '🔑', '✨', '🎉']); } catch (e) {} }
+      renderPanel(); showCar(); } catch (e) { toast(e.message); }
   }
   async function save(todo, total) {
     if (total && (state.me.coins || 0) < total) { say(`Il te manque ${total - (state.me.coins || 0)} pièces 💰`); return toast(`Il te faut ${total} pièces 💰`); }
     const id = todo.some(k => trial[k]);
     try { let r = null; const want = { ...trial }; for (const k of todo) { r = await api('/api/garage', { method: 'POST', body: { part: k, id: want[k] || '' } }); data.car = r.car; } trial = { ...data.car };
       if (r?.coins != null) { state.me.coins = r.coins; window.Shop?.counter?.(); } root.querySelector('.ofs-coins').textContent = coinsTxt();
-      say(id ? '🔧 Et voilà le travail ! Va la montrer dans la Ville 😎' : 'C\'est remis d\'origine 👌'); toast('🚗 Ta voiture est prête !'); try { if (id) window.LC?.confetti?.(['🔧', '🚗', '✨']); } catch (e) {} renderPanel(); } catch (e) { toast(e.message); }
+      say(id ? '🔧 Et voilà le travail ! Va la montrer dans la Ville 😎' : 'C\'est remis d\'origine 👌'); toast('🚗 Ta voiture est prête !'); try { if (id) window.LC?.confetti?.(['🔧', '🚗', '✨']); } catch (e) {} renderPanel(); showCar(); } catch (e) { toast(e.message); }
   }
   // 🧽 le lavage auto : ta voiture brille
   function wash() { try { window.LC?.confetti?.(['🫧', '🧽', '✨', '💦']); } catch (e) {} toast('🧽 Lavage terminé : ta voiture brille comme neuve ✨ (touche « Conduire » pour la sortir)'); }

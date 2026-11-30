@@ -36,24 +36,28 @@ const City3D = (() => {
       const ppl = rest.splice(0, MEN.length + WOMEN.length), [carHi, carLo, sky, gr] = rest;
       const { men, women } = PEOPLE || (PEOPLE = peopleFrom(am, af, ppl));
       // la voiture : on regroupe ses ~30 morceaux en 5 (carrosserie, vitres, noir, chrome, feux) pour que ça reste fluide
-      const carMats = { body: null, glass: STD({ color: 0x080b10, metalness: .9, roughness: .06, envMapIntensity: .7 }), dark: STD({ color: 0x141518, roughness: .55, metalness: .1 }), metal: STD({ color: 0xc4c8ce, metalness: .95, roughness: .22 }), red: STD({ color: 0x8a0d0d, emissive: 0xff2020, emissiveIntensity: .5, roughness: .25, metalness: .2 }) };
-      const kindOf = (n, mesh) => /Body_Color/.test(n) ? 'body' : /Taillight|Turn_Signal/i.test(n) ? 'red' : /Glass/.test(n) ? 'glass' : /Leather|Interior|Carpet|Carbon|plastic|Tires/i.test(n) ? 'dark' : /chrome|metal_gray|Yellow|DodgerBlue/i.test(n) ? 'metal' : /lights_red|Taillight|Turn_Signal/i.test(n + ' ' + mesh) ? 'red' : 'dark';
-      const car = g => {
-        g.scene.updateMatrixWorld(true); const parts = {};
-        g.scene.traverse(o => { if (!o.isMesh) return; const k = kindOf(o.material.name || '', o.name + ' ' + (o.parent?.name || '')), ge = o.geometry.clone(); for (const a of Object.keys(ge.attributes)) { if (a !== 'position' && a !== 'normal') { ge.deleteAttribute(a); continue; } const at = ge.attributes[a], f = new Float32Array(at.count * 3); for (let i = 0; i < at.count; i++) { f[i * 3] = at.getX(i); f[i * 3 + 1] = at.getY(i); f[i * 3 + 2] = at.getZ(i); } ge.setAttribute(a, new THREE.BufferAttribute(f, 3)); } /* en vrais nombres (le fichier les stocke compressés) */ if (!ge.attributes.normal) ge.computeVertexNormals(); ge.applyMatrix4(o.matrixWorld); (parts[k] = parts[k] || []).push(ge.index ? ge : ge); if (k === 'body' && !carMats.body) carMats.body = o.material;  });
-        { const cab = new THREE.CylinderGeometry(.62, .78, .5, 4, 1); cab.rotateY(Math.PI / 4); cab.scale(1.25, 1, 1.35); cab.deleteAttribute('uv'); cab.translate(0, .86, -.2); (parts.glass = parts.glass || []).push(cab.toNonIndexed()); } // l'habitacle fermé, en vitres teintées
-        const out = new THREE.Group();
-        for (const k in parts) { const list = parts[k].map(x => x.index ? x : x), merged = LIB.BGU.mergeGeometries(list.some(x => !x.index) ? list.map(x => x.index ? x.toNonIndexed() : x) : list); if (!merged) continue; const m = new THREE.Mesh(merged, carMats[k] || carMats.dark); m.castShadow = SH; if (k === 'body') m.userData.body = true; m.userData.kind = k; out.add(m); }
-        return out;
-      };
       sky.mapping = THREE.EquirectangularReflectionMapping;
       gr.wrapS = gr.wrapT = THREE.RepeatWrapping; gr.colorSpace = THREE.SRGBColorSpace; gr.anisotropy = R.capabilities.getMaxAnisotropy();
-      ASSET = { men, women, carHi: car(carHi), carLo: car(carLo), sky, skyEnv: pmremOf(sky), grass: gr };
+      ASSET = { men, women, carHi: processCar(carHi), carLo: processCar(carLo), sky, skyEnv: pmremOf(sky), grass: gr };
       return ASSET;
     });
     // si c'est trop long (mauvaise connexion), on démarre avec les formes simples
     return Promise.race([all, new Promise(r => setTimeout(() => r(null), 20000))]).catch(e => { console.warn('ville 3D : modèles', e); return null; });
   }
+  // 🏎️ la sportive italienne (Italia 458) : on regroupe ses ~30 morceaux en 5 (carrosserie, vitres, noir, chrome, feux) pour que ça reste fluide
+  const STD0 = o => new THREE.MeshStandardMaterial(o);
+  let carMats = null;
+  const mkCarMats = () => carMats || (carMats = { body: null, glass: STD0({ color: 0x080b10, metalness: .9, roughness: .06, envMapIntensity: .7 }), dark: STD0({ color: 0x141518, roughness: .55, metalness: .1 }), metal: STD0({ color: 0xc4c8ce, metalness: .95, roughness: .22 }), red: STD0({ color: 0x8a0d0d, emissive: 0xff2020, emissiveIntensity: .5, roughness: .25, metalness: .2 }) });
+  const kindOf = (n, mesh) => /Body_Color/.test(n) ? 'body' : /Taillight|Turn_Signal/i.test(n) ? 'red' : /Glass/.test(n) ? 'glass' : /Leather|Interior|Carpet|Carbon|plastic|Tires/i.test(n) ? 'dark' : /chrome|metal_gray|Yellow|DodgerBlue/i.test(n) ? 'metal' : /lights_red|Taillight|Turn_Signal/i.test(n + ' ' + mesh) ? 'red' : 'dark';
+  const processCar = g => {
+    mkCarMats();
+    g.scene.updateMatrixWorld(true); const parts = {};
+    g.scene.traverse(o => { if (!o.isMesh) return; const k = kindOf(o.material.name || '', o.name + ' ' + (o.parent?.name || '')), ge = o.geometry.clone(); for (const a of Object.keys(ge.attributes)) { if (a !== 'position' && a !== 'normal') { ge.deleteAttribute(a); continue; } const at = ge.attributes[a], f = new Float32Array(at.count * 3); for (let i = 0; i < at.count; i++) { f[i * 3] = at.getX(i); f[i * 3 + 1] = at.getY(i); f[i * 3 + 2] = at.getZ(i); } ge.setAttribute(a, new THREE.BufferAttribute(f, 3)); } /* en vrais nombres (le fichier les stocke compressés) */ if (!ge.attributes.normal) ge.computeVertexNormals(); ge.applyMatrix4(o.matrixWorld); (parts[k] = parts[k] || []).push(ge.index ? ge : ge); if (k === 'body' && !carMats.body) carMats.body = o.material;  });
+    { const cab = new THREE.CylinderGeometry(.62, .78, .5, 4, 1); cab.rotateY(Math.PI / 4); cab.scale(1.25, 1, 1.35); cab.deleteAttribute('uv'); cab.translate(0, .86, -.2); (parts.glass = parts.glass || []).push(cab.toNonIndexed()); } // l'habitacle fermé, en vitres teintées
+    const out = new THREE.Group();
+    for (const k in parts) { const list = parts[k].map(x => x.index ? x : x), merged = LIB.BGU.mergeGeometries(list.some(x => !x.index) ? list.map(x => x.index ? x.toNonIndexed() : x) : list); if (!merged) continue; const m = new THREE.Mesh(merged, carMats[k] || carMats.dark); m.castShadow = SH; if (k === 'body') m.userData.body = true; m.userData.kind = k; out.add(m); }
+    return out;
+  };
   // 🧍 les vrais personnages et leurs animations (aussi utilisés par le Laser Game)
   let PEOPLE = null;
   function peopleFrom(am, af, ppl) {
@@ -105,7 +109,7 @@ const City3D = (() => {
     return { men: people3d.slice(0, 2), women: people3d.slice(2), by, prep };
   }
   // 👗 les tenues du magasin de vêtements : chaque tenue est un vrai personnage, chargé seulement quand quelqu'un la porte
-  const OUTFIT_IDS = ['m16', 'm01', 'm08', 'm04', 'm13', 'm06', 'm10', 'm12', 'f08', 'f17', 'f01', 'f15', 'f02', 'f12', 'f04', 'fp1'];
+  const OUTFIT_IDS = ['m16', 'm01', 'm08', 'm04', 'm13', 'm06', 'm10', 'm12', 'f08', 'f17', 'f01', 'f15', 'f02', 'f12', 'f04', 'fp1', 'm11', 'm20', 'm18', 'm14', 'm02', 'm05', 'm07', 'f13', 'f14', 'f09', 'f05', 'f07', 'f11'];
   const outfitLoads = {};
   function loadOutfit(id) {
     if (!PEOPLE || !id) return Promise.resolve(null);
@@ -933,19 +937,133 @@ const City3D = (() => {
   // une voiture aux formes arrondies : carrosserie, vitres teintées, jantes, phares
   // 🔧 la voiture personnalisée au Garage Paradise : peinture, jantes (et chromes), néons sous la caisse
   let myCarCfg = null;
-  function styleCar(g, cfg) {
-    if (!g || !cfg) return g;
-    g.traverse(o => { if (!o.isMesh) return;
-      if (cfg.paintHex && (o.userData.body || o.userData.paint)) { o.material = o.material.clone(); o.material.color = new THREE.Color(cfg.paintHex); }
-      if (cfg.rimsHex && (o.userData.kind === 'metal' || o.userData.rim)) { o.material = o.material.clone(); o.material.color = new THREE.Color(cfg.rimsHex); } });
-    const old = g.getObjectByName('neon'); if (old) g.remove(old);
-    if (cfg.neonHex) {
-      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(120, 70), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(cfg.neonHex), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      glow.rotation.x = -Math.PI / 2; glow.position.y = 1.2; glow.name = 'neon'; g.add(glow);
-    }
+  // =====================================================================================================
+  // 🚗 LES VOITURES : la sportive italienne, 9 voitures modélisées ici (citadine, van, berline, pick-up, SUV, 4x4, cabriolet,
+  // muscle car, limousine) et 3 vrais modèles 3D (GT de course, supercar concept, monoplace) — toutes personnalisables
+  // =====================================================================================================
+  const CAR_FILES = { gt: ['/city3d/cars/gt.glb', 112], concept: ['/city3d/cars/concept.glb', 106], f1: ['/city3d/cars/f1.glb', 114] };
+  // le profil de chaque voiture modélisée (vue de côté, l'avant à droite) : longueur, largeur, roues, carrosserie, habitacle
+  const PROC = {
+    citadine: { W: 44, R: 9.5, wx: [28, -28], col: '#7cc4f0', body: [[-45, 8], [45, 8], [46.5, 20], [40, 25.5], [15, 28], [-44, 29], [-46.5, 15]], cab: [[14, 28], [2, 41], [-30, 42], [-44, 29]] },
+    van: { W: 50, R: 11, wx: [38, -38], col: '#f2f2ee', body: [[-59, 11], [59, 11], [60.5, 28], [55, 34], [45, 40], [-59, 40], [-60.5, 20]], cab: [[45, 40], [32, 62], [-58, 63], [-59, 40]], panel: -8 },
+    berline: { W: 46, R: 10, wx: [34, -34], col: '#5e0f1d', body: [[-56, 9], [56, 9], [57.5, 22], [48, 27], [18, 30], [-54, 31], [-57.5, 16]], cab: [[18, 30], [4, 44], [-22, 44], [-38, 31]] },
+    pickup: { W: 48, R: 12, wx: [38, -40], col: '#c0161c', body: [[-61, 12], [61, 12], [62.5, 30], [54, 36], [22, 40], [-61, 41], [-62.5, 20]], cab: [[22, 40], [12, 56], [-16, 57], [-18, 41]], bed: true },
+    suv: { W: 48, R: 12, wx: [35, -35], col: '#0d0e12', body: [[-56, 12], [56, 12], [57.5, 30], [50, 36], [20, 40], [-56, 41], [-57.5, 20]], cab: [[20, 40], [9, 56], [-50, 57], [-55, 41]] },
+    jeep: { W: 48, R: 13, wx: [32, -32], col: '#5b5f3a', body: [[-50, 13], [50, 13], [51.5, 32], [45, 37], [22, 38], [-49, 39], [-51.5, 20]], cab: [[21, 38], [17, 56], [-47, 56], [-49, 39]], spare: true },
+    cabrio: { W: 46, R: 10, wx: [32, -32], col: '#16b3c9', body: [[-52, 9], [52, 9], [53.5, 21], [46, 26], [16, 28], [-46, 29], [-53.5, 18]], open: true },
+    muscle: { W: 47, R: 10.5, wx: [36, -36], col: '#f2c40c', body: [[-58, 9], [58, 9], [59.5, 22], [52, 27], [14, 31], [-56, 31], [-59.5, 15]], cab: [[13, 31], [-2, 42], [-20, 42], [-48, 31]], stripes: true },
+    limo: { W: 48, R: 10, wx: [56, -56], col: '#0d0e12', body: [[-85, 9], [85, 9], [86.5, 22], [77, 27], [46, 30], [-83, 31], [-86.5, 16]], cab: [[46, 30], [32, 44], [-50, 44], [-64, 31]] },
+  };
+  let carShared = null;
+  const carM = () => carShared || (carShared = { glass: new THREE.MeshPhysicalMaterial({ color: 0x0c141c, metalness: .1, roughness: .05, transparent: true, opacity: .82, envMapIntensity: 1.4 }), rubber: new THREE.MeshStandardMaterial({ color: 0x111214, roughness: .9 }), rim: new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: .95, roughness: .2 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: .6, metalness: .2 }), head: new THREE.MeshStandardMaterial({ color: 0xfff7e0, emissive: 0xfff2d0, emissiveIntensity: .9 }), tail: new THREE.MeshStandardMaterial({ color: 0x7a0606, emissive: 0xff1a1a, emissiveIntensity: .8 }), seat: new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: .6 }) });
+  function rounded(pts, r = 3.5) { // un contour aux coins arrondis
+    const s = new THREE.Shape(), n = pts.length, P = i => pts[(i + n) % n];
+    for (let i = 0; i < n; i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d1 = Math.hypot(b[0] - a[0], b[1] - a[1]), d2 = Math.hypot(c[0] - b[0], c[1] - b[1]), k1 = Math.min(r, d1 / 2) / d1, k2 = Math.min(r, d2 / 2) / d2;
+      const p1 = [b[0] + (a[0] - b[0]) * k1, b[1] + (a[1] - b[1]) * k1], p2 = [b[0] + (c[0] - b[0]) * k2, b[1] + (c[1] - b[1]) * k2];
+      if (i === 0) s.moveTo(p1[0], p1[1]); else s.lineTo(p1[0], p1[1]); s.quadraticCurveTo(b[0], b[1], p2[0], p2[1]); }
+    s.closePath(); return s;
+  }
+  function procCar(model) {
+    const D = PROC[model], C = carM(), g = new THREE.Group(), body = new THREE.Group(); body.name = 'body'; g.add(body);
+    const paint = new THREE.MeshPhysicalMaterial({ color: D.col, metalness: .55, roughness: .22, clearcoat: 1, clearcoatRoughness: .06 });
+    const ext = (pts, w, r, bev = 3) => { const e = new THREE.ExtrudeGeometry(rounded(pts, r), { depth: w - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * .8, bevelSegments: 3, curveSegments: 6 }); e.translate(0, 0, -(w - bev * 2) / 2); return e; };
+    const add = (geo, mat, flag) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; if (flag) m.userData[flag] = true; body.add(m); return m; };
+    add(ext(D.body, D.W, 9, 5), paint, 'body');
+    const xs = D.body.map(p => p[0]), L = Math.max(...xs) - Math.min(...xs), front = Math.max(...xs), rear = Math.min(...xs), belt = Math.max(...D.body.map(p => p[1]));
+    if (D.cab) { add(ext(D.cab, D.W * .84, 6, 3), C.glass, 'glass'); // l'habitacle vitré, et son toit
+      const top = Math.max(...D.cab.map(p => p[1])), roofPts = D.cab.filter(p => p[1] > top - 3).map(p => p[0]), r0 = Math.min(...roofPts), r1 = Math.max(...roofPts);
+      const roof = new THREE.BoxGeometry(r1 - r0 + 2, 2.4, D.W * .88); roof.translate((r0 + r1) / 2, top + .4, 0); add(roof, paint, 'body');
+      for (const sd of [-1, 1]) { const pil = new THREE.BoxGeometry(3, top - belt, 2); pil.translate(D.cab[0][0] - 6, (top + belt) / 2, sd * D.W * .43); /* (montant) */ }
+      if (D.panel != null) { const pts = [[D.panel, belt - 1], [D.panel, Math.max(...D.cab.map(p => p[1])) - 1], [rear + 1, Math.max(...D.cab.map(p => p[1])) - 1], [rear + 1, belt - 1]]; add(ext(pts, D.W * .88, 1, 1.5), paint, 'body'); } }
+    if (D.open) { const ws = new THREE.BoxGeometry(2, 13, D.W * .84); ws.rotateZ(.5); ws.translate(12, belt + 6, 0); add(ws, C.glass, 'glass'); for (const sd of [-1, 1]) { const seat = new THREE.BoxGeometry(12, 14, 15); seat.translate(-10, belt + 2, sd * 10); add(seat, C.seat); } }
+    if (D.bed) for (const [w, d, x, z] of [[40, 3, -40, D.W / 2 - 3], [40, 3, -40, -D.W / 2 + 3], [3, D.W - 4, -60, 0]]) { const b = new THREE.BoxGeometry(w, 9, d); b.translate(x, belt + 4, z); add(b, paint, 'body'); }
+    if (D.stripes) for (const sd of [-1, 1]) { const st = new THREE.BoxGeometry(L - 6, .6, 5); st.translate(0, 0, 0); const m = add(st, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .4 })); m.position.set(0, belt + .4, sd * 4); }
+    // les pare-chocs, la calandre, les phares, les feux
+    for (const [x, w] of [[front - 1, 5], [rear + 1, 5]]) { const b = new THREE.BoxGeometry(w, 7, D.W + 1); b.translate(x, D.body[0][1] + 4, 0); add(b, C.dark); }
+    { const gr = new THREE.BoxGeometry(1.5, 6, D.W * .5); gr.translate(front + .6, D.body[0][1] + 11, 0); add(gr, C.dark); }
+    for (const sd of [-1, 1]) { const h = new THREE.BoxGeometry(2, 4, 9); h.translate(front + .2, D.body[0][1] + 13, sd * (D.W / 2 - 7)); add(h, C.head); const t = new THREE.BoxGeometry(2, 4, 10); t.translate(rear - .2, D.body[0][1] + 14, sd * (D.W / 2 - 7)); add(t, C.tail);
+      const mi = new THREE.BoxGeometry(4, 3, 5); mi.translate(D.cab ? D.cab[0][0] - 3 : 10, belt + 2, sd * (D.W / 2 + 2)); add(mi, paint, 'body'); }
+    if (D.spare) { const sp = new THREE.CylinderGeometry(D.R, D.R, 7, 16); sp.rotateZ(Math.PI / 2); sp.translate(rear - 4, 30, 0); add(sp, C.rubber); }
+    // les roues
+    const wheels = new THREE.Group(); wheels.name = 'wheels'; g.add(wheels);
+    for (const x of D.wx) for (const sd of [-1, 1]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(D.R, D.R, 8, 18), C.rubber); t.rotation.x = Math.PI / 2; t.position.set(x, D.R, sd * (D.W / 2 - 3)); t.castShadow = true; wheels.add(t);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(D.R * .62, D.R * .62, 8.6, 12), C.rim); rim.rotation.x = Math.PI / 2; rim.position.copy(t.position); rim.userData.rim = true; wheels.add(rim);
+      for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(D.R * 1.1, 1.4, 1), C.rim); sp.rotation.z = k * Math.PI / 5 * 2; sp.position.set(x, D.R, sd * (D.W / 2 + 1.4)); sp.userData.rim = true; wheels.add(sp); } }
+    g.userData = { len: L, h: Math.max(...(D.cab || D.body).map(p => p[1])), w: D.W, proc: true };
     return g;
   }
+  // un vrai modèle 3D : on le tourne (l'avant vers +x), on le met à la bonne taille, les roues posées sur le sol
+  function normalize(sc, len, rot) {
+    sc.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(sc, true), size = box.getSize(new THREE.Vector3()), L = Math.max(size.x, size.z), k = len / L;
+    const g = new THREE.Group(), inner = new THREE.Group(); inner.name = 'body'; g.add(inner); inner.add(sc); inner.rotation.y = rot; inner.scale.setScalar(k);
+    sc.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+    sc.traverse(o => { if (!o.isMesh) return; o.castShadow = true; const n = o.material?.name || ''; if (n === 'car_paint' || o.userData.body) { o.userData.body = true; } else if (n === 'car_glass' || o.userData.kind === 'glass') o.userData.glass = true; else if (n === 'car_chrome' || o.userData.kind === 'metal') o.userData.rim = true; });
+    g.userData = { len, h: size.y * k, w: Math.min(size.x, size.z) * k };
+    return g;
+  }
+  const carTpl = {};
+  function italiaTpl() {
+    if (carTpl.italia) return carTpl.italia;
+    const ready = ASSET?.carHi ? Promise.resolve(ASSET.carHi) : (() => { const gl = new LIB.GLTFLoader(); gl.setMeshoptDecoder(LIB.Meshopt); return gl.loadAsync('/city3d/car_hi.glb').then(processCar); })();
+    return (carTpl.italia = ready.then(c => normalize(c.clone(true), 108, -Math.PI / 2)).catch(e => { delete carTpl.italia; throw e; }));
+  }
+  function carTemplate(model) {
+    if (PROC[model]) return carTpl[model] || (carTpl[model] = Promise.resolve(procCar(model)));
+    if (!CAR_FILES[model]) return italiaTpl();
+    if (carTpl[model]) return carTpl[model];
+    const [file, len] = CAR_FILES[model], gl = new LIB.GLTFLoader(); gl.setMeshoptDecoder(LIB.Meshopt);
+    return (carTpl[model] = gl.loadAsync(file).then(g => normalize(g.scene, len, Math.PI / 2)).catch(e => { console.warn('voiture', model, e); delete carTpl[model]; return italiaTpl(); }));
+  }
+  // la plaque d'immatriculation
+  const plateTex = {};
+  function plateMat(text) {
+    if (plateTex[text]) return plateTex[text];
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#f7f7f2'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#1f4fbf'; x.fillRect(0, 0, 30, 64); x.fillRect(226, 0, 30, 64); x.fillStyle = '#ffd23f'; x.font = '900 16px sans-serif'; x.textAlign = 'center'; x.fillText('P', 15, 40); x.fillText('🌴', 241, 40);
+    x.fillStyle = '#16171b'; x.font = '900 40px "Arial Narrow", Arial, sans-serif'; x.textBaseline = 'middle'; x.fillText(text, 128, 34, 186);
+    x.strokeStyle = '#16171b'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (plateTex[text] = new THREE.MeshStandardMaterial({ map: t, roughness: .4 }));
+  }
+  // 🎨 la peinture et sa finition (brillante, métallisée, mate, nacrée, chrome)
+  function paintMat(cfg, base) {
+    const col = new THREE.Color(cfg.paintHex || ({ concept: '#8a0f12', f1: '#d8261c', gt: '#f2f2f0' }[cfg.model]) || (base?.color ? '#' + base.color.getHexString() : '#c0161c')), f = cfg.finish || '';
+    const m = new THREE.MeshPhysicalMaterial({ color: col, metalness: .55, roughness: .22, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.1 });
+    if (f === 'metal') Object.assign(m, { metalness: .9, roughness: .32, clearcoat: .7 });
+    if (f === 'mat') Object.assign(m, { metalness: .15, roughness: .78, clearcoat: 0 });
+    if (f === 'nacre') Object.assign(m, { metalness: .6, roughness: .18, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [200, 800] });
+    if (f === 'chrome') { m.color.lerp(new THREE.Color('#ffffff'), .45); Object.assign(m, { metalness: 1, roughness: .05, clearcoat: 1, envMapIntensity: 1.6 }); }
+    return m;
+  }
+  function styleCar(g, cfg) {
+    if (!g || !cfg) return g; const U = g.userData || {};
+    g.traverse(o => { if (!o.isMesh) return;
+      if (o.userData.body) { o.userData.base = o.userData.base || o.material; o.material = paintMat(cfg, o.userData.base); }
+      if (o.userData.rim) { o.userData.base = o.userData.base || o.material; if (cfg.rimsHex) { o.material = o.userData.base.clone(); o.material.color = new THREE.Color(cfg.rimsHex); } else o.material = o.userData.base; }
+      if (o.userData.glass) { o.userData.base = o.userData.base || o.material; const t = cfg.tint, m = o.material = o.userData.base.clone(); m.transparent = true;
+        if (t === 'fumees') { m.color = new THREE.Color('#1a1f24'); m.opacity = .9; } else if (t === 'noires') { m.color = new THREE.Color('#030304'); m.opacity = .97; m.roughness = .04; } else if (t === 'miroir') { m.color = new THREE.Color('#b8c4d0'); m.metalness = 1; m.roughness = .02; m.opacity = 1; } }
+    });
+    for (const n of ['neon', 'spoiler', 'plate']) { let o; while ((o = g.getObjectByName(n))) o.parent.remove(o); }
+    const L = U.len || 108, Wd = U.w || 46, Hh = U.h || 40;
+    if (cfg.neonHex) {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.25, Wd * 1.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(cfg.neonHex), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      glow.rotation.x = -Math.PI / 2; glow.position.y = 1.4; glow.name = 'neon'; g.add(glow);
+    }
+    if (cfg.spoiler) { // l'aileron, à l'arrière
+      const sg = new THREE.Group(); sg.name = 'spoiler'; const pm = paintMat(cfg, null), y = U.proc ? Math.max(20, Hh * .62) : Hh * .55;
+      if (cfg.spoiler === 'lip') { const lip = new THREE.Mesh(new THREE.BoxGeometry(8, 2.5, Wd * .9), pm); lip.position.set(-L / 2 + 6, y + 1.5, 0); sg.add(lip); }
+      else { const wing = new THREE.Mesh(new THREE.BoxGeometry(12, 2, Wd * 1.02), pm); wing.position.set(-L / 2 + 6, y + 13, 0); wing.rotation.z = .08; sg.add(wing); for (const sd of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(3, 13, 2), carM().dark); post.position.set(-L / 2 + 7, y + 6, sd * Wd * .3); sg.add(post); } }
+      sg.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(sg);
+    }
+    const body = g.getObjectByName('body'); if (body) { if (U.proc) body.position.y = cfg.lower ? -3.2 : 0; else body.scale.y = (body.userData.sy = body.userData.sy || body.scale.y) * (cfg.lower ? .93 : 1); }
+    if (cfg.plate && cfg.model !== 'f1') for (const [x, ry] of [[-L / 2 - .6, -Math.PI / 2], [L / 2 + .6, Math.PI / 2]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(20, 5), plateMat(cfg.plate)); p.position.set(x, U.proc ? 14 : Hh * .32, 0); p.rotation.y = ry; p.name = 'plate'; g.add(p); }
+    return g;
+  }
+  // une voiture prête à rouler (avec sa personnalisation)
+  async function buildCar(cfg) { const tpl = await carTemplate(cfg?.model || 'italia'); const g = tpl.clone(true); g.userData = { ...tpl.userData }; return styleCar(g, cfg || {}); }
+  const SPEED = { italia: 5, citadine: 2, van: 2, berline: 3, pickup: 3, suv: 3, jeep: 3, cabrio: 4, muscle: 4, limo: 3, gt: 5, concept: 5, f1: 5 };
+  const topSpeed = () => 600 + 60 * (SPEED[myCarCfg?.model] || 4);
   function carMesh(color, hi) {
     if (ASSET) { // la vraie voiture, avec sa couleur
       const g = new THREE.Group(), m = (hi ? ASSET.carHi : ASSET.carLo).clone(true), paint = new THREE.Color(color);
@@ -1012,7 +1130,7 @@ const City3D = (() => {
       const [am, af, ...ppl] = await Promise.all([glb('anim_m.glb'), glb('anim_f.glb'), ...MEN.map(n => glb(n + '.glb')), ...WOMEN.map(n => glb(n + '.glb'))]);
       if (!PEOPLE) PEOPLE = peopleFrom(am, af, ppl);
     }
-    return { THREE, LIB, people: PEOPLE, makeHuman, pick: pickHuman, outfitKey, lookKey, loadOutfit, ACC3D, car: cfg => styleCar(carMesh(new THREE.Color(cfg?.paintHex || '#c0161c'), true), cfg), hasRealCar: () => !!ASSET };
+    return { THREE, LIB, people: PEOPLE, makeHuman, pick: pickHuman, outfitKey, lookKey, loadOutfit, ACC3D, car: cfg => styleCar(carMesh(new THREE.Color(cfg?.paintHex || '#c0161c'), true), cfg), carAsync: cfg => buildCar(cfg), hasRealCar: () => !!ASSET };
   }
   function human(p) {
     if (ASSET && PEOPLE) { const mk = outfitKey(p); return { ...makeHuman(PEOPLE.by[mk], undefined, p.deco || ''), mk, lk: lookKey(p) }; }
@@ -1057,7 +1175,14 @@ const City3D = (() => {
     const mine = p.id === A.me, tx = mine ? pos.x : p.x, ty = mine ? pos.y : p.y;
     const nx = o.x + (tx - o.x) * .25, ny = o.y + (ty - o.y) * .25, dx = nx - o.x, dy = ny - o.y, sp = Math.hypot(dx, dy) / Math.max(dt, .001);
     if (Math.hypot(dx, dy) > .3) o.face = Math.atan2(dx, dy);
+    if (Math.hypot(dx, dy) > .5) o.hd = Math.atan2(dy, dx);
     o.x = nx; o.y = ny; o.g.position.set(o.x, onWalk(o.x, o.y) ? CURB : 0, o.y);
+    // 🚗 les autres qui conduisent : on voit leur voiture (personnalisée) à la place du personnage
+    const drv = !mine && p.driving, ck = drv ? JSON.stringify(p.car || {}) : '';
+    if (drv && o.carKey !== ck) { o.carKey = ck; const k = (o.carLoad = (o.carLoad || 0) + 1); buildCar(p.car || {}).then(g => { if (o.carLoad !== k || !scene) return; if (o.car) scene.remove(o.car); o.car = g; scene.add(g); }).catch(() => {}); }
+    if (!drv && o.car) { scene.remove(o.car); o.car = null; o.carKey = ''; }
+    if (o.car) { o.car.position.set(o.x, 0, o.y); o.car.rotation.y = -(o.hd || 0); }
+    o.g.userData.inCar = drv;
     o.g.rotation.y = mine ? Math.atan2(-Math.sin(yaw), -Math.cos(yaw)) : o.face;
     const moving = sp > 12 || (mine && Math.abs(speed) > 5), run = mine ? Math.abs(speed) > 80 : sp > 80;
     if (o.mixer) { // le vrai personnage : on passe en douceur d'une animation à l'autre
@@ -1106,11 +1231,14 @@ const City3D = (() => {
   let myCar = null;
   // 🔧 la voiture réglée au Garage : on la charge, et on la refait quand on la change
   const loadCarCfg = () => api('/api/garage').then(r => { myCarCfg = r.car; }).catch(() => {});
-  if (typeof socket !== 'undefined') { socket.on('garage_car', c => { myCarCfg = c; if (myCar && scene) { const was = myCar.visible; scene.remove(myCar); myCar = null; if (was && driving) { myCar = styleCar(carMesh(new THREE.Color(myCarCfg?.paintHex || '#c0392b'), true), myCarCfg); myCar.scale.setScalar(24 / 19); scene.add(myCar); } } }); socket.on('connect', loadCarCfg); }
+  if (typeof socket !== 'undefined') { socket.on('garage_car', c => { myCarCfg = c; if (myCar && scene) { scene.remove(myCar); myCar = null; if (driving) spawnMyCar(); } }); socket.on('connect', loadCarCfg); }
   setTimeout(loadCarCfg, 3000);
+  let carLoading = 0;
+  function spawnMyCar() { const k = ++carLoading; buildCar(myCarCfg || {}).then(g => { if (k !== carLoading || !scene) return; if (myCar) scene.remove(myCar); myCar = g; scene.add(g); g.visible = driving; }).catch(e => console.warn('voiture', e)); }
   function toggleCar() {
     driving = !driving; speed = 0;
-    if (driving) { if (!myCar) { myCar = styleCar(carMesh(new THREE.Color(myCarCfg?.paintHex || A.players.get(A.me)?.color || '#c0392b'), true), myCarCfg); myCar.scale.setScalar(24 / 19); scene.add(myCar); } myCar.visible = true; toast('🚗 Tu conduis ! Pousse le joystick (ou ▲) pour accélérer, et tourne à gauche ou à droite'); }
+    try { socket.emit('island_drive', driving); } catch (e) {}
+    if (driving) { if (!myCar) spawnMyCar(); else myCar.visible = true; toast('🚗 Tu conduis ! Pousse le joystick (ou ▲) pour accélérer, et tourne à gauche ou à droite'); }
     else if (myCar) myCar.visible = false;
     carBtn.textContent = driving ? '🚶 Descendre' : '🚗 Conduire'; carBtn.classList.toggle('on', driving);
   }
@@ -1158,6 +1286,25 @@ const City3D = (() => {
     const body = el('div', { class: 'c3-taxi-list' }, ...groups.map(([title, keys]) => el('div', {}, el('b', {}, title), el('div', { class: 'c3-taxi-row' }, ...keys.filter(k => info[k] && (info[k].inst || rooms.has(k))).map(k => el('button', { class: 'btn btn-sm', onclick: () => { close(); socket.emit('island_taxi', k, r => { if (r?.error) return toast(r.error); toast(`🚕 Te voilà devant ${info[k].label} !`); const P = CM.placeOf(k); if (P?.b) yaw = Math.PI - P.b.ang; camLen = 40; }); } }, `${info[k].icon} ${info[k].label}`))))));
     const close = modal(el('h3', {}, '🚕 Taxi Paradise'), el('p', { class: 'help' }, 'Où veux-tu aller ? Le taxi te dépose devant la porte.'), body, el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:10px', onclick: () => close() }, 'Fermer'));
   }
+  // ---------- 🚶 les passants : de vrais gens qui se promènent sur les trottoirs autour de moi ----------
+  const peds = []; let pedTry = 0;
+  const PED_IDS = ['h1', 'h2', 'f1', 'f2', 'm11', 'f13', 'm20', 'f14', 'm14', 'f09'];
+  function pedsStep(t, dt, m) {
+    if (!PEOPLE || !m || !CM) return;
+    const N = mobile() ? 5 : 11;
+    if (peds.length < N && t - pedTry > .5) { pedTry = t;
+      const a = Math.random() * 6.28, d = 500 + Math.random() * 1100, x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d, n = CM.roadNear(x, y);
+      if (n && n.r.kind !== 'hwy' && n.e < 400) { const o = sOn(n.r, x, y), id = PED_IDS[Math.floor(Math.random() * PED_IDS.length)], src = PEOPLE.by[id];
+        if (!src) loadOutfit(id);
+        else if (o) { const h = makeHuman(src); h.act.walk?.reset().play(); h.act.idle?.stop(); h.cur = 'walk'; h.act.walk && (h.act.walk.timeScale = .9 + Math.random() * .3); scene.add(h.g); peds.push({ ...h, r: n.r, s: o.s, dir: Math.random() < .5 ? 1 : -1, side: Math.random() < .5 ? 1 : -1, sp: 38 + Math.random() * 16, off: n.r.w / 2 + 18 + Math.random() * 30 }); } } }
+    for (let i = peds.length - 1; i >= 0; i--) {
+      const P = peds[i]; P.s += P.dir * P.sp * dt;
+      const p = CM.at(P.r, P.s), x = p.x + p.nx * P.side * P.off, y = p.y + p.ny * P.side * P.off;
+      if (P.s < 10 || P.s > P.r.len - 10 || Math.hypot(x - m.x, y - m.y) > 2400 || wallAt(x, y)) { if (P.s < 10 || P.s > P.r.len - 10 || wallAt(x, y)) { P.dir *= -1; P.s += P.dir * 4; } if (Math.hypot(x - m.x, y - m.y) > 2400) { scene.remove(P.g); peds.splice(i, 1); continue; } }
+      P.g.position.set(x, 0, y); const hx = Math.cos(p.ang) * P.dir, hy = Math.sin(p.ang) * P.dir; P.g.rotation.y = Math.atan2(hx, hy);
+      P.mixer.update(dt);
+    }
+  }
   // ---------- chaque image ----------
   function step(t, dt) {
     if (!window.Island.isOpen() || window.Island.kind() !== 'island' || window.LaserGame?.active?.() || window.Bowling?.active?.() || window.Casino?.active?.()) return;
@@ -1167,7 +1314,7 @@ const City3D = (() => {
     let push = fwd ? 1 : back ? -.7 : 0, turn = (left ? 1 : 0) - (right ? 1 : 0);
     if (stick.on) { push = -dz(stick.y); turn = -dz(stick.x); }
     const m = A.players.get(A.me);
-    if (driving) { const target = push * 820; speed += (target - speed) * Math.min(1, dt * (push ? 1.3 : 2.5)); yaw += turn * 1.7 * dt * Math.max(-1, Math.min(1, speed / 220)); }
+    if (driving) { const target = push * topSpeed(); speed += (target - speed) * Math.min(1, dt * (push ? 1.3 : 2.5)); yaw += turn * 1.7 * dt * Math.max(-1, Math.min(1, speed / 220)); }
     else { yaw += turn * 2.3 * dt; const sl = window.Needs?.slow?.() || 1; speed = push * (Math.abs(push) > .85 ? 125 : 48) * sl; } // marcher ≈ 2 m/s, courir ≈ 5 m/s (24 unités = 1 m)
     const dir = { x: -Math.sin(yaw), y: -Math.cos(yaw) };
     if (m && Math.abs(speed) > 2) {
@@ -1188,7 +1335,7 @@ const City3D = (() => {
       const wx = pos.x - dir.x * d, wz = pos.y - dir.y * d, len = Math.hypot(d, h - hy);
       // un bâtiment gêne : la caméra se rapproche de moi tout de suite (elle ne passe jamais derrière un mur), puis repart doucement
       let want2 = len;
-      for (let k = 1; k <= 24; k++) { const f = k / 24, x = hx + (wx - hx) * f, z = hz + (wz - hz) * f, y = hy + (h - hy) * f, o = wallAt(x, z); if (o && y < o.h) { want2 = Math.max(18, len * (k - 1) / 24 - 6); break; } }
+      for (let k = 1; k <= 24; k++) { const f = k / 24, x = hx + (wx - hx) * f, z = hz + (wz - hz) * f, y = hy + (h - hy) * f, o = wallAt(x, z); if (o && y < o.h) { want2 = Math.max(driving ? 150 : 85, len * (k - 1) / 24 - 6); break; } } // (vus de l'intérieur, les murs sont transparents : on garde le personnage bien en vue)
       camLen = want2 < camLen ? want2 : camLen + (want2 - camLen) * Math.min(1, dt * 3);
       const f = camLen / len; camera.position.set(hx + (wx - hx) * f, hy + (h - hy) * f, hz + (wz - hz) * f); camera.lookAt(pos.x, driving ? 50 : 32, pos.y);
     }
@@ -1222,10 +1369,11 @@ const City3D = (() => {
     const seen = new Set();
     for (const p of A.players.values()) {
       const hide = p.id === A.me && (mode === 'first' || driving);
-      const o = person(p, t, dt); o.g.visible = !hide; o.tag.visible = !hide; seen.add(p.id);
+      const o = person(p, t, dt); o.g.visible = !hide && !o.g.userData.inCar; o.tag.visible = !hide; seen.add(p.id);
       petFollow(p, o, t, dt);
     }
-    for (const [id, o] of people) if (!seen.has(id)) { scene.remove(o.g); if (o.pet) { scene.remove(o.pet.s); o.pet = null; } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } people.delete(id); }
+    for (const [id, o] of people) if (!seen.has(id)) { scene.remove(o.g); if (o.car) scene.remove(o.car); if (o.pet) { scene.remove(o.pet.s); o.pet = null; } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } people.delete(id); }
+    pedsStep(t, dt, m);
     if (t - lastSky > 15) { lastSky = t; sky(); }
     if (t - miniAt > .12) { miniAt = t; drawMini(m); }
     if (window.Outfits?.isOpen?.() || window.Garage?.isOpen?.()) return; /* 👗 la cabine d'essayage est ouverte par-dessus : on ne dessine pas la Ville en même temps */
