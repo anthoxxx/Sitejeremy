@@ -13,7 +13,7 @@ const City = (() => {
     Glacier: { icon: '🍦', color: '#38dce6', npc: '🍨 Lola, la glacière', hello: 'Il fait toujours beau pour une glace !', blurb: 'Glaces, bubble tea et smoothies' },
     Bar: { icon: '🍸', color: '#ff2d55', npc: '🍹 Tony, le barman', hello: 'Qu\'est-ce que je te sers ? La maison offre le sourire.', blurb: 'Cocktails et boissons' },
     Distributeur: { icon: '🥤', color: '#38e8ff', npc: '🤖 Le distributeur', hello: 'Bip bip ! Ouvert 24 h/24 : choisis ton snack ou ta boisson 🍫🥤', blurb: 'Snacks et boissons, ouvert 24 h/24' },
-    'Station-service': { icon: '⛽', color: '#2bff88', npc: '🧢 Kevin, à la caisse', hello: 'Un petit café pour la route ? Le plein, c\'est offert aujourd\'hui ⛽', blurb: 'Café, sandwichs et boissons pour la route' },
+    'Station-service': { icon: '⛽', color: '#2bff88', npc: '🧢 Kevin, à la caisse', hello: 'Bonjour ! Gare-toi à la pompe, je m\'occupe du plein ⛽', blurb: 'Le plein d\'essence pour ta voiture' },
     Supermarché: { icon: '🛒', color: '#2fa8ff', npc: '🧾 Nadia, à la caisse', hello: 'Il y a tout ce qu\'il faut, même pour ton animal !', blurb: 'Courses, friandises et croquettes pour ton animal' },
     Pharmacie: { icon: '💊', color: '#2bff88', npc: '⚕️ Le Dr Pilule', hello: 'Bonjour ! Ton compagnon a besoin d\'un petit remontant ?', blurb: 'Vitamines et soins pour ton animal' },
     Hôpital: { icon: '🏥', color: '#ffffff', npc: '🩺 La Dre Bobo', hello: 'Pas de panique, ici on soigne tout le monde (même les animaux).', blurb: 'Check-up gratuit pour toi et ton animal' },
@@ -67,6 +67,18 @@ const City = (() => {
     if (name === 'Bijouterie') return [el('div', { class: 'city-actions' },
       el('button', { class: 'city-big', onclick: lookShop(['acc', 'extra'], { title: '💍 La vitrine de la bijouterie', sub: 'Couronnes, auréoles, ailes d\'ange… Les pièces rares se paient en pièces 💰', done: '💎 Tu brilles de mille feux !', confetti: ['💍', '👑', '✨'] }) }, el('span', {}, '💎'), el('b', {}, 'Voir la vitrine'), el('small', {}, 'Accessoires de tête et ailes dans le dos')))];
     const parts = [];
+    // ⛽ la station-service : la pompe, pour faire le plein de la voiture
+    if (name === 'Station-service') { let g = {}; try { g = await api('/api/garage'); } catch (e) {}
+      const car = g.car || {}, f = Math.max(0, Math.min(100, car.fuel ?? 100, window.City3D?.fuel?.() ?? 100)), price = Math.ceil((100 - f) * (g.fuelPrice || .6));
+      const M = (g.models || []).find?.(m => m.id === car.model) || (g.models || {})[car.model];
+      return [el('div', { class: 'st-pump' },
+        el('div', { class: 'st-car' }, el('span', {}, M?.icon || '🚗'), el('b', {}, M?.name || car.model || 'Ta voiture')),
+        el('div', { class: 'st-gauge' + (f < 15 ? ' low' : '') }, el('i', { style: `width:${f}%` }), el('em', {}, `Réservoir : ${Math.round(f)} %`)),
+        el('div', { class: 'st-price' }, f > 98 ? '✅ Ton réservoir est plein' : `Le plein : ${100 - Math.round(f)} litres → ${price} 💰`),
+        el('button', { class: 'city-big st-go', disabled: f > 98, onclick: async e => { e.currentTarget.disabled = true; const ok = window.City3D?.refuel && window.City3D.fuel() <= 98 ? await window.City3D.refuel() : await api('/api/garage/refuel', { method: 'POST' }).then(r => { setCoins(r.coins); toast(`⛽ Le plein est fait (${r.price} 💰) : bonne route !`); return true; }).catch(er => toast(er.message));
+          setCoins(state.me?.coins); if (ok !== false) setTimeout(() => close && close(), 1600); } }, el('span', {}, '⛽'), el('b', {}, 'Faire le plein'), el('small', {}, 'Kevin remplit le réservoir à fond'))),
+        el('p', { class: 'help' }, '💡 Tu peux aussi faire le plein sans descendre : gare-toi près de la pompe et touche « Plein » sur le CarPlay.')];
+    }
     // 💊 la pharmacie soigne aussi ton personnage (toux, grippe, indigestion…) ; 🩺 l'hôpital remet en pleine forme
     if (name === 'Pharmacie') { const { meds } = await api('/api/needs/meds'), N = window.Needs?.state?.() || {};
       parts.push(el('h4', { class: 'city-h' }, '💊 Pour toi'), el('p', { class: 'help' }, N.sick ? `${N.sickInfo?.icon || '🤧'} Tu as ${N.sickInfo?.name || 'quelque chose'} : choisis le bon remède !` : '❤️ Tu vas bien ! La vitamine C te protège du rhume pendant 1 heure.'),

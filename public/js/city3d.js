@@ -461,10 +461,17 @@ const City3D = (() => {
   }
   // où sont les carrefours sur cette route (pour y couper les trottoirs et les marquages)
   function sOn(r, x, y) { let best = null; for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)), d = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); if (!best || d < best.d) best = { d, s: r.cum[i] + Math.sqrt(L) * t }; } return best; }
+  // jusqu'où le carrefour « mange » cette route : plus les routes se croisent en biais, plus c'est long
+  function jCut(r, J, o, m) {
+    const ot = CM.ROADS[J.a === r.id ? J.b : J.b === r.id ? J.a : -1]; if (!ot) return J.r + m;
+    const oo = sOn(ot, J.x, J.y); if (!oo) return J.r + m;
+    const a1 = CM.at(r, o.s).ang, a2 = CM.at(ot, oo.s).ang, sn = Math.max(.34, Math.abs(Math.sin(a1 - a2))), cs = Math.abs(Math.cos(a1 - a2));
+    return Math.min(700, Math.max(J.r + m, (ot.w / 2 + (m > 0 ? CM.SW : 0) + m * .3) / sn + (r.w / 2 + CM.SW) * cs / sn + 6));
+  }
   function freeRanges(r, margin) {
     if (r.closed && r.kind === 'ring') return [[0, r.len]];
     const cut = [];
-    for (const J of CM.JUNCTIONS) { const o = sOn(r, J.x, J.y); if (o && o.d < r.w / 2 + 40) cut.push([o.s - J.r - margin, o.s + J.r + margin]); }
+    for (const J of CM.JUNCTIONS) { const o = sOn(r, J.x, J.y); if (o && o.d < r.w / 2 + 40) { const L = jCut(r, J, o, margin); cut.push([o.s - L, o.s + L]); } }
     if (r.kind === 'ring') return [[0, r.len]];
     cut.sort((a, b) => a[0] - b[0]); const out = []; let s = 0;
     for (const [a, b] of cut) { if (a > s + 20) out.push([s, Math.min(a, r.len)]); s = Math.max(s, b); }
@@ -617,7 +624,7 @@ const City3D = (() => {
 
   // 🛣️ les routes : l'asphalte, les carrefours, les trottoirs et leurs bordures, les marquages, les passages piétons, les ponts
   function roads(M2) {
-    const SW = CM.SW;
+    const SW = CM.SW, zebras = [];
     CM.ROADS.forEach((r, k) => {
       const y = .6 + (k % 4) * .12;
       strip(r.pts, -r.w / 2, r.w / 2, y, 'asph', 300, 0);
@@ -638,7 +645,10 @@ const City3D = (() => {
       else { dash(0, 70, 70, 5, 'white'); }
       // les passages piétons de chaque côté des carrefours
       if (r.kind !== 'hwy') for (const J of CM.JUNCTIONS) { const o = sOn(r, J.x, J.y); if (!o || o.d > r.w / 2 + 40) continue;
-        for (const sd of [-1, 1]) { const s0 = o.s + sd * (J.r + SW / 2 + 6); if (s0 < 40 || s0 > r.len - 40) continue;
+        for (const sd of [-1, 1]) { const s0 = o.s + sd * (jCut(r, J, o, SW) - SW / 2); if (s0 < 40 || s0 > r.len - 40) continue;
+          { const p0 = CM.at(r, s0), pts = [-1, 0, 1].map(k => [p0.x + p0.nx * k * r.w / 2, p0.y + p0.ny * k * r.w / 2]);
+            if (pts.some(([x, z]) => CM.ROADS.some(r2 => r2 !== r && (() => { const q = sOn(r2, x, z); return q && q.d < r2.w / 2 + 40; })()))) continue;
+            if (zebras.some(([x, z]) => Math.hypot(x - p0.x, z - p0.y) < r.w + 40)) continue; zebras.push([p0.x, p0.y]); }
           const pa = CM.at(r, s0 - 40), pb = CM.at(r, s0 + 40); if (Math.abs(Math.atan2(Math.sin(pa.ang - pb.ang), Math.cos(pa.ang - pb.ang))) > .25) continue; // (pas dans un virage)
           const p0 = CM.at(r, s0); for (let u = -r.w / 2 + 18; u <= r.w / 2 - 30; u += 28) { const cx = p0.x + p0.nx * (u + 7), cz = p0.y + p0.ny * (u + 7); box(cx, cz, y + .02, 64, .12, 14, p0.ang, null, 'white'); } } }
     });
@@ -1126,6 +1136,7 @@ const City3D = (() => {
             el('button', { class: 'cp-app', title: 'GPS', onclick: () => gpsMenu() }, el('span', {}, '🗺️'), el('small', {}, 'GPS')),
             el('button', { class: 'cp-app', title: 'Talkie-walkie', onclick: () => window.Talkie?.open() }, el('span', {}, '📻'), el('small', {}, 'Talkie')),
             el('button', { class: 'cp-app', title: 'Téléphone', onclick: () => window.Phone?.open() }, el('span', {}, '📞'), el('small', {}, 'Tél')),
+            el('button', { class: 'cp-app', title: 'Klaxon (touche H)', onclick: () => Engine.horn() }, el('span', {}, '📯'), el('small', {}, 'Klaxon')),
             el('button', { class: 'cp-app cp-pump hidden', title: 'Faire le plein', onclick: () => refuel() }, el('span', {}, '⛽'), el('small', {}, 'Plein')))));
       root.append(cp);
     }
@@ -1147,13 +1158,14 @@ const City3D = (() => {
     const close = modal(el('h3', {}, '🎵 La radio de la voiture'), M.playing ? el('button', { class: 'btn btn-sm btn-danger', style: 'margin-bottom:8px', onclick: () => { M.stop(); close(); } }, '⏹ Couper la radio') : null, body, el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:10px', onclick: () => close() }, 'Fermer'));
   }
   async function refuel() {
-    const f = fuelLeft(); if (f > 98) return toast('⛽ Ton réservoir est déjà plein');
+    const f = fuelLeft(); if (f > 98) { toast('⛽ Ton réservoir est déjà plein'); return false; }
     if (fuelPending > .05) { try { await api('/api/garage/fuel', { method: 'POST', body: { use: Math.min(5, fuelPending) } }); } catch (e) {} fuelPending = 0; }
     const price = Math.ceil((100 - f) * .6);
     try { const r = await api('/api/garage/refuel', { method: 'POST' }); if (r.coins != null) { state.me.coins = r.coins; window.Shop?.counter?.(); } fuelLocal = 100; fuelWarned = false; toast(`⛽ Le plein est fait (${r.price || price} 💰) : bonne route !`);
       // le bruit de la pompe
       try { const AC2 = new (window.AudioContext || window.webkitAudioContext)(), t = AC2.currentTime, n = AC2.sampleRate * 2.2, b = AC2.createBuffer(1, n, AC2.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * .12 * Math.min(1, i / 4000) * Math.min(1, (n - i) / 4000); const sN = AC2.createBufferSource(), fl = AC2.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 600; sN.buffer = b; sN.connect(fl).connect(AC2.destination); sN.start(t); } catch (e) {}
-    } catch (e) { toast(e.message); }
+      return true;
+    } catch (e) { toast(e.message); return false; }
   }
   function carMesh(color, hi) {
     if (ASSET) { // la vraie voiture, avec sa couleur
@@ -1330,10 +1342,34 @@ const City3D = (() => {
   setTimeout(loadCarCfg, 3000);
   let carLoading = 0;
   function spawnMyCar() { const k = ++carLoading; buildCar(myCarCfg || {}).then(g => { if (k !== carLoading || !scene) return; if (myCar) scene.remove(myCar); myCar = g; scene.add(g); g.visible = driving; }).catch(e => console.warn('voiture', e)); }
+  // 🔊 le bruit du moteur : un vrai régime qui monte, les vitesses qui passent, le klaxon, le choc
+  const Engine = (() => { let AC = null, nodes = null, gear = 1, last = 0;
+    const ctx = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} return AC; };
+    function on() { const C = ctx(); if (!C || nodes) return; const t = C.currentTime, out = C.createGain(); out.gain.value = 0; out.connect(C.destination);
+      const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 4; lp.connect(out);
+      const o1 = C.createOscillator(), o2 = C.createOscillator(), o3 = C.createOscillator(), g3 = C.createGain(); o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sine'; g3.gain.value = .6; o2.detune.value = 9;
+      o1.connect(lp); o2.connect(lp); o3.connect(g3).connect(out);
+      const n = C.sampleRate, nb = C.createBuffer(1, n, n), d = nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const ns = C.createBufferSource(), nf = C.createBiquadFilter(), ng = C.createGain(); ns.buffer = nb; ns.loop = true; nf.type = 'bandpass'; nf.frequency.value = 180; ng.gain.value = .25; ns.connect(nf).connect(ng).connect(out);
+      for (const o of [o1, o2, o3, ns]) o.start(t); nodes = { out, lp, o1, o2, o3, nf, ng };
+      // le démarreur
+      out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.09, t + .5); o1.frequency.setValueAtTime(30, t); o1.frequency.linearRampToValueAtTime(70, t + .35); o1.frequency.linearRampToValueAtTime(44, t + .9); }
+    function off() { if (!nodes) return; const n = nodes, t = AC.currentTime; nodes = null; n.out.gain.cancelScheduledValues(t); n.out.gain.setTargetAtTime(0, t, .15); setTimeout(() => { for (const o of [n.o1, n.o2, n.o3]) try { o.stop(); } catch (e) {} n.out.disconnect(); }, 900); }
+    function update(sp, top, push) { if (!nodes || AC.currentTime - last < .05) return; last = AC.currentTime; const v = Math.abs(sp) / Math.max(1, top), G = 5;
+      const g = Math.min(G, 1 + Math.floor(v * G * 1.05)); if (g !== gear) { if (g > gear) nodes.out.gain.setTargetAtTime(.03, last, .02); gear = g; }
+      const lo = (gear - 1) / G, rpm = Math.max(0, Math.min(1, (v - lo) * G)) * .75 + (gear === 1 ? .1 : .3) + (push > .1 ? .08 : 0);
+      const f = 38 + rpm * 120, t = last; nodes.o1.frequency.setTargetAtTime(f, t, .08); nodes.o2.frequency.setTargetAtTime(f * .5, t, .08); nodes.o3.frequency.setTargetAtTime(f * .5, t, .08);
+      nodes.lp.frequency.setTargetAtTime(280 + rpm * 1300 + (push > .1 ? 400 : 0), t, .1); nodes.nf.frequency.setTargetAtTime(150 + v * 600, t, .2); nodes.ng.gain.setTargetAtTime(.15 + v * .5, t, .2);
+      nodes.out.gain.setTargetAtTime(document.hidden ? 0 : .07 + rpm * .06 + (push > .1 ? .02 : 0), t, .12); }
+    function horn() { const C = ctx(); if (!C) return; const t = C.currentTime, g = C.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.setValueAtTime(.12, t + .45); g.gain.linearRampToValueAtTime(0, t + .55); const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; g.connect(lp).connect(C.destination);
+      for (const f of [415, 523]) { const o = C.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + .6); } }
+    function bump(k) { const C = ctx(); if (!C) return; const t = C.currentTime, n = C.sampleRate * .3, b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = Math.min(.5, .1 + k * .4); s.buffer = b; s.connect(f).connect(g).connect(C.destination); s.start(t); }
+    return { on, off, update, horn, bump }; })();
+  addEventListener('keydown', e => { if (driving && e.key?.toLowerCase() === 'h' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) Engine.horn(); });
   function toggleCar() {
     driving = !driving; speed = 0;
     try { socket.emit('island_drive', driving); } catch (e) {}
-    if (driving) { if (!myCar) spawnMyCar(); else myCar.visible = true; toast('🚗 Tu conduis ! Pousse le joystick (ou ▲) pour accélérer, et tourne à gauche ou à droite'); }
+    if (driving) Engine.on(); else Engine.off();
+    if (driving) { if (!myCar) spawnMyCar(); else myCar.visible = true; toast('🚗 Tu conduis ! Pousse le joystick (ou ▲) pour accélérer, tourne à gauche ou à droite · H pour klaxonner'); }
     else if (myCar) myCar.visible = false;
     carBtn.textContent = driving ? '🚶 Descendre' : '🚗 Conduire'; carBtn.classList.toggle('on', driving);
   }
@@ -1504,7 +1540,7 @@ const City3D = (() => {
     let push = fwd ? 1 : back ? -.7 : 0, turn = (left ? 1 : 0) - (right ? 1 : 0);
     if (stick.on) { push = -dz(stick.y); turn = -dz(stick.x); }
     const m = A.players.get(A.me);
-    if (driving) { const target = push * topSpeed(); speed += (target - speed) * Math.min(1, dt * (push ? 1.3 : 2.5)); yaw += turn * 1.7 * dt * Math.max(-1, Math.min(1, speed / 220)); }
+    if (driving) { const target = push * topSpeed(); speed += (target - speed) * Math.min(1, dt * (push ? 1.3 : 2.5)); Engine.update(speed, topSpeed(), push); yaw += turn * 1.7 * dt * Math.max(-1, Math.min(1, speed / 220)); }
     else { yaw += turn * 2.3 * dt; const sl = window.Needs?.slow?.() || 1; speed = push * (Math.abs(push) > .85 ? 125 : 48) * sl; } // marcher ≈ 2 m/s, courir ≈ 5 m/s (24 unités = 1 m)
     const dir = { x: -Math.sin(yaw), y: -Math.cos(yaw) };
     if (m && Math.abs(speed) > 2) {
@@ -1512,7 +1548,7 @@ const City3D = (() => {
       // on se cogne contre les bâtiments (mais si on est déjà dedans, on peut en sortir)
       const stuck = !!wallAt(m.x, m.y), r0 = driving ? 30 : 10, ok = (x, y) => stuck || (!wallAt(x, y) && !wallAt(x + dir.x * r0, y + dir.y * r0));
       const tryMove = (x, y) => ok(x, y) && A.moveMine(x, y);
-      if (!tryMove(nx, ny)) { if (!tryMove(nx, m.y) && !tryMove(m.x, ny)) { if (driving) speed *= -.3; } }
+      if (!tryMove(nx, ny)) { if (!tryMove(nx, m.y) && !tryMove(m.x, ny)) { if (driving) { if (Math.abs(speed) > 80) Engine.bump(Math.abs(speed) / topSpeed()); speed *= -.3; } } }
       pos = { x: m.x, y: m.y }; bob += dt * 10;
     } else if (m) { pos.x += (m.x - pos.x) * .3; pos.y += (m.y - pos.y) * .3; m.moving = false; }
     if (driving && myCar) { myCar.position.set(pos.x, 0, pos.y); myCar.rotation.y = yaw + Math.PI / 2; }
@@ -1586,6 +1622,6 @@ const City3D = (() => {
     if (!inCity && canvas && !canvas.classList.contains('hidden')) stop();
     if (inCity && mode !== 'top' && (!canvas || canvas.classList.contains('hidden')) && !starting) { starting = true; setMode(mode, true).finally(() => { starting = false; }); }
   }, 250);
-  return { _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
+  return { refuel: () => refuel(), fuel: () => fuelLeft(), _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
 })();
 window.City3D = City3D;

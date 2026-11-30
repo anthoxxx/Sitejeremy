@@ -1791,4 +1791,12 @@ module.exports = [
     changed: ['🏡 Les jardins des maisons : une petite clôture blanche devant, une haie basse autour, et plus rien qui déborde sur le trottoir', '🏘️ Les maisons ne se chevauchent plus', '💡 Deux fois moins de lampadaires, plus fins', '🚦 Les carrefours sont nets (fini les triangles gris) et les passages piétons sont bien droits', '🌉 Les ponts et leurs garde-corps suivent maintenant la route'],
     removed: [],
   },
+  {
+    id: 129,
+    date: '2026-11-30',
+    title: 'La station-service, le bruit du moteur et des carrefours nets ⛽',
+    added: ['🔊 Les voitures ont enfin un bruit de moteur : il monte avec la vitesse, on entend passer les vitesses, et il y a un bruit de choc quand on tape un mur', '📯 Un klaxon : la touche H, ou le bouton « Klaxon » du CarPlay'],
+    changed: ['⛽ La station-service sert à faire le plein de ta voiture : jauge du réservoir, prix du plein, et Kevin remplit le réservoir (plus de sandwichs)', '🚦 Les carrefours en biais : plus de bouts de trottoir au milieu de la route, et les passages piétons ne se chevauchent plus', '🌳 Plus aucun arbre, lampadaire ou voiture garée sur la route'],
+    removed: [],
+  },
 ];
