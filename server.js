@@ -115,6 +115,11 @@ let PageantRef = null; // 👑 Miss & Mister Paradise (créé plus bas)
 // Tous les comptes d'un même appareil partagent le même code (on ne peut pas en avoir un différent par compte),
 // et deux personnes différentes ne peuvent pas avoir le même. Couleur : 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni.
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'co_code')) db.exec("ALTER TABLE users ADD COLUMN co_code TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+// 😊 l'humeur du jour : un émoji + une petite phrase, qui s'efface le lendemain (jour de Paris)
+for (const [c, t] of [['mood', "TEXT NOT NULL DEFAULT ''"], ['mood_text', "TEXT NOT NULL DEFAULT ''"], ['mood_day', "TEXT NOT NULL DEFAULT ''"]]) try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`); } catch (e) {}
+const MOODS = { happy: ['😄', 'Joie'], love: ['😍', 'Amour'], chill: ['😎', 'Chill'], party: ['🥳', 'Fête'], motivated: ['💪', 'Motivation'], tired: ['😴', 'Fatigue'], sad: ['😢', 'Tristesse'], angry: ['😡', 'Colère'], stressed: ['😰', 'Stress'], sick: ['🤒', 'Malade'], bored: ['😐', 'Ennui'], dreamy: ['🌙', 'Rêverie'], hungry: ['🍕', 'J\'ai faim'], crazy: ['🤪', 'Folie'] };
+const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+const moodOf = u => u.mood && MOODS[u.mood] && u.mood_day === parisDay() ? { id: u.mood, icon: MOODS[u.mood][0], label: MOODS[u.mood][1], text: u.mood_text || '' } : null;
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'co_back')) db.exec('ALTER TABLE users ADD COLUMN co_back INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
 // ⚪ ceux qui se sont désinscrits : leur appareil, leur connexion et leur code (s'ils reviennent, leur code est blanc)
 db.exec("CREATE TABLE IF NOT EXISTS co_left (key TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', left_at INTEGER NOT NULL)");
@@ -166,6 +171,7 @@ function publicUser(u) {
     isBirthday: isBirthday(u),
     noPm: !!u.no_pm, // 🚫 No PV
     editPower: !!u.can_edit_profiles, // ✏️ peut modifier le profil des membres
+    mood: moodOf(u), // 😊 l'humeur du jour
     ...(() => { const c = coInfo(u); return c ? { code: c.code, codeLevel: c.level } : {}; })(), // 🔑 le code choisi (et sa couleur)
   };
 }
@@ -887,6 +893,14 @@ function meProfile(req, res) {
   res.json({ user: selfUser(updated) });
 }
 app.put('/api/me', auth, meProfile);
+app.get('/api/moods', auth, (req, res) => res.json({ moods: Object.entries(MOODS).map(([id, [icon, label]]) => ({ id, icon, label })) }));
+app.post('/api/me/mood', auth, (req, res) => {
+  if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi pour mettre ton humeur du jour 😊' });
+  const id = String(req.body?.mood || ''); if (id && !MOODS[id]) return res.status(400).json({ error: 'Humeur inconnue' });
+  const text = filterWords(clean(String(req.body?.text || ''), 60));
+  db.prepare('UPDATE users SET mood=?, mood_text=?, mood_day=? WHERE id=?').run(id, id ? text : '', id ? parisDay() : '', req.user.id);
+  const u = getUser(req.user.id); refreshOnline(u); res.json({ ok: true, mood: moodOf(u), me: selfUser(u) });
+});
 app.post('/api/me/code', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = setCoCode(req.user, req.body?.code); if (r.error) return res.status(400).json(r); for (const e of online.values()) { const f = getUser(e.user.id); if (f) e.user = f; } schedulePresence(); res.json(r); });
 
 // Photo de profil et bannière (image envoyée en base64, déjà redimensionnée par le navigateur)
@@ -2543,7 +2557,7 @@ admin.post('/users/:id/reset-profile', (req, res) => {
   for (const g of db.prepare('SELECT url FROM gallery WHERE user_id=?').all(target.id)) removeUpload(g.url);
   db.prepare('DELETE FROM gallery WHERE user_id=?').run(target.id);
   db.prepare("UPDATE users SET profile_fx='', profile_music='' WHERE id=?").run(target.id);
-  db.prepare(`UPDATE users SET avatar='', avatar_pending='', avatar_ok=0, banner='', bio='', status_text='', status_emoji='', interests='[]', games='[]', socials='{}',
+  db.prepare(`UPDATE users SET avatar='', avatar_pending='', avatar_ok=0, banner='', bio='', status_text='', status_emoji='', mood='', mood_text='', mood_day='', interests='[]', games='[]', socials='{}',
     name_effect='none', avatar_frame='none' WHERE id=?`).run(target.id);
   log(req.user, 'profile_reset', target.username);
   refreshOnline(getUser(target.id));

@@ -1807,4 +1807,12 @@ module.exports = [
     changed: ['🔊 Le bruit du moteur est refait : un vrai moteur 4 cylindres, grave et doux, qui démarre, tourne au ralenti et monte dans les tours (fini le bourdonnement électronique)', '📯 Le klaxon est moins agressif'],
     removed: [],
   },
+  {
+    id: 131,
+    date: '2026-11-30',
+    title: 'L\'humeur du jour 😊',
+    added: ['😊 L\'humeur du jour : dans « Mon profil », choisis ton humeur (joie, amour, fête, fatigue, colère…) et ajoute une petite phrase si tu veux', '👀 Ton humeur s\'affiche en grand sur ton profil et en petit à côté de ton pseudo dans la liste des membres', '🕛 Elle s\'efface toute seule à minuit : chaque jour, une nouvelle humeur'],
+    changed: [],
+    removed: [],
+  },
 ];

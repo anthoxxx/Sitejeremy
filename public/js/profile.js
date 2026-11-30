@@ -20,6 +20,24 @@ const ownedOf = (prefix, names) => (state.me?.owned || []).filter(id => id.start
 const STATUS_EMOJIS = ['', '🎮', '🎧', '😴', '🔥', '💜', '😎', '🍕', '📚', '💼', '🏆', '🤔', '😂', '🌙', '✈️', '🎬'];
 const COLOR_SWATCHES = ['#8b6cff', '#ff5fa2', '#ffb547', '#33d6a6', '#4fb3ff', '#ff7a59', '#c86bff', '#f2e94e', '#ffffff', '#ff4d4d'];
 
+// ---------- 😊 L'humeur du jour ----------
+let MOODS_CACHE = null;
+const moodsList = async () => MOODS_CACHE || (MOODS_CACHE = (await api('/api/moods')).moods);
+function moodBadge(m, big) { if (!m) return null; return el('div', { class: 'pmood mood-' + m.id + (big ? ' big' : '') }, el('span', { class: 'pmood-ico' }, m.icon), el('div', {}, el('small', {}, 'Humeur du jour'), el('b', {}, m.label), m.text ? el('em', {}, `« ${m.text} »`) : null)); }
+function moodPicker(onDone) {
+  const box = el('div', { class: 'mood-pick' }, el('p', { class: 'help' }, 'Chargement…'));
+  (async () => { let L = []; try { L = await moodsList(); } catch (e) { box.replaceChildren(el('p', { class: 'help' }, e.message)); return; }
+    const cur = state.me.mood, txt = el('input', { class: 'input', maxlength: 60, placeholder: 'Une petite phrase (facultatif) : « vive le week-end ! »', value: cur?.text || '' });
+    const send = async id => { try { const r = await api('/api/me/mood', { method: 'POST', body: { mood: id, text: txt.value } }); Object.assign(state.me, r.me); state.me.mood = r.mood; window.renderMe?.(); toast(r.mood ? `${r.mood.icon} Ton humeur du jour : ${r.mood.label}` : '😶 Humeur du jour retirée'); draw(); onDone?.(r.mood); } catch (e) { toast(e.message); } };
+    const draw = () => { const c = state.me.mood; box.replaceChildren(
+      el('div', { class: 'mood-grid' }, ...L.map(m => el('button', { type: 'button', class: 'mood-btn' + (c?.id === m.id ? ' on' : ''), onclick: () => send(m.id) }, el('span', {}, m.icon), el('small', {}, m.label)))),
+      el('div', { class: 'mood-row' }, txt, el('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => send(state.me.mood?.id || '') , disabled: false }, 'OK'), c ? el('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => { txt.value = ''; send(''); } }, 'Retirer') : null),
+      el('small', { class: 'help' }, '🕛 Ton humeur s\'efface toute seule à minuit : demain, tu en choisis une nouvelle.')); };
+    txt.addEventListener('keydown', e => { if (e.key === 'Enter') send(state.me.mood?.id || ''); });
+    draw(); })();
+  return box;
+}
+
 // ---------- Carte de profil (utilisée pour les autres et pour l'aperçu) ----------
 function profileCard(u, opts = {}) {
   const socials = Object.entries(u.socials || {}).filter(([k, h]) => SOCIAL_DEFS[k] && h);
@@ -32,6 +50,7 @@ function profileCard(u, opts = {}) {
       el('div', { class: 'pavatar' }, LC.avatar(u, true)),
       el('div', { class: 'pname' }, LC.name(u), ' ', LC.badge(u), LC.codeChip ? LC.codeChip(u) : null, (typeof state !== 'undefined' && (state.customs?.enabled || state.customs?.media) && !['admin', 'superadmin', 'moderator'].includes(u.role)) ? LC.douaneBadges(u) : u.avatar ? LC.photoBadge(u) : null),
       u.isBirthday ? el('div', { class: 'pbday' }, '🎉 C\'est son anniversaire aujourd\'hui ! 🎂') : null,
+      moodBadge(u.mood, true),
       u.statusEmoji || u.statusText ? el('div', { class: 'pstatus' }, `${u.statusEmoji || ''} ${u.statusText || ''}`.trim()) : null,
       u.level ? el('div', { class: 'plevel' }, `⭐ Niveau ${u.level}`) : null,
       el('div', { class: 'pinfo' }, info, opts.online !== undefined ? el('span', {}, opts.online ? ' · 🟢 En ligne' : ' · ⚪ Hors ligne') : null),
@@ -261,6 +280,7 @@ function openMyProfile(target) {
       el('small', { class: 'help', style: 'display:block;margin:10px 0 6px' }, 'Ou un dégradé (utilisé quand il n\'y a pas d\'image) :'),
       choice(Object.keys(LC.BANNERS).map(k => [k, k]), 'bannerStyle', v => el('span', { class: 'banner-swatch', style: `background:${LC.BANNERS[v]}` })))),
     !T && !d.isGuest ? el('button', { type: 'button', class: 'btn btn-sm btn-danger-outline unsub-link', onclick: () => goAccount() }, '🚪 Me désinscrire du site') : null,
+    !T && !d.isGuest ? f('😊 Mon humeur du jour', moodPicker(m => { d.mood = m; refresh(); }), 'Tout le monde la voit sur ton profil et à côté de ton pseudo dans la liste.') : null,
     !T ? f('🔑 Mon code', (() => { const inp = el('input', { class: 'input', maxlength: 6, value: state.me.code || '', placeholder: 'Ex. : JULIE, K7Q2…', style: 'text-transform:uppercase;letter-spacing:.12em;font-weight:800;max-width:160px' });
       const save = el('button', { type: 'button', class: 'btn btn-sm btn-primary', style: 'margin-left:6px', onclick: async () => { try { const r = await api('/api/me/code', { method: 'POST', body: { code: inp.value } }); state.me.code = r.code; d.code = r.code; refresh(); toast(`🔑 Ton code est ${r.code}${r.accounts > 1 ? ` (pour tes ${r.accounts} comptes)` : ''}`); } catch (e) { toast(e.message); } } }, 'Enregistrer');
       return el('div', {}, inp, save); })(), 'Choisis ton code (3 à 6 lettres ou chiffres). Tous tes comptes ont le même. 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni · ⚪ revenu après s\'être désinscrit.') : null,

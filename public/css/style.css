@@ -4985,3 +4985,15 @@ body:not(.sc-admin) img, body:not(.sc-admin) video { -webkit-user-drag: none; -w
 .st-gauge i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ffb02e, #2bff88); transition: width .6s; } .st-gauge.low i { background: #ff3b30; }
 .st-gauge em { position: relative; display: block; text-align: center; line-height: 26px; font-style: normal; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .st-price { text-align: center; font-weight: 700; } .st-go:disabled { opacity: .5; }
+/* 😊 l'humeur du jour */
+.pmood { display: flex; align-items: center; gap: 10px; margin: 8px auto 4px; padding: 8px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,95,162,.16), rgba(139,108,255,.16)); border: 1px solid rgba(255,255,255,.14); width: fit-content; max-width: 100%; text-align: left; }
+.pmood-ico { font-size: 2rem; line-height: 1; animation: moodBob 2.4s ease-in-out infinite; }
+.pmood small { display: block; font-size: .68rem; opacity: .7; text-transform: uppercase; letter-spacing: .06em; } .pmood b { display: block; } .pmood em { display: block; font-size: .85rem; opacity: .9; word-break: break-word; }
+@keyframes moodBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-6deg); } }
+.mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.mood-btn { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: inherit; cursor: pointer; transition: transform .12s, background .12s; }
+.mood-btn span { font-size: 1.6rem; } .mood-btn small { font-size: .7rem; text-align: center; } .mood-btn:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+.mood-btn.on { background: linear-gradient(135deg, rgba(255,95,162,.35), rgba(139,108,255,.35)); border-color: #ff5fa2; }
+.mood-row { display: flex; gap: 6px; margin: 8px 0 4px; align-items: center; } .mood-row .input { flex: 1; min-width: 0; }
+.mood-mini { margin-left: 4px; font-size: .95em; cursor: help; }
+@media (prefers-reduced-motion: reduce) { .pmood-ico { animation: none; } }
