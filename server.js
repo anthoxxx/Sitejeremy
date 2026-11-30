@@ -115,24 +115,30 @@ let PageantRef = null; // 👑 Miss & Mister Paradise (créé plus bas)
 // Tous les comptes d'un même appareil partagent le même code (on ne peut pas en avoir un différent par compte),
 // et deux personnes différentes ne peuvent pas avoir le même. Couleur : 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un compte banni.
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'co_code')) db.exec("ALTER TABLE users ADD COLUMN co_code TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'co_back')) db.exec('ALTER TABLE users ADD COLUMN co_back INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+// ⚪ ceux qui se sont désinscrits : leur appareil, leur connexion et leur code (s'ils reviennent, leur code est blanc)
+db.exec("CREATE TABLE IF NOT EXISTS co_left (key TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', left_at INTEGER NOT NULL)");
+const coLeftOf = (key, ip) => db.prepare("SELECT * FROM co_left WHERE key = ? OR (? <> '' AND ip = ?) ORDER BY left_at DESC LIMIT 1").get(key, ip || '', ip || '');
 const coKey = u => u.device_id ? 'd:' + u.device_id : u.signup_ip ? 'i:' + u.signup_ip : 'u:' + u.id;
 let coGroups = null, coAt = 0;
 function coGroupsNow() { // appareil → { code, n (comptes), banned }
   if (coGroups && Date.now() - coAt < 30000) return coGroups;
   const G = new Map(), t = Date.now();
-  for (const u of db.prepare('SELECT id, device_id, signup_ip, co_code, banned, ban_until, is_guest FROM users').all()) {
-    if (u.is_guest) continue; const k = coKey(u), g = G.get(k) || { code: '', n: 0, banned: false }; g.n++;
-    if (u.co_code && !g.code) g.code = u.co_code; if (u.banned && (!u.ban_until || u.ban_until > t)) g.banned = true; G.set(k, g);
+  const left = new Set(db.prepare('SELECT key FROM co_left').all().map(r => r.key));
+  for (const u of db.prepare('SELECT id, device_id, signup_ip, co_code, co_back, banned, ban_until, is_guest FROM users').all()) {
+    if (u.is_guest) continue; const k = coKey(u), g = G.get(k) || { code: '', n: 0, banned: false, back: left.has(k) }; g.n++;
+    if (u.co_code && !g.code) g.code = u.co_code; if (u.banned && (!u.ban_until || u.ban_until > t)) g.banned = true; if (u.co_back) g.back = true; G.set(k, g);
   }
   coGroups = G; coAt = t; return G;
 }
 const coDirty = () => { coGroups = null; };
-function coInfo(u) { if (!u || u.is_guest) return null; const g = coGroupsNow().get(coKey(u)); return g && g.code ? { code: g.code, level: g.banned ? 'ban' : g.n > 1 ? 'multi' : 'one' } : { code: '', level: g?.banned ? 'ban' : (g?.n || 1) > 1 ? 'multi' : 'one' }; }
+const coLevel = g => !g ? 'one' : g.banned ? 'ban' : g.back ? 'back' : g.n > 1 ? 'multi' : 'one'; // 🔴 banni · ⚪ revenu après s'être désinscrit · 🟠 plusieurs comptes · 🟢 un seul
+function coInfo(u) { if (!u || u.is_guest) return null; const g = coGroupsNow().get(coKey(u)); return { code: g?.code || '', level: coLevel(g) }; }
 function setCoCode(u, raw) {
   const code = String(raw || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (code.length < 3) return { error: 'Ton code doit faire de 3 à 6 lettres ou chiffres' };
   if (filterWords(code) !== code) return { error: 'Ce code n\'est pas autorisé' };
-  const k = coKey(u), taken = db.prepare('SELECT id, device_id, signup_ip FROM users WHERE co_code = ? AND is_guest = 0').all(code).some(o => coKey(o) !== k);
+  const k = coKey(u), taken = db.prepare('SELECT id, device_id, signup_ip FROM users WHERE co_code = ? AND is_guest = 0').all(code).some(o => coKey(o) !== k) || db.prepare('SELECT key FROM co_left WHERE code = ?').all(code).some(r => r.key !== k);
   if (taken) return { error: 'Ce code est déjà pris par quelqu\'un d\'autre 😕' };
   // le même code pour tous les comptes de cet appareil
   const ids = db.prepare('SELECT id, device_id, signup_ip FROM users WHERE is_guest = 0').all().filter(o => coKey(o) === k).map(o => o.id);
@@ -691,6 +697,7 @@ app.post('/api/register/google', vpnGuard, (req, res) => {
   googlePending.delete(req.cookies.lc_gpend);
   res.clearCookie('lc_gpend');
   if (!customsOn()) db.prepare('UPDATE users SET verified=1 WHERE id=?').run(info.lastInsertRowid);
+  { const nu = getUser(info.lastInsertRowid), b = nu && coLeftOf(coKey(nu), nu.signup_ip); if (b) { db.prepare('UPDATE users SET co_back = 1, co_code = CASE WHEN co_code = \'\' AND NOT EXISTS (SELECT 1 FROM users WHERE co_code = ?) THEN ? ELSE co_code END WHERE id = ?').run(b.code, b.code, nu.id); coDirty(); } } // ⚪ il revient
   createSession(res, info.lastInsertRowid);
   { const c = Ident.fromReq(req); Ident.trace(info.lastInsertRowid, c); Ident.hint(c, getUser(info.lastInsertRowid)); }
   shieldAfterSignup(req, info.lastInsertRowid);
@@ -731,13 +738,14 @@ app.post('/api/register', vpnGuard, (req, res) => {
   const role = isFirst || (process.env.ADMIN_USER && process.env.ADMIN_USER.toLowerCase() === username.toLowerCase()) ? 'superadmin' : 'user';
   // 🔑 le code (obligatoire) : si cet appareil a déjà un compte avec un code, le nouveau compte le reprend tout seul
   const coGrp = coGroupsNow().get(coKey({ device_id: req.cookies.lc_dev || '', signup_ip: req.ip || '' }));
-  const coNew = coGrp?.code ? '' : String(req.body.code || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  if (!coGrp?.code) { if (coNew.length < 3) return res.status(400).json({ error: '🔑 Choisis ton code : 3 à 6 lettres ou chiffres' }); if (filterWords(coNew) !== coNew) return res.status(400).json({ error: 'Ce code n\'est pas autorisé' }); if (db.prepare('SELECT 1 FROM users WHERE co_code = ? AND is_guest = 0').get(coNew)) return res.status(409).json({ error: 'Ce code est déjà pris par quelqu\'un d\'autre 😕' }); }
+  const coBack = coLeftOf(coKey({ device_id: req.cookies.lc_dev || '', signup_ip: req.ip || '' }), req.ip); // ⚪ quelqu'un qui s'était désinscrit revient
+  const coNew = coGrp?.code ? '' : coBack?.code && !db.prepare('SELECT 1 FROM users WHERE co_code = ? AND is_guest = 0').get(coBack.code) ? coBack.code : String(req.body.code || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (!coGrp?.code && coNew !== coBack?.code) { if (coNew.length < 3) return res.status(400).json({ error: '🔑 Choisis ton code : 3 à 6 lettres ou chiffres' }); if (filterWords(coNew) !== coNew) return res.status(400).json({ error: 'Ce code n\'est pas autorisé' }); if (db.prepare('SELECT 1 FROM users WHERE co_code = ? AND is_guest = 0').get(coNew)) return res.status(409).json({ error: 'Ce code est déjà pris par quelqu\'un d\'autre 😕' }); }
   const info = db.prepare(`INSERT INTO users (username,password_hash,gender,age,city,color,role,created_at,last_seen,device_id,signup_ip)
     VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(
     username, bcrypt.hashSync(password, 10), req.body.gender, parseInt(req.body.age, 10),
     clean(req.body.city, 40), genderColor(req.body.gender), role, now(), now(), req.cookies.lc_dev, req.ip || '');
-  db.prepare('UPDATE users SET co_code = ? WHERE id = ?').run(coGrp?.code || coNew, info.lastInsertRowid); coDirty();
+  db.prepare('UPDATE users SET co_code = ?, co_back = ? WHERE id = ?').run(coGrp?.code || coNew, coBack ? 1 : 0, info.lastInsertRowid); coDirty();
   if (!customsOn()) db.prepare('UPDATE users SET verified=1 WHERE id=?').run(info.lastInsertRowid);
   if (email) db.prepare('UPDATE users SET email=? WHERE id=?').run(email, info.lastInsertRowid);
   createSession(res, info.lastInsertRowid);
@@ -1067,6 +1075,7 @@ app.delete('/api/me', auth, (req, res) => {
   // Les comptes Google n'ont pas de vrai mot de passe : le pseudo suffit
   if (!u.google_id && !bcrypt.compareSync(String(req.body.password || ''), u.password_hash || '')) return res.status(400).json({ error: 'Mot de passe incorrect' });
   log(u, 'account_delete', `🗑️ ${u.username} a supprimé son compte`, { ip: req.ip });
+  try { db.prepare('INSERT INTO co_left (key, ip, code, left_at) VALUES (?,?,?,?)').run(coKey(u), u.signup_ip || req.ip || '', coInfo(u)?.code || u.co_code || '', Date.now()); coDirty(); } catch (e) {} // ⚪ s'il revient, son code sera blanc
   disconnectUser(u.id, 'account_deleted', 'Ton compte a été supprimé');
   // Ce qui n'est pas effacé automatiquement avec le compte
   for (const s of db.prepare("SELECT media FROM snaps WHERE (from_id=? OR to_id=?) AND media<>''").all(u.id, u.id)) removeUpload(s.media);

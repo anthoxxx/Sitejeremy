@@ -444,9 +444,9 @@ document.addEventListener('DOMContentLoaded', () => LC.loadSite());
   try { localStorage.setItem('lc_visit_day', day); } catch (e) {}
   fetch('/api/visit', { method: 'POST', headers: { 'X-LC-Pid': window.LC_DEV?.pid || '' }, keepalive: true }).catch(() => {});
 })();
-// 🔑 le code choisi par la personne, en couleur : 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un de ses comptes est banni
+// 🔑 le code choisi par la personne, en couleur : 🟢 un seul compte · 🟠 plusieurs comptes · 🔴 un de ses comptes est banni · ⚪ revenu après s'être désinscrit
 LC.codeChip = u => {
   if (!u || !u.code) return null;
-  const lv = u.codeLevel || 'one', t = { one: '🟢 Un seul compte avec ce code', multi: '🟠 Plusieurs comptes avec ce code (même appareil)', ban: '🔴 Un compte avec ce code a été banni' }[lv];
+  const lv = u.codeLevel || 'one', t = { one: '🟢 Un seul compte avec ce code', multi: '🟠 Plusieurs comptes avec ce code (même appareil)', ban: '🔴 Un compte avec ce code a été banni', back: '⚪ Revenu après s\'être désinscrit' }[lv];
   return LC.el('span', { class: 'u-code lv-' + lv, title: `🔑 Code ${u.code} · ${t}` }, u.code);
 };

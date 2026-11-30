@@ -1775,4 +1775,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 127,
+    date: '2026-11-30',
+    title: 'Se désinscrire, et le code blanc ⚪',
+    added: ['⚪ Quelqu\'un qui s\'est désinscrit et qui revient avec un nouveau compte retrouve son ancien code, en blanc'],
+    changed: ['🚪 Le bouton « Me désinscrire du site » est maintenant tout en haut de « Mon profil »'],
+    removed: [],
+  },
 ];
