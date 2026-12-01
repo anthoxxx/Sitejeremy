@@ -902,6 +902,20 @@ app.post('/api/me/mood', auth, (req, res) => {
   db.prepare('UPDATE users SET mood=?, mood_text=?, mood_day=? WHERE id=?').run(id, id ? text : '', id ? parisDay() : '', req.user.id);
   const u = getUser(req.user.id); refreshOnline(u); res.json({ ok: true, mood: moodOf(u), me: selfUser(u) });
 });
+// 💾 les réglages de l'appareil gardés sur le compte (le téléphone du site, sa langue, son code, ses applis, la traduction…)
+// L'iPhone efface parfois la mémoire du navigateur : comme ça, tout revient à la connexion, sur tous ses appareils.
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'prefs')) db.exec("ALTER TABLE users ADD COLUMN prefs TEXT NOT NULL DEFAULT '{}'"); } catch (e) {}
+const PREF_KEY = /^(ph_|lc_)[\w.-]{1,48}$/, PREF_SKIP = /^ph_(photos|wallimg|wallimgs|ret_pos)/;
+app.get('/api/me/prefs', auth, (req, res) => { let p = {}; try { p = JSON.parse(getUser(req.user.id)?.prefs || '{}'); } catch (e) {} res.json({ prefs: p }); });
+app.put('/api/me/prefs', auth, (req, res) => {
+  if (req.user.is_guest) return res.json({ ok: true });
+  let p = {}; try { p = JSON.parse(getUser(req.user.id)?.prefs || '{}'); } catch (e) {}
+  const set = req.body?.set && typeof req.body.set === 'object' ? req.body.set : {}, del = Array.isArray(req.body?.del) ? req.body.del : [];
+  for (const [k, v] of Object.entries(set).slice(0, 80)) if (PREF_KEY.test(k) && !PREF_SKIP.test(k) && typeof v === 'string' && v.length <= 12000) p[k] = v;
+  for (const k of del.slice(0, 80)) if (typeof k === 'string') delete p[k];
+  let out = JSON.stringify(p); while (out.length > 120000) { const k = Object.keys(p).sort((a, b) => p[b].length - p[a].length)[0]; delete p[k]; out = JSON.stringify(p); } // (on garde le plus utile si c'est trop gros)
+  db.prepare('UPDATE users SET prefs=? WHERE id=?').run(out, req.user.id); res.json({ ok: true });
+});
 app.post('/api/me/code', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = setCoCode(req.user, req.body?.code); if (r.error) return res.status(400).json(r); for (const e of online.values()) { const f = getUser(e.user.id); if (f) e.user = f; } schedulePresence(); res.json(r); });
 
 // Photo de profil et bannière (image envoyée en base64, déjà redimensionnée par le navigateur)
