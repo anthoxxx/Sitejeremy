@@ -14,8 +14,8 @@ module.exports = [
   {
     id: 139,
     date: '2026-12-01',
-    title: 'Un néon autour des messages 💡',
-    added: ['💡 Les messages du créateur du site et de DJbmwDJ76 brillent d\'un néon de couleur dans les salons'],
+    title: 'Un néon autour des messages, et le salon theparadise 💎',
+    added: ['💡 Les messages du créateur du site et de DJbmwDJ76 brillent d\'un néon de couleur dans les salons', '💎 Nouveau salon « theparadise », en néon bleu clair : le salon du créateur du site et de DJbmwDJ76, et tout le monde y est le bienvenu'],
     changed: [],
     removed: [],
   },

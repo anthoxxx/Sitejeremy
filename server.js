@@ -1040,7 +1040,8 @@ const duoIds = () => { if (duoCache && Date.now() - duoAt < 60000) return duoCac
 const isDuoId = id => !!id && duoIds().has(id);
 const isDuo = u => !!u && !u.is_guest && isDuoId(u.id);
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'msg_neon')) db.exec("ALTER TABLE users ADD COLUMN msg_neon TEXT NOT NULL DEFAULT ''"); } catch (e) {}
-try { if (!db.prepare('SELECT 1 FROM rooms WHERE slug=?').get(DUO_ROOM)) db.prepare("INSERT INTO rooms (slug,name,description,icon,sort,members_only,is_private,created_at) VALUES (?,?,?,?,?,?,?,?)").run(DUO_ROOM, 'theparadise', 'Le salon privé du créateur du site et de DJbmwDJ76', '💎', -10, 1, 1, Date.now()); } catch (e) { console.warn('salon theparadise', e.message); }
+try { if (!db.prepare('SELECT 1 FROM rooms WHERE slug=?').get(DUO_ROOM)) db.prepare("INSERT INTO rooms (slug,name,description,icon,sort,members_only,is_private,created_at) VALUES (?,?,?,?,?,?,?,?)").run(DUO_ROOM, 'theparadise', 'Le salon du créateur du site et de DJbmwDJ76 : tout le monde est le bienvenu 💎', '💎', -10, 0, 0, Date.now());
+  else db.prepare("UPDATE rooms SET is_private=0, members_only=0, description=? WHERE slug=? AND is_private=1").run('Le salon du créateur du site et de DJbmwDJ76 : tout le monde est le bienvenu 💎', DUO_ROOM); } catch (e) { console.warn('salon theparadise', e.message); } // 💎 public, dédié à eux deux (ils le gèrent)
 const canReadPm = u => !!u && !u.is_guest && (isDevUser(u) || (!!u.can_read_pm && !banBlock(u)));
 function devTarget(req, res, next) {
   const a = req.user;
@@ -1319,7 +1320,6 @@ const canWriteDouane = u => isStaff(u) || !!u?.is_dev;
 const NOT_VERIFIED = '🛂 Passe d\'abord par la Douane : un super-admin doit valider ta voix 🎙️ et ta caméra 📷.';
 function roomAccess(user, room) {
   if (!room) return 'Salon introuvable';
-  if (room.slug === DUO_ROOM) return isDuo(user) ? null : 'Salon introuvable'; // 💎 rien que pour eux deux
   if (room.slug === 'douane' && !customsOn() && !mediaVerifyOn() && !isStaff(user)) return 'Ce salon est fermé';
   // ✅ une fois vérifié, on ne retourne plus dans le salon Vérification (sauf le staff et le développeur)
   if (room.slug === 'douane' && !isStaff(user) && !user.is_dev && fullyVerified(user)) return '✅ Tu es déjà vérifié : le salon Vérification est seulement pour les nouveaux';
@@ -1337,6 +1337,7 @@ const isRoomManager = (roomId, userId) => !!db.prepare('SELECT 1 FROM room_manag
 const roomManagers = roomId => db.prepare('SELECT u.id, u.username FROM room_managers m JOIN users u ON u.id=m.user_id WHERE m.room_id=? ORDER BY u.username').all(roomId);
 function canManageRoom(user, room) {
   if (!room || !user) return false;
+  if (room.slug === DUO_ROOM && isDuo(user)) return true; // 💎 « theparadise » : géré par le créateur et DJbmwDJ76
   if (room.owner_id) return room.owner_id === user.id || isStaff(user) || isRoomManager(room.id, user.id);
   return isAdminRole(user);
 }
@@ -2638,13 +2639,13 @@ admin.post('/users/:id/reset-profile', (req, res) => {
 });
 
 admin.get('/users/:id/messages', (req, res) => {
-  const msgs = db.prepare(`SELECT m.*, r.name room FROM messages m JOIN rooms r ON r.id=m.room_id WHERE m.user_id=? AND (r.slug<>'${'theparadise'}' OR ?) ORDER BY m.id DESC LIMIT 50`).all(req.params.id, isDuo(req.user) ? 1 : 0);
+  const msgs = db.prepare(`SELECT m.*, r.name room FROM messages m JOIN rooms r ON r.id=m.room_id WHERE m.user_id=? ORDER BY m.id DESC LIMIT 50`).all(req.params.id);
   res.json({ messages: msgs.map(m => ({ id: m.id, room: m.room, content: m.content, createdAt: m.created_at })) });
 });
 
 // Salons
 admin.get('/rooms', (req, res) => {
-  res.json({ rooms: db.prepare('SELECT * FROM rooms ORDER BY owner_id IS NOT NULL, sort, id').all().filter(r => r.slug !== DUO_ROOM || isDuo(req.user)).map(roomOut) });
+  res.json({ rooms: db.prepare('SELECT * FROM rooms ORDER BY owner_id IS NOT NULL, sort, id').all().map(roomOut) });
 });
 function roomInput(body) {
   const name = clean(body.name, 30);
@@ -2692,7 +2693,7 @@ admin.delete('/rooms/:id/messages', requireRole('admin'), (req, res) => {
 admin.get('/messages', (req, res) => {
   const q = '%' + clean(req.query.q, 60) + '%';
   const msgs = db.prepare(`SELECT m.*, u.username, r.name room FROM messages m JOIN users u ON u.id=m.user_id JOIN rooms r ON r.id=m.room_id
-    WHERE (m.content LIKE ? OR u.username LIKE ?) AND (r.slug<>'theparadise' OR ?) ORDER BY m.id DESC LIMIT 100`).all(q, q, isDuo(req.user) ? 1 : 0);
+    WHERE m.content LIKE ? OR u.username LIKE ? ORDER BY m.id DESC LIMIT 100`).all(q, q);
   res.json({ messages: msgs.map(m => ({ id: m.id, userId: m.user_id, username: m.anon ? m.username + ' (👻 signé Modération)' : m.username, room: m.room, content: m.content, createdAt: m.created_at })) });
 });
 admin.delete('/messages/:id', (req, res) => {
