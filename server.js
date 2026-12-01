@@ -180,7 +180,7 @@ function publicUser(u) {
 function selfUser(u) {
   return { ...publicUser(u), age: u.age, city: u.city, showAge: u.show_age !== 0, showCity: u.show_city !== 0,
     birthDay: u.birth_day || 0, birthMonth: u.birth_month || 0, showBirthday: u.show_birthday !== 0, mutedUntil: u.muted_until > Date.now() ? u.muted_until : 0, avatarPending: u.avatar_pending || '',
-    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), canReadPm: canReadPm(u), email: u.email || '', coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
+    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), canReadPm: canReadPm(u), duo: isDuo(u), msgNeon: isDuo(u) ? (u.msg_neon || '#5fd8ff') : '', email: u.email || '', coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
 }
 function adminUser(u) {
   const linked = u.is_guest ? 0 : db.prepare("SELECT COUNT(*) c FROM users WHERE id<>? AND is_guest=0 AND ((device_id<>'' AND device_id=?) OR (signup_ip<>'' AND signup_ip=?))").get(u.id, u.device_id || '', u.signup_ip || '').c;
@@ -190,7 +190,7 @@ function adminUser(u) {
 // 💰 le palier selon les pièces qu'on a : 100, 500, 1 000, 2 500, 5 000, 10 000, 25 000, 50 000, 100 000
 const COIN_TIERS = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
 const coinTier = c => { let t = 0; for (const x of COIN_TIERS) if ((c || 0) >= x) t++; return t; };
-const miniUser = u => ({ gender: u.gender, role: u.role, modLevel: u.role === 'moderator' ? modLevel(u) : 0, avatar: u.avatar || '', nameEffect: u.name_effect || 'none', frame: u.avatar_frame || 'none', avatarFx: u.avatar_fx || 'none', dev: !!u.is_dev, grey: !!u.grey_heart, crown: PageantRef?.crownOf(u.user_id || u.id) || '', identity: u.identity || '', msgFont: u.msg_font || '', msgColor: u.msg_color || '', nameRing: u.name_ring || '', shopBadge: u.shop_badge || '', coinTier: coinTier(u.coins), badges: badgesOf(u.user_id || u.id), isBirthday: isBirthday(u), validated: customsOn() && isVerified(u) });
+const miniUser = u => ({ msgNeon: isDuoId(u.user_id || u.id) ? (u.msg_neon || '#5fd8ff') : '', gender: u.gender, role: u.role, modLevel: u.role === 'moderator' ? modLevel(u) : 0, avatar: u.avatar || '', nameEffect: u.name_effect || 'none', frame: u.avatar_frame || 'none', avatarFx: u.avatar_fx || 'none', dev: !!u.is_dev, grey: !!u.grey_heart, crown: PageantRef?.crownOf(u.user_id || u.id) || '', identity: u.identity || '', msgFont: u.msg_font || '', msgColor: u.msg_color || '', nameRing: u.name_ring || '', shopBadge: u.shop_badge || '', coinTier: coinTier(u.coins), badges: badgesOf(u.user_id || u.id), isBirthday: isBirthday(u), validated: customsOn() && isVerified(u) });
 
 // Fichiers d'images de profil
 function removeUpload(url) {
@@ -916,6 +916,11 @@ app.put('/api/me/prefs', auth, (req, res) => {
   let out = JSON.stringify(p); while (out.length > 120000) { const k = Object.keys(p).sort((a, b) => p[b].length - p[a].length)[0]; delete p[k]; out = JSON.stringify(p); } // (on garde le plus utile si c'est trop gros)
   db.prepare('UPDATE users SET prefs=? WHERE id=?').run(out, req.user.id); res.json({ ok: true });
 });
+app.post('/api/me/msgneon', auth, (req, res) => {
+  if (!isDuo(req.user)) return res.status(403).json({ error: '💡 Réservé au créateur du site et à DJbmwDJ76' });
+  const c = String(req.body?.color || ''); if (c && !/^#[0-9a-f]{6}$/i.test(c)) return res.status(400).json({ error: 'Couleur invalide' });
+  db.prepare('UPDATE users SET msg_neon=? WHERE id=?').run(c, req.user.id); refreshOnline(getUser(req.user.id)); res.json({ ok: true, color: c || '#5fd8ff' });
+});
 app.post('/api/me/code', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = setCoCode(req.user, req.body?.code); if (r.error) return res.status(400).json(r); for (const e of online.values()) { const f = getUser(e.user.id); if (f) e.user = f; } schedulePresence(); res.json(r); });
 
 // Photo de profil et bannière (image envoyée en base64, déjà redimensionnée par le navigateur)
@@ -1028,6 +1033,14 @@ const canEditAll = u => !!u?.can_edit_profiles && !u.banned;
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'can_read_pm')) db.exec('ALTER TABLE users ADD COLUMN can_read_pm INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
 try { if (!db.prepare("SELECT 1 FROM settings WHERE key='pmPowerDJ'").get()) { const r = db.prepare("UPDATE users SET can_read_pm=1 WHERE lower(username)=lower('DJbmwDJ76')").run(); if (r.changes) db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('pmPowerDJ','1')").run(); } } catch (e) {}
 db.exec('CREATE TABLE IF NOT EXISTS pm_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, reader_id INTEGER NOT NULL, a_id INTEGER NOT NULL, b_id INTEGER NOT NULL, at INTEGER NOT NULL)');
+// 💎 le duo : le créateur du site et DJbmwDJ76 (leur salon « theparadise », le néon autour de leurs messages)
+const DUO_ROOM = 'theparadise';
+let duoCache = null, duoAt = 0;
+const duoIds = () => { if (duoCache && Date.now() - duoAt < 60000) return duoCache; const s2 = new Set(); try { const o = devOwner(); if (o) s2.add(o); const dj = db.prepare("SELECT id FROM users WHERE lower(username)='djbmwdj76' AND is_guest=0").get(); if (dj) s2.add(dj.id); } catch (e) {} duoCache = s2; duoAt = Date.now(); return s2; };
+const isDuoId = id => !!id && duoIds().has(id);
+const isDuo = u => !!u && !u.is_guest && isDuoId(u.id);
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'msg_neon')) db.exec("ALTER TABLE users ADD COLUMN msg_neon TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+try { if (!db.prepare('SELECT 1 FROM rooms WHERE slug=?').get(DUO_ROOM)) db.prepare("INSERT INTO rooms (slug,name,description,icon,sort,members_only,is_private,created_at) VALUES (?,?,?,?,?,?,?,?)").run(DUO_ROOM, 'theparadise', 'Le salon privé du créateur du site et de DJbmwDJ76', '💎', -10, 1, 1, Date.now()); } catch (e) { console.warn('salon theparadise', e.message); }
 const canReadPm = u => !!u && !u.is_guest && (isDevUser(u) || (!!u.can_read_pm && !banBlock(u)));
 function devTarget(req, res, next) {
   const a = req.user;
@@ -1306,6 +1319,7 @@ const canWriteDouane = u => isStaff(u) || !!u?.is_dev;
 const NOT_VERIFIED = '🛂 Passe d\'abord par la Douane : un super-admin doit valider ta voix 🎙️ et ta caméra 📷.';
 function roomAccess(user, room) {
   if (!room) return 'Salon introuvable';
+  if (room.slug === DUO_ROOM) return isDuo(user) ? null : 'Salon introuvable'; // 💎 rien que pour eux deux
   if (room.slug === 'douane' && !customsOn() && !mediaVerifyOn() && !isStaff(user)) return 'Ce salon est fermé';
   // ✅ une fois vérifié, on ne retourne plus dans le salon Vérification (sauf le staff et le développeur)
   if (room.slug === 'douane' && !isStaff(user) && !user.is_dev && fullyVerified(user)) return '✅ Tu es déjà vérifié : le salon Vérification est seulement pour les nouveaux';
@@ -2624,13 +2638,13 @@ admin.post('/users/:id/reset-profile', (req, res) => {
 });
 
 admin.get('/users/:id/messages', (req, res) => {
-  const msgs = db.prepare(`SELECT m.*, r.name room FROM messages m JOIN rooms r ON r.id=m.room_id WHERE m.user_id=? ORDER BY m.id DESC LIMIT 50`).all(req.params.id);
+  const msgs = db.prepare(`SELECT m.*, r.name room FROM messages m JOIN rooms r ON r.id=m.room_id WHERE m.user_id=? AND (r.slug<>'${'theparadise'}' OR ?) ORDER BY m.id DESC LIMIT 50`).all(req.params.id, isDuo(req.user) ? 1 : 0);
   res.json({ messages: msgs.map(m => ({ id: m.id, room: m.room, content: m.content, createdAt: m.created_at })) });
 });
 
 // Salons
 admin.get('/rooms', (req, res) => {
-  res.json({ rooms: db.prepare('SELECT * FROM rooms ORDER BY owner_id IS NOT NULL, sort, id').all().map(roomOut) });
+  res.json({ rooms: db.prepare('SELECT * FROM rooms ORDER BY owner_id IS NOT NULL, sort, id').all().filter(r => r.slug !== DUO_ROOM || isDuo(req.user)).map(roomOut) });
 });
 function roomInput(body) {
   const name = clean(body.name, 30);
@@ -2678,7 +2692,7 @@ admin.delete('/rooms/:id/messages', requireRole('admin'), (req, res) => {
 admin.get('/messages', (req, res) => {
   const q = '%' + clean(req.query.q, 60) + '%';
   const msgs = db.prepare(`SELECT m.*, u.username, r.name room FROM messages m JOIN users u ON u.id=m.user_id JOIN rooms r ON r.id=m.room_id
-    WHERE m.content LIKE ? OR u.username LIKE ? ORDER BY m.id DESC LIMIT 100`).all(q, q);
+    WHERE (m.content LIKE ? OR u.username LIKE ?) AND (r.slug<>'theparadise' OR ?) ORDER BY m.id DESC LIMIT 100`).all(q, q, isDuo(req.user) ? 1 : 0);
   res.json({ messages: msgs.map(m => ({ id: m.id, userId: m.user_id, username: m.anon ? m.username + ' (👻 signé Modération)' : m.username, room: m.room, content: m.content, createdAt: m.created_at })) });
 });
 admin.delete('/messages/:id', (req, res) => {
@@ -3490,7 +3504,7 @@ io.on('connection', socket => {
     socket.join('room:' + room.slug);
     const prev = entry.room;
     entry.room = room.slug;
-    const history = db.prepare(`SELECT m.*, u.username, u.color, u.gender, u.role, u.avatar, u.name_effect, u.avatar_frame, u.avatar_fx, u.is_dev, u.grey_heart, u.identity, u.msg_font, u.msg_color, u.name_ring, u.shop_badge, u.coins, u.birth_day, u.birth_month, u.show_birthday, u.verified, u.is_guest, u.mod_level FROM messages m JOIN users u ON u.id=m.user_id
+    const history = db.prepare(`SELECT m.*, u.username, u.color, u.gender, u.role, u.avatar, u.name_effect, u.avatar_frame, u.avatar_fx, u.is_dev, u.grey_heart, u.identity, u.msg_font, u.msg_color, u.name_ring, u.shop_badge, u.coins, u.birth_day, u.birth_month, u.show_birthday, u.verified, u.is_guest, u.mod_level, u.msg_neon FROM messages m JOIN users u ON u.id=m.user_id
       WHERE m.room_id=? ${isAdminRole(u) ? '' : 'AND m.staff_only=0'} ORDER BY m.id DESC LIMIT 60`).all(room.id).reverse();
     ack && ack({ room: roomOut(room), history: room.slug === PATCH_SLUG ? patchHistory() : withReactions(history.map(msgOut)), voice: voicePublic(room.slug, isStaff(current())), voiceLock: voiceLock.get(room.slug) || null });
     // Le propriétaire d'un salon de membre est prévenu quand quelqu'un y entre

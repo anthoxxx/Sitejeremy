@@ -180,7 +180,7 @@ function roomItem(r, counts) {
   const locked = (r.membersOnly && state.me.isGuest) || customsLock;
   const v = (state.voice.get(r.slug) || []).filter(p => !p.listener).length;
   return el('div', {
-    class: 'list-item' + (GAME_ROOMS.has(r.slug) ? ' game-room' : '') + (r.slug === 'membres' ? ' vip-room' : '') + (r.slug === 'fierte' ? ' pride-room' : '') + (GOLD_LOGO.has(r.slug) ? ' gold-neon-room' : '') + (NEON[r.slug] ? ' neon-room neon-' + NEON[r.slug] : '') + (state.view?.type === 'room' && state.view.slug === r.slug ? ' active' : ''),
+    class: 'list-item' + (GAME_ROOMS.has(r.slug) ? ' game-room' : '') + (r.slug === 'membres' ? ' vip-room' : '') + (r.slug === 'fierte' ? ' pride-room' : '') + (r.slug === 'theparadise' ? ' duo-room-item' : '') + (GOLD_LOGO.has(r.slug) ? ' gold-neon-room' : '') + (NEON[r.slug] ? ' neon-room neon-' + NEON[r.slug] : '') + (state.view?.type === 'room' && state.view.slug === r.slug ? ' active' : ''),
     title: r.description, style: locked ? 'opacity:.5' : '',
     onclick: () => (customsLock ? toast('🛂 Passe d\'abord par la Douane : un membre du staff va te vérifier') : locked ? toast('🔒 Salon réservé aux membres inscrits') : joinRoom(r.slug)),
   },
@@ -273,6 +273,7 @@ function joinRoom(slug) {
     state.view = { type: 'room', slug };
     typers.clear(); renderTyping();
     state.currentRoom = res.room;
+    document.body.classList.toggle('duo-room', slug === 'theparadise');
     state.voice.set(slug, (res.voice || []).filter(p => !p.hidden || isStaff()).map(p => ({ ...p, micEnd: p.micLeft ? Date.now() + p.micLeft : 0 })));
     (state.voiceLock ||= new Map()).set(slug, res.voiceLock || null);
     try { localStorage.setItem('lc_room', slug); } catch (e) {}
@@ -332,12 +333,12 @@ function addRoomMessage(m, live = true) {
   if (m.bot) return addBotMessage(m, live);
   const mention = m.userId !== state.me.id && new RegExp('@' + state.me.username + '\\b', 'i').test(m.content);
   const user = { coinTier: m.coinTier, id: m.userId, username: m.username, color: m.color, gender: m.gender, role: m.role, modLevel: m.modLevel, avatar: m.avatar, frame: m.frame, avatarFx: m.avatarFx, dev: m.dev, grey: m.grey, crown: m.crown, identity: m.identity, msgFont: m.msgFont, msgColor: m.msgColor, nameRing: m.nameRing, nameEffect: m.nameEffect, isBirthday: m.isBirthday, validated: m.validated };
-  const row = el('div', { class: 'msg' + (mention ? ' mention' : '') + (m.staffOnly ? ' staff-only' : ''), 'data-id': m.id },
+  const row = el('div', { class: 'msg' + (mention ? ' mention' : '') + (m.staffOnly ? ' staff-only' : '') + (m.msgNeon && !m.anon ? ' msg-neon' : ''), style: m.msgNeon && !m.anon ? `--neon:${m.msgNeon}` : null, 'data-id': m.id },
     LC.avatar(user),
     el('div', { class: 'body' },
       el('div', {},
         el('span', { class: 'who', 'data-uid': m.anon ? null : m.userId, onclick: () => m.anon ? toast('🛡️ Message de l\'équipe de modération') : openProfile(m.userId) }, m.anon ? '🛡️ ' : '', LC.name(user)),
-        ' ', el('span', { class: 'g-' + m.gender }, LC.heartOf(m)), ' ', LC.badge(user), m.anon ? null : roomModBadge(m.userId),
+        ' ', el('span', { class: 'g-' + m.gender }, LC.heartOf(m)), ' ', LC.badge(user), m.anon ? null : (typeof roomModBadge === 'function' ? roomModBadge(m.userId) : null),
         el('span', { class: 'time', title: new Date(m.createdAt).toLocaleString('fr-FR') }, LC.when(m.createdAt)), editedTag(m)),
       m.anon ? null : LC.badgesRow(m.badges),
       ...messageBody(m),
@@ -609,7 +610,7 @@ function renderUsers() {
     return el('div', { class: 'list-item' + (u.ghost ? ' is-ghost' : '') + (muted ? ' is-muted' : '') + LC.ringRow(u).cls, style: LC.ringRow(u).style || null, 'data-uid': u.id, title: u.ghost ? 'En mode fantôme (visible seulement par les super-admins)' : '', onclick: () => openProfile(u.id) },
       av,
       el('div', { class: 'meta' },
-        el('div', { class: 'name' }, u.ghost ? '👻 ' : '', state.customs?.enabled && !u.verified ? (u.refused ? '❌ ' : '🛂 ') : '', LC.name({ ...u, nameRing: '' }), ' ', el('span', { class: 'g-' + u.gender }, LC.heartOf(u)), ' ', LC.badge(u), u.mood ? el('span', { class: 'mood-mini', title: `Humeur du jour : ${u.mood.label}${u.mood.text ? ' — ' + u.mood.text : ''}` }, u.mood.icon) : null, roomModBadge(u.id), (state.customs?.enabled ? !u.verified && !u.refused : state.customs?.media && !['admin', 'superadmin', 'moderator'].includes(u.role)) ? LC.douaneBadges(u, false) : null, u.photoOk ? LC.photoBadge(u) : null),
+        el('div', { class: 'name' }, u.ghost ? '👻 ' : '', state.customs?.enabled && !u.verified ? (u.refused ? '❌ ' : '🛂 ') : '', LC.name({ ...u, nameRing: '' }), ' ', el('span', { class: 'g-' + u.gender }, LC.heartOf(u)), ' ', LC.badge(u), u.mood ? el('span', { class: 'mood-mini', title: `Humeur du jour : ${u.mood.label}${u.mood.text ? ' — ' + u.mood.text : ''}` }, u.mood.icon) : null, (typeof roomModBadge === 'function' ? roomModBadge(u.id) : null), (state.customs?.enabled ? !u.verified && !u.refused : state.customs?.media && !['admin', 'superadmin', 'moderator'].includes(u.role)) ? LC.douaneBadges(u, false) : null, u.photoOk ? LC.photoBadge(u) : null),
         LC.badgesRow(u.badges, true),
         el('div', { class: 'sub' }, LC.deviceTag(u), codeChip(u), muted ? el('span', { class: 'mute-left', 'data-mute-left': u.id }, '🔇 ' + muteLeftText(u.id)) : (u.statusText || u.statusEmoji ? `${u.statusEmoji} ${u.statusText}`.trim()
           : [u.age ? u.age + ' ans' : '', u.city, roomName(u.room)].filter(Boolean).join(' · ')))),
@@ -635,6 +636,15 @@ function modal(...content) {
   return close;
 }
 
+// 💡 la couleur du néon autour de mes messages (le créateur du site et DJbmwDJ76)
+function msgNeonPanel() {
+  const COLS = ['#5fd8ff', '#38e8ff', '#ff2bd6', '#ff5fa2', '#c64dff', '#7b61ff', '#2bff88', '#b6ff3b', '#ffd23f', '#ff8a1f', '#ff3b30', '#ffffff'];
+  const prev = el('div', { class: 'msg msg-neon', style: `--neon:${state.me.msgNeon || '#5fd8ff'}` }, el('div', { class: 'body' }, el('b', {}, state.me.username), el('div', {}, 'Voilà à quoi ressemblent tes messages ✨')));
+  const pick = async c => { try { const r = await api('/api/me/msgneon', { method: 'POST', body: { color: c } }); state.me.msgNeon = r.color; prev.style.setProperty('--neon', r.color); toast('💡 Nouveau néon pour tes messages !'); } catch (e) { toast(e.message); } };
+  modal(el('h3', {}, '💡 Le néon de mes messages'), el('p', { class: 'help' }, 'Tout le monde voit ce néon autour de tes messages dans les salons.'), prev,
+    el('div', { class: 'neon-swatches' }, ...COLS.map(c => el('button', { type: 'button', class: 'neon-sw', style: `--c:${c}`, title: c, onclick: () => pick(c) }))),
+    el('label', { class: 'help', style: 'display:flex;gap:8px;align-items:center;margin-top:8px' }, 'Ou ta couleur :', el('input', { type: 'color', value: state.me.msgNeon || '#5fd8ff', onchange: e => pick(e.target.value) })));
+}
 // openProfile() et openMyProfile() sont dans profile.js
 async function modAction(url, body, msg, after, method = 'POST') {
   try { await api(url, { method, body }); toast('✅ ' + msg); after && after(); } catch (e) { toast(e.message); }
@@ -709,6 +719,7 @@ function toggleUserMenu() {
     !state.me.isGuest ? item('💰', 'Mes pièces et la boutique', () => Shop.open(), 'mobile-only') : null,
     item('🛡️', 'Équipe de modération', () => Team.open()),
     isStaff() ? item('🛡️', 'Administration', () => { location.href = '/admin'; }) : null,
+    state.me.duo ? item('💡', 'Le néon de mes messages', () => msgNeonPanel()) : null,
     state.me.canReadPm ? item('🛡️', 'Messages privés (modération)', () => ModPm.open()) : null,
     item('🔔', 'Sons d\'arrivée (klaxon, fanfare…)', () => JoinSounds.open()),
     item('💡', 'Néons (autour du site et de « Message »)', () => SiteNeon.open()),

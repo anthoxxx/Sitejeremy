@@ -539,7 +539,7 @@ function renderVoice() {
       const mine = p.socketId === socket.id;
       return micDraggable(p, el('div', { class: 'voice-chip' + (p.muted ? ' muted' : '') + (p.forced ? ' forced' : '') + (p.hidden ? ' ghost' : ''), 'data-voice': mine ? 'me' : p.socketId, 'data-uid': p.userId, title: p.username },
         LC.avatar(p),
-        el('span', { class: 'vname' }, p.username), roomModBadge(p.userId), micTimeTag(p, speakers), p.video ? (Voice.blockedMe.has(p.socketId) ? el('span', { title: 'Ne partage pas sa caméra avec toi' }, '📷🚫') : el('span', {}, '📷')) : null, p.forced ? el('span', { title: 'Micro coupé par le staff' }, '🔴') : p.muted ? el('span', {}, '🔇') : null,
+        el('span', { class: 'vname' }, p.username), (typeof roomModBadge === 'function' ? roomModBadge(p.userId) : null), micTimeTag(p, speakers), p.video ? (Voice.blockedMe.has(p.socketId) ? el('span', { title: 'Ne partage pas sa caméra avec toi' }, '📷🚫') : el('span', {}, '📷')) : null, p.forced ? el('span', { title: 'Micro coupé par le staff' }, '🔴') : p.muted ? el('span', {}, '🔇') : null,
         mod && !mine && p.userId !== r.ownerId && !p.hidden ? el('button', { class: 'voice-x mic-force', title: p.forced ? 'Rendre son micro' : 'Couper son micro (sans le retirer du vocal)', onclick: e => { e.stopPropagation(); socket.emit('voice_force', { to: p.socketId, on: !p.forced }, res => res?.error && toast(res.error)); } }, p.forced ? '🟢' : '🔴') : null,
         !mine && inThis ? connBadge(Voice.peers.get(p.socketId)) : null,
         inThis ? el('button', { class: 'voice-x mic-detach', title: 'Détacher et déplacer ce micro', onclick: e => { e.stopPropagation(); micDetach(p, e.currentTarget.parentNode.getBoundingClientRect()); } }, '⤢') : null,

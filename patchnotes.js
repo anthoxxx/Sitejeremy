@@ -11,4 +11,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 139,
+    date: '2026-12-01',
+    title: 'Un néon autour des messages 💡',
+    added: ['💡 Les messages du créateur du site et de DJbmwDJ76 brillent d\'un néon de couleur dans les salons'],
+    changed: [],
+    removed: [],
+  },
 ];

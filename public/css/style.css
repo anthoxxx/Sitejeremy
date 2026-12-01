@@ -5054,3 +5054,15 @@ body:not(.sc-admin) img, body:not(.sc-admin) video { -webkit-user-drag: none; -w
 .mp-msg.right .mp-bubble { background: rgba(139,108,255,.3); } .mp-img { display: block; max-width: 220px; border-radius: 10px; margin-top: 4px; }
 .mp-log { padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.04); } .mp-log small { opacity: .65; }
 .sys.pm-notice { font-size: .78rem; opacity: .8; }
+/* 💡 le néon autour des messages du créateur et de DJbmwDJ76 */
+.msg.msg-neon { position: relative; border-radius: 14px; border: 1.5px solid var(--neon); box-shadow: 0 0 6px var(--neon), 0 0 18px color-mix(in srgb, var(--neon) 55%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon) 25%, transparent); background: color-mix(in srgb, var(--neon) 8%, transparent); margin: 6px 0; padding: 6px 8px; animation: msgNeon 2.6s ease-in-out infinite; }
+@keyframes msgNeon { 50% { box-shadow: 0 0 9px var(--neon), 0 0 28px color-mix(in srgb, var(--neon) 70%, transparent), inset 0 0 14px color-mix(in srgb, var(--neon) 32%, transparent); } }
+.neon-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
+.neon-sw { aspect-ratio: 1; border-radius: 50%; border: 2px solid #fff3; background: var(--c); box-shadow: 0 0 10px var(--c), 0 0 22px var(--c); cursor: pointer; }
+/* 💎 le salon « theparadise » : tout en néon bleu clair */
+.list-item.duo-room-item { border: 1px solid #5fd8ff; box-shadow: 0 0 8px #5fd8ff, inset 0 0 8px rgba(95,216,255,.25); border-radius: 12px; }
+.list-item.duo-room-item .name, .list-item.duo-room-item b { color: #9fefff; text-shadow: 0 0 6px #5fd8ff, 0 0 14px #5fd8ff; font-weight: 900; letter-spacing: .04em; }
+body.duo-room #headTitle { color: #9fefff; text-shadow: 0 0 6px #5fd8ff, 0 0 16px #5fd8ff, 0 0 30px #38c8ff; letter-spacing: .06em; animation: duoTitle 3s ease-in-out infinite; }
+@keyframes duoTitle { 50% { text-shadow: 0 0 10px #5fd8ff, 0 0 26px #5fd8ff, 0 0 44px #38c8ff; } }
+body.duo-room #messages { background: radial-gradient(ellipse at 50% 0%, rgba(95,216,255,.12), transparent 60%); }
+@media (prefers-reduced-motion: reduce) { .msg.msg-neon, body.duo-room #headTitle { animation: none; } }
