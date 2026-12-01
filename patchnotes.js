@@ -1847,4 +1847,12 @@ module.exports = [
     changed: ['🏛️ Le hall fait maintenant 66 m de large, avec un plafond à 12 m : on y circule librement', '↗️ Les escalators sont sur le côté gauche, ils ne gênent plus au milieu du hall', '🎞️ Les 4 salles sont bien plus grandes : 8 rangées de 14 fauteuils et un écran géant de 13 m', '🎥 La caméra est plus loin derrière toi, pour mieux voir'],
     removed: [],
   },
+  {
+    id: 136,
+    date: '2026-12-01',
+    title: 'Les escalators du cinéma réparés ↗️',
+    added: [],
+    changed: ['↗️ Les escalators : plus besoin d\'être pile en face pour monter, on prend celui qui est le plus proche (au cinéma et dans l\'atrium)', '⬇️ En haut, il suffit d\'avancer vers la rambarde à côté de l\'escalator pour redescendre', '🧱 Le bas des escalators du cinéma ne bloque plus le passage'],
+    removed: [],
+  },
 ];

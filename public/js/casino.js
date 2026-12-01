@@ -490,7 +490,7 @@ const Casino = (() => {
   const cineRects = [[[CI.x0 + .4, CI.mz + .4, CI.x1 - .4, CI.hz1 - .4]], [[CI.x0 + .4, CI.wall + .3, CI.x1 - .4, CI.mz - .3]]]; // où l'on peut marcher à chaque étage
   for (let k = 0; k < 4; k++) { const c = CI.c(k), x0 = CI.x0 + k * CI.sw; cineRects[1].push([c - .7, CI.wall - .7, c + .7, CI.wall + .7], [x0 + .5, CI.back + .6, x0 + CI.sw - .5, CI.wall - .4]);
     const sx0 = CI.seatX(k, 0) - .35, sx1 = CI.seatX(k, CI.per - 1) + .35; for (let r = 0; r < CI.rows; r++) cineBoxes[1].push([sx0, CI.rowZ(r) - .32, sx1, CI.rowZ(r) + .36]); }
-  cineBoxes[0].push([CI.esc[0] - 1.1, CI.mz - .5, CI.esc[1] + 1.1, CI.mz + 10.2], [43, 6, 55, 7.2], [74, 6, 90, 7.2], [74, 4, 90, 4.6]); // les escalators, la caisse, la confiserie
+  cineBoxes[0].push([CI.esc[0] - .75, CI.mz - .5, CI.esc[1] + .75, CI.mz + 9.3], [43, 6, 55, 7.2], [74, 6, 90, 7.2], [74, 4, 90, 4.6]); // les escalators, la caisse, la confiserie
   function cineFits(x, z) { const L = me.lvl ? 1 : 0; return cineRects[L].some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d) && !cineBoxes[L].some(([a, b, c, d]) => x > a - RAD && x < c + RAD && z > b - RAD && z < d + RAD); }
   function goCine(inside) { goZone(inside ? 'cine' : 'hallFromCine'); }
   const POSTERS = [['NUIT NÉON', '🌃', '#ff2bd6', '#1a0430'], ['LES ROIS DU PARADISE', '👑', '#ffd23f', '#2a1400'], ['OPÉRATION SOLDAT 76', '🎖️', '#2bff88', '#04210f'], ['LA VILLE ENDORMIE', '🌙', '#38e8ff', '#041826'],
@@ -2056,9 +2056,12 @@ const Casino = (() => {
         const sl = window.Needs?.slow?.() || 1, vx = (fx * f + rx * s) * SPEED * sl, vz = (fz * f + rz * s) * SPEED * sl, dx = vx * dt, dz = vz * dt;
         if (fits(me.x + dx, me.z)) me.x += dx; if (fits(me.x, me.z + dz)) me.z += dz; me.yaw = Math.atan2(-vx, -vz);
         // monter / descendre par l'escalator électrique
-        for (const e of ESC) { if (e.zone !== me.zone || Math.abs(me.x - e.x) > .6) continue;
-          if (e.dir > 0 && !me.lvl && me.z < e.z0 + .75 && me.z > e.z0 - 1 && vz < 0) { me.ride = { e, dir: 1, t: 0 }; me.x = e.x; sCard(); }
-          if (e.dir < 0 && me.lvl && me.z > e.z1 - .85 && me.z < e.z1 + 1 && vz > 0) { me.ride = { e, dir: -1, t: 0 }; me.x = e.x; sCard(); } }
+        // (on n'a pas besoin d'être pile en face : on prend l'escalator le plus proche qui va dans le bon sens)
+        let pick = null, pd = 9;
+        for (const e of ESC) { if (e.zone !== me.zone) continue; const d = Math.abs(me.x - e.x); if (d > (e.dir > 0 ? 1.25 : 2.5) || d > pd) continue;
+          if (e.dir > 0 && !me.lvl && me.z < e.z0 + 1.6 && me.z > e.z0 - 1 && vz < 0) { pick = e; pd = d; }
+          if (e.dir < 0 && me.lvl && me.z > e.z1 - 1.6 && me.z < e.z1 + 1 && vz > 0) { pick = e; pd = d; } }
+        if (pick) { me.ride = { e: pick, dir: pick.dir, t: 0 }; me.x = pick.x; sCard(); }
       }
       if (ts - lastSend > 90) { lastSend = ts; socket.emit('cs_move', { x: me.x, z: me.z, y: me.y, yaw: me.yaw }); }
       // près d'un endroit spécial ?
