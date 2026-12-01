@@ -153,12 +153,12 @@ const Casino = (() => {
       { zone: 'kart', x: -147, z: 0, r: 3.2, icon: '🏎️', label: 'Prendre un kart', act: () => takeKart() },
       { zone: 'kart', x: -146, z: 10, r: 2.2, icon: '🏁', label: 'Voir le classement', act: () => kartBoardPanel() },
       { x: 4, z: 12.7, r: 1.5, icon: '🎬', label: 'Aller au cinéma', act: () => goCine(true) },
-      { zone: 'cine', lvl: 0, x: CI.mid, z: 14.1, r: 1.6, icon: '🏬', label: 'Retour à l\'atrium', act: () => goCine(false) },
-      { zone: 'cine', lvl: 0, x: 70.5, z: 6.2, r: 2.2, icon: '🍿', label: 'Prendre du popcorn', act: () => drinkMenu(true) },
-      { zone: 'cine', lvl: 0, x: 49.5, z: 6.2, r: 2.2, icon: '🎟️', label: 'Voir les films à l\'affiche', act: () => cineProgram() },
-      ...[0, 1, 2, 3].map(k => ({ zone: 'cine', lvl: 1, x: CI.c(k), z: -23.5, r: 4.6, icon: '💺', label: `Choisir ma place (salle ${k + 1})`, act: () => seatPanel(k) })),
-      { zone: 'cine', lvl: 0, x: 46.2, z: 9.6, r: 2.2, icon: '🎟️', label: 'Borne : choisir mon film et ma place', act: () => cineProgram() },
-      ...[0, 1, 2, 3].map(k => ({ zone: 'cine', lvl: 1, x: CI.c(k), z: -16.3, r: 1.3, icon: '🎬', label: `Choisir le film de la salle ${k + 1}`, act: () => ytPanel() })),
+      { zone: 'cine', lvl: 0, x: CI.mid, z: CI.hz1 - 1.3, r: 2, icon: '🏬', label: 'Retour à l\'atrium', act: () => goCine(false) },
+      { zone: 'cine', lvl: 0, x: 82, z: 8.3, r: 3.5, icon: '🍿', label: 'Prendre du popcorn', act: () => drinkMenu(true) },
+      { zone: 'cine', lvl: 0, x: 49, z: 8.3, r: 3, icon: '🎟️', label: 'Voir les films à l\'affiche', act: () => cineProgram() },
+      ...[0, 1, 2, 3].map(k => ({ zone: 'cine', lvl: 1, x: CI.c(k), z: -26, r: 7, icon: '💺', label: `Choisir ma place (salle ${k + 1})`, act: () => seatPanel(k) })),
+      { zone: 'cine', lvl: 0, x: CI.x1 - 1.4, z: 14.8, r: 2.4, icon: '🎟️', label: 'Borne : choisir mon film et ma place', act: () => cineProgram() },
+      ...[0, 1, 2, 3].map(k => ({ zone: 'cine', lvl: 1, x: CI.c(k), z: CI.wall - 1.4, r: 1.5, icon: '🎬', label: `Choisir le film de la salle ${k + 1}`, act: () => ytPanel() })),
       { x: -10, z: -12.8, r: 2.4, icon: '🎳', label: 'Entrer au Bowling', act: () => goTo('bowling') },
       { x: 10, z: -12.8, r: 2.4, icon: '🔫', label: 'Entrer au Laser Game', act: () => goTo('laser') },
       { x: -13.9, z: 0, r: 2.6, icon: '🍹', label: 'Commander au bar', act: () => drinkMenu() },
@@ -482,12 +482,15 @@ const Casino = (() => {
 
   // ---------- 🎬 le cinéma : un grand multiplexe relié au club (hall, escalators électriques, mezzanine, 4 salles) ----------
   // Il est construit à côté du club (x de 45 à 75) : on y passe par la porte « CINÉMA ».
-  const CI = { x0: 45, x1: 75, sw: 7.5, up: 5, upX: 58.9, dnX: 61.1, mid: 60, c: k => 45 + 7.5 * k + 3.75, rowZ: r => -26 + r * 1.1, rowH: r => .1 + r * .32 /* les gradins : chaque rangée un peu plus haute */, seatX: (k, i) => 45 + 7.5 * k + 1.5 + i * .57 };
-  const salleAt = (x, z) => (me.zone === 'cine' && z < -15.2 && x > CI.x0 && x < CI.x1 ? Math.min(3, Math.floor((x - CI.x0) / CI.sw)) : -1);
+  // Le cinéma : x de 32 à 98 (66 m de large), le hall de z -10 à 24, la mezzanine (étage, y = 5) de -17 à -10, les 4 salles derrière (jusqu'à -39)
+  const CI = { x0: 32, x1: 98, sw: 16.5, up: 5, mid: 65, hz1: 24, mz: -10, wall: -17, back: -39, rows: 8, per: 14, esc: [36.2, 38.4],
+    c: k => 32 + 16.5 * k + 8.25, rowZ: r => -30 + r * 1.25, rowH: r => .1 + r * .3 /* les gradins : chaque rangée un peu plus haute */, seatX: (k, i) => 32 + 16.5 * k + (16.5 - 13 * .62) / 2 + i * .62 };
+  const salleAt = (x, z) => (me.zone === 'cine' && z < CI.wall + .2 && x > CI.x0 && x < CI.x1 ? Math.min(3, Math.floor((x - CI.x0) / CI.sw)) : -1);
   const cineBoxes = [[], []]; // les obstacles du rez-de-chaussée et de l'étage
-  const cineRects = [[[45.4, -9.6, 74.6, 14.6]], [[45.4, -14.7, 74.6, -10.3]]]; // où l'on peut marcher à chaque étage
-  for (let k = 0; k < 4; k++) { const c = CI.c(k), x0 = CI.x0 + k * CI.sw; cineRects[1].push([c - .55, -15.7, c + .55, -14.3], [x0 + .45, -32.4, x0 + CI.sw - .45, -15.4]); for (let r = 0; r < 6; r++) cineBoxes[1].push([x0 + 1.15, CI.rowZ(r) - .32, x0 + 6.4, CI.rowZ(r) + .36]); }
-  cineBoxes[0].push([57.9, -10.5, 62.1, -.15], [46, 4.2, 53, 5.3], [67, 4.2, 74, 5.3]); // les escalators, la caisse, le comptoir à popcorn
+  const cineRects = [[[CI.x0 + .4, CI.mz + .4, CI.x1 - .4, CI.hz1 - .4]], [[CI.x0 + .4, CI.wall + .3, CI.x1 - .4, CI.mz - .3]]]; // où l'on peut marcher à chaque étage
+  for (let k = 0; k < 4; k++) { const c = CI.c(k), x0 = CI.x0 + k * CI.sw; cineRects[1].push([c - .7, CI.wall - .7, c + .7, CI.wall + .7], [x0 + .5, CI.back + .6, x0 + CI.sw - .5, CI.wall - .4]);
+    const sx0 = CI.seatX(k, 0) - .35, sx1 = CI.seatX(k, CI.per - 1) + .35; for (let r = 0; r < CI.rows; r++) cineBoxes[1].push([sx0, CI.rowZ(r) - .32, sx1, CI.rowZ(r) + .36]); }
+  cineBoxes[0].push([CI.esc[0] - 1.1, CI.mz - .5, CI.esc[1] + 1.1, CI.mz + 10.2], [43, 6, 55, 7.2], [74, 6, 90, 7.2], [74, 4, 90, 4.6]); // les escalators, la caisse, la confiserie
   function cineFits(x, z) { const L = me.lvl ? 1 : 0; return cineRects[L].some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d) && !cineBoxes[L].some(([a, b, c, d]) => x > a - RAD && x < c + RAD && z > b - RAD && z < d + RAD); }
   function goCine(inside) { goZone(inside ? 'cine' : 'hallFromCine'); }
   const POSTERS = [['NUIT NÉON', '🌃', '#ff2bd6', '#1a0430'], ['LES ROIS DU PARADISE', '👑', '#ffd23f', '#2a1400'], ['OPÉRATION SOLDAT 76', '🎖️', '#2bff88', '#04210f'], ['LA VILLE ENDORMIE', '🌙', '#38e8ff', '#041826'],
@@ -543,75 +546,72 @@ const Casino = (() => {
   function poster(i, x, y, z, ry, s = 1) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3 * s, 1.93 * s), new THREE.MeshBasicMaterial({ map: posterTex(i) })); g.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.4 * s, 2.03 * s, .05), std(0xd4a24a, { metalness: .8, roughness: .3 })); fr.position.z = -.03; g.add(fr); (BG || scene).add(g); return g; }
   const salleScreens = [];
   function buildCinema() {
-    const X0 = CI.x0, X1 = CI.x1, W = X1 - X0, MX = CI.mid, wallM = std(0x14102a, { roughness: .8 }), darkM = std(0x0a0814), redM = std(0x5a0c1e, { roughness: .7 });
+    const X0 = CI.x0, X1 = CI.x1, W = X1 - X0, MX = CI.mid, Z1 = CI.hz1, MZ = CI.mz, WZ = CI.wall, BZ = CI.back, HD = Z1 - MZ, HC = 12;
+    const wallM = std(0x14102a, { roughness: .8 }), darkM = std(0x0a0814), redM = std(0x5a0c1e, { roughness: .7 });
     const plane = (w, h, m, x, y, z, ry = 0, rx = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); scene.add(p); return p; };
     const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
-    // le hall : sol brillant, murs, plafond haut avec des spots
-    const floorT = (() => { const [c, g] = cnv(256, 256); g.fillStyle = '#100c1c'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(212,162,74,.5)'; g.lineWidth = 2; g.strokeRect(1, 1, 254, 254); g.strokeRect(96, 96, 64, 64); return tex(c, [15, 13]); })();
-    plane(W, 25, new THREE.MeshPhysicalMaterial({ map: floorT, roughness: .25, clearcoat: .6 }), MX, 0, 2.5, 0, -Math.PI / 2);
-    plane(W, 25, basic(0x07050d), MX, 10, 2.5, 0, Math.PI / 2);
-    plane(25, 10, wallM, X0, 5, 2.5, Math.PI / 2); plane(25, 10, wallM, X1, 5, 2.5, -Math.PI / 2); plane(W, 10, wallM, MX, 5, 15, Math.PI);
-    for (let x = X0 + 2; x < X1; x += 3.5) for (let z = -8; z < 15; z += 3.5) plane(.25, .25, basic(0xfff1d0), x, 9.98, z, 0, Math.PI / 2);
-    const exitD = plane(3, 3, std(0x05030a, { emissive: 0x10203a }), MX, 1.5, 14.97, Math.PI);
-    plane(3.6, .6, neon('🚪 PARADISE CLUB', '#2bff88', 1024, 90), MX, 3.4, 14.95, Math.PI); void exitD;
-    plane(14, 2.2, neon('🎬 PARADISE CINÉ', '#ff2bd6'), MX, 7.4, 14.94, Math.PI);
-    // la caisse et le grand comptoir de la confiserie (avec leurs vendeurs)
-    for (const [x0, x1, label, col, emo] of [[46, 53, '🎟️ BILLETTERIE', '#38e8ff', 0x0c2a3a], [67, 74, '🍿 CONFISERIE', '#ffd23f', 0x3a2a04]]) {
-      box(x1 - x0, 1.1, 1.1, std(0x1a1024, { emissive: emo, roughness: .4 }), (x0 + x1) / 2, .55, 4.75);
-      box(x1 - x0 + .1, .06, 1.2, std(0xd4a24a, { metalness: .8, roughness: .25 }), (x0 + x1) / 2, 1.13, 4.75);
-      box(x1 - x0, .04, .02, basic(new THREE.Color(col).getHex()), (x0 + x1) / 2, .2, 5.31);
-      plane(5.5, 1, neon(label, col, 1024, 96), (x0 + x1) / 2, 3.2, 3.6);
-      const src = (x0 < 60 ? K.people.women : K.people.men)[2 % (x0 < 60 ? K.people.women : K.people.men).length], h = K.makeHuman(src, src.k * 1.74 / 43); h.g.position.set((x0 + x1) / 2, 0, 3.7); scene.add(h.g); anims.push(dt => h.mixer.update(dt));
-    }
-    // la machine à popcorn : une vitrine avec du popcorn qui saute
-    const vit = box(1, 1, .7, new THREE.MeshPhysicalMaterial({ color: 0xfff0c0, transparent: true, opacity: .25, roughness: .05 }), 72.6, 1.7, 4.6); void vit;
-    const pops = []; for (let k = 0; k < 40; k++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(.035, 0), basic(0xfff2b0)); p.position.set(72.6 + (Math.random() - .5) * .8, 1.3 + Math.random() * .2, 4.6 + (Math.random() - .5) * .5); scene.add(p); pops.push({ p, v: 0 }); }
-    anims.push(dt => { for (const o of pops) { if (o.p.position.y <= 1.25 && Math.random() < .02) o.v = 1 + Math.random() * 1.5; o.v -= dt * 6; o.p.position.y = Math.max(1.25, o.p.position.y + o.v * dt); } });
+    // le hall : un grand sol brillant, de hauts murs, un plafond à 12 m plein de spots
+    const floorT = (() => { const [c, g] = cnv(256, 256); g.fillStyle = '#100c1c'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(212,162,74,.5)'; g.lineWidth = 2; g.strokeRect(1, 1, 254, 254); g.strokeRect(96, 96, 64, 64); return tex(c, [W / 2, HD / 2]); })();
+    plane(W, HD, new THREE.MeshPhysicalMaterial({ map: floorT, roughness: .25, clearcoat: .6 }), MX, 0, (MZ + Z1) / 2, 0, -Math.PI / 2);
+    plane(W, HD + 7, basic(0x07050d), MX, HC, (MZ + Z1) / 2 - 3.5, 0, Math.PI / 2);
+    plane(HD + 7, HC, wallM, X0, HC / 2, (MZ + Z1) / 2 - 3.5, Math.PI / 2); plane(HD + 7, HC, wallM, X1, HC / 2, (MZ + Z1) / 2 - 3.5, -Math.PI / 2); plane(W, HC, wallM, MX, HC / 2, Z1, Math.PI);
+    for (let x = X0 + 3; x < X1; x += 5) for (let z = MZ + 2; z < Z1; z += 5) plane(.35, .35, basic(0xfff1d0), x, HC - .02, z, 0, Math.PI / 2);
+    // un grand tapis rouge de l'entrée jusqu'au fond
+    plane(4, HD - 2, std(0x8a0a1e, { roughness: .95 }), MX, .01, (MZ + Z1) / 2 + 1, 0, -Math.PI / 2);
+    plane(4, 3.4, std(0x05030a, { emissive: 0x10203a }), MX, 1.7, Z1 - .03, Math.PI);
+    plane(4.4, .7, neon('🚪 PARADISE CLUB', '#2bff88', 1024, 90), MX, 3.8, Z1 - .05, Math.PI);
+    plane(22, 3.2, neon('🎬 PARADISE CINÉ', '#ff2bd6'), MX, 8.6, Z1 - .06, Math.PI);
+    // la billetterie (avec sa vendeuse)
+    { const x0 = 43, x1 = 55; box(x1 - x0, 1.1, 1.2, std(0x1a1024, { emissive: 0x0c2a3a, roughness: .4 }), (x0 + x1) / 2, .55, 6.6); box(x1 - x0 + .1, .06, 1.3, std(0xd4a24a, { metalness: .8, roughness: .25 }), (x0 + x1) / 2, 1.13, 6.6);
+      box(x1 - x0, .04, .02, basic(0x38e8ff), (x0 + x1) / 2, .2, 7.22); box(x1 - x0 + 1, 4.4, .2, std(0x0c1a2a, { roughness: .7 }), (x0 + x1) / 2, 2.2, 4.4); plane(7, 1.2, neon('🎟️ BILLETTERIE', '#38e8ff', 1024, 96), (x0 + x1) / 2, 3.6, 4.52);
+      const src = K.people.women[2 % K.people.women.length], h = K.makeHuman(src, src.k * 1.74 / 43); h.g.position.set((x0 + x1) / 2, 0, 5.4); scene.add(h.g); anims.push(dt => h.mixer.update(dt)); }
     confiserie();
-    // les bornes pour choisir son film et sa place
-    for (let i = 0; i < 3; i++) { const z = 8 + i * 1.6, b = box(.5, 1.5, .7, std(0x1a1024, { roughness: .3, metalness: .4 }), X0 + .4, .75, z); void b; const sc = plane(.42, .62, neon('🎟️', '#38e8ff', 256, 150), X0 + .66, 1.15, z, Math.PI / 2); void sc; box(.52, .06, .72, basic(0x38e8ff), X0 + .4, 1.52, z); cineBoxes[0].push([X0, z - .4, X0 + .7, z + .4]); }
-    plane(2.6, .5, neon('🎟️ MA PLACE', '#38e8ff', 512, 100), X0 + .05, 2.4, 9.6, Math.PI / 2);
-    // les affiches du hall : à gauche, les 4 films qui passent (en direct) ; à droite, les affiches du cinéma
-    for (let k = 0; k < 4; k++) { livePoster(k, k, X0 + .09, 2.4, -6 + k * 3.2, Math.PI / 2); poster(k + 4, X1 - .06, 2.4, -6 + k * 3.2, -Math.PI / 2); }
+    // les bornes pour choisir son film et sa place (contre le mur de droite)
+    for (let i = 0; i < 3; i++) { const z = 13 + i * 1.8; box(.6, 1.6, .8, std(0x1a1024, { roughness: .3, metalness: .4 }), X1 - .45, .8, z); plane(.5, .7, neon('🎟️', '#38e8ff', 256, 150), X1 - .76, 1.2, z, -Math.PI / 2); box(.62, .06, .82, basic(0x38e8ff), X1 - .45, 1.62, z); cineBoxes[0].push([X1 - .8, z - .45, X1, z + .45]); }
+    plane(3.2, .6, neon('🎟️ MA PLACE', '#38e8ff', 512, 100), X1 - .05, 2.6, 14.8, -Math.PI / 2);
+    // les affiches : à droite les 4 films qui passent (en direct), à gauche les affiches du cinéma
+    for (let k = 0; k < 4; k++) { livePoster(k, k, X1 - .09, 3, -4 + k * 4, -Math.PI / 2, 1.3); poster(k + 4, X0 + .06, 3, 8 + k * 4, Math.PI / 2, 1.3); }
     // le mur du fond (sous la mezzanine) : « à l'affiche »
-    plane(W, 5, wallM, MX, 2.5, -10, 0);
-    for (let k = 0; k < 6; k++) { const x = k < 3 ? 47.5 + k * 3 : 64.5 + (k - 3) * 3; if (k === 1 || k === 2 || k === 3 || k === 4) livePoster(k - 1, k + 2, x, 2.3, -9.9, 0); else poster(k + 2, x, 2.3, -9.94, 0); }
-    plane(6, .9, neon('⭐ À L\'AFFICHE ⭐', '#ffd23f'), MX, 4.2, -9.9);
-    // la mezzanine (l'étage) et sa rambarde en verre lumineuse
-    box(W, .3, 5, std(0x1a1430, { roughness: .5 }), MX, 4.85, -12.5);
-    plane(W, 5, new THREE.MeshPhysicalMaterial({ map: floorT, roughness: .3 }), MX, 5.01, -12.5, 0, -Math.PI / 2);
+    plane(W, 5, wallM, MX, 2.5, MZ, 0);
+    for (let k = 0; k < 8; k++) { const x = 44 + k * 6.6; if (k >= 2 && k <= 5) livePoster(k - 2, k + 2, x, 2.4, MZ + .1, 0, 1.15); else poster(k + 2, x, 2.4, MZ + .06, 0, 1.15); }
+    plane(9, 1.2, neon('⭐ À L\'AFFICHE ⭐', '#ffd23f'), MX, 4.35, MZ + .12);
+    // la mezzanine (l'étage) et sa rambarde en verre lumineuse (ouverte en haut des escalators)
+    box(W, .3, MZ - WZ, std(0x1a1430, { roughness: .5 }), MX, 4.85, (MZ + WZ) / 2);
+    plane(W, MZ - WZ, new THREE.MeshPhysicalMaterial({ map: floorT, roughness: .3 }), MX, 5.01, (MZ + WZ) / 2, 0, -Math.PI / 2);
     const glassM = new THREE.MeshPhysicalMaterial({ color: 0x9fd8ff, transparent: true, opacity: .18, roughness: .05, depthWrite: false });
-    for (const [a, b] of [[X0, 57.8], [62.2, X1]]) { plane(b - a, 1.05, glassM, (a + b) / 2, 5.55, -10.02); box(b - a, .05, .08, basic(0x38e8ff), (a + b) / 2, 6.1, -10.02); box(b - a, .04, .04, basic(0xff2bd6), (a + b) / 2, 4.68, -9.98); }
-    // le mur des salles, avec une porte, un panneau lumineux et une affiche par salle
-    let xa = X0; for (let k = 0; k < 4; k++) { const c = CI.c(k); plane(c - .8 - xa, 5, wallM, (xa + c - .8) / 2, 7.5, -15); xa = c + .8; plane(1.6, 2.6, wallM, c, 8.7, -15); plane(1.6, 2.4, new THREE.MeshBasicMaterial({ color: 0x14020a, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }), c, 6.2, -15.3);
-      plane(1.7, .4, neon(`SALLE ${k + 1}`, ['#ff2bd6', '#38e8ff', '#ffd23f', '#2bff88'][k], 512, 100), c, 7.75, -14.97); livePoster(k, k * 2 + 1, c + 2.1, 6.6, -14.92, 0, .7); }
-    plane(X1 - xa, 5, wallM, (xa + X1) / 2, 7.5, -15);
-    // les 4 salles : murs sombres, petites lumières, grand écran avec rideaux, rangées de fauteuils rouges
+    for (const [a, b] of [[X0, CI.esc[0] - 1.1], [CI.esc[1] + 1.1, X1]]) { plane(b - a, 1.05, glassM, (a + b) / 2, 5.55, MZ - .02); box(b - a, .05, .08, basic(0x38e8ff), (a + b) / 2, 6.1, MZ - .02); box(b - a, .04, .04, basic(0xff2bd6), (a + b) / 2, 4.68, MZ + .02); }
+    // le mur des salles, avec une porte, un panneau lumineux et l'affiche de la salle
+    let xa = X0; for (let k = 0; k < 4; k++) { const c = CI.c(k); plane(c - .9 - xa, 7, wallM, (xa + c - .9) / 2, 8.5, WZ); xa = c + .9; plane(1.8, 4.4, wallM, c, 9.8, WZ); plane(1.8, 2.6, new THREE.MeshBasicMaterial({ color: 0x14020a, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }), c, 6.3, WZ - .3);
+      plane(2.4, .55, neon(`SALLE ${k + 1}`, ['#ff2bd6', '#38e8ff', '#ffd23f', '#2bff88'][k], 512, 100), c, 8.1, WZ + .03); livePoster(k, k * 2 + 1, c + 3.2, 7.2, WZ + .08, 0, .95); poster(k * 2, c - 3.2, 7.2, WZ + .06, 0, .95); }
+    plane(X1 - xa, 7, wallM, (xa + X1) / 2, 8.5, WZ);
+    // les 4 grandes salles : murs sombres, petites lumières, très grand écran avec rideaux, 8 rangées de 14 fauteuils rouges
     const seatG = new THREE.BoxGeometry(.5, .12, .48), backG = new THREE.BoxGeometry(.5, .6, .1), armG = new THREE.BoxGeometry(.06, .25, .45);
-    const seatM = std(0x9a1028, { roughness: .6 }), N = 4 * 6 * 9;
+    const seatM = std(0x9a1028, { roughness: .6 }), N = 4 * CI.rows * CI.per, SD = WZ - BZ, SH = HC - CI.up;
     const seats = new THREE.InstancedMesh(seatG, seatM, N), backs = new THREE.InstancedMesh(backG, seatM, N), arms = new THREE.InstancedMesh(armG, std(0x1a1a1a), N); const q = new THREE.Object3D(); let n = 0;
     for (let k = 0; k < 4; k++) {
       const x0 = X0 + k * CI.sw, c = CI.c(k);
-      plane(CI.sw, 18, redM, c, 5.005, -24, 0, -Math.PI / 2); plane(CI.sw, 18, darkM, c, 9.5, -24, 0, Math.PI / 2);
-      plane(18, 4.5, std(0x1c0614, { roughness: .9 }), x0 + .02, 7.25, -24, Math.PI / 2); plane(18, 4.5, std(0x1c0614, { roughness: .9 }), x0 + CI.sw - .02, 7.25, -24, -Math.PI / 2);
-      plane(CI.sw, 4.5, darkM, c, 7.25, -33, 0); for (const [a, b] of [[x0, c - .8], [c + .8, x0 + CI.sw]]) plane(b - a, 4.5, darkM, (a + b) / 2, 7.25, -15.05, Math.PI); plane(1.6, 2, darkM, c, 8.5, -15.05, Math.PI);
-      for (let z = -31; z < -16; z += 3) for (const x of [x0 + .05, x0 + CI.sw - .05]) { const l = box(.05, .25, .12, basic(0xffb070), x, 6.4, z); void l; }
+      plane(CI.sw, SD, redM, c, 5.005, (WZ + BZ) / 2, 0, -Math.PI / 2); plane(CI.sw, SD, darkM, c, HC - .02, (WZ + BZ) / 2, 0, Math.PI / 2);
+      plane(SD, SH, std(0x1c0614, { roughness: .9 }), x0 + .02, CI.up + SH / 2, (WZ + BZ) / 2, Math.PI / 2); plane(SD, SH, std(0x1c0614, { roughness: .9 }), x0 + CI.sw - .02, CI.up + SH / 2, (WZ + BZ) / 2, -Math.PI / 2);
+      plane(CI.sw, SH, darkM, c, CI.up + SH / 2, BZ, 0); for (const [a, b] of [[x0, c - .9], [c + .9, x0 + CI.sw]]) plane(b - a, SH, darkM, (a + b) / 2, CI.up + SH / 2, WZ - .05, Math.PI); plane(1.8, SH - 2.6, darkM, c, CI.up + 2.6 + (SH - 2.6) / 2, WZ - .05, Math.PI);
+      for (let z = BZ + 2; z < WZ - 1; z += 3) for (const x of [x0 + .05, x0 + CI.sw - .05]) box(.05, .3, .14, basic(0xffb070), x, 7, z);
       // l'écran (sa propre image) et les rideaux
-      const [cc, gg] = cnv(512, 230), t = tex(cc), scr = plane(6.4, 2.88, new THREE.MeshBasicMaterial({ map: t, fog: false }), c, 7.65, -32.9);
-      salleScreens[k] = { ctx: gg, tex: t }; screens.push({ m: scr, w: 6.4, h: 2.88, salle: k });
-      box(6.7, 3.15, .05, basic(0x000000), c, 7.65, -32.97);
-      for (const s2 of [-1, 1]) { const cur = box(.5, 4.2, .2, std(0x7a0a1a, { roughness: .9 }), c + s2 * 3.5, 7.25, -32.7); void cur; }
-      for (let r = 0; r < 6; r++) { const st = box(5.3, CI.rowH(r), 1.1, std(0x3a0612, { roughness: .9 }), x0 + 3.78, 5 + CI.rowH(r) / 2, CI.rowZ(r) + .1); void st; const led = box(5.3, .02, .02, basic(0xffb070), x0 + 3.78, 5 + CI.rowH(r) + .01, CI.rowZ(r) - .45); void led; }
-      for (let r = 0; r < 6; r++) for (let i = 0; i < 9; i++) {
-        const x = CI.seatX(k, i), z = CI.rowZ(r);
-        const hh = CI.rowH(r); q.position.set(x, 5.42 + hh, z); q.rotation.set(0, 0, 0); q.updateMatrix(); seats.setMatrixAt(n, q.matrix);
+      const [cc, gg] = cnv(512, 230), t = tex(cc), sw2 = 13, sh2 = sw2 * .45, scr = plane(sw2, sh2, new THREE.MeshBasicMaterial({ map: t, fog: false }), c, 8.4, BZ + .1);
+      salleScreens[k] = { ctx: gg, tex: t }; screens.push({ m: scr, w: sw2, h: sh2, salle: k });
+      box(sw2 + .4, sh2 + .4, .05, basic(0x000000), c, 8.4, BZ + .03);
+      for (const s2 of [-1, 1]) box(.7, SH - .4, .25, std(0x7a0a1a, { roughness: .9 }), c + s2 * (sw2 / 2 + .5), CI.up + SH / 2, BZ + .3);
+      const sx0 = CI.seatX(k, 0) - .4, sx1 = CI.seatX(k, CI.per - 1) + .4;
+      for (let r = 0; r < CI.rows; r++) { box(sx1 - sx0, CI.rowH(r), 1.25, std(0x3a0612, { roughness: .9 }), (sx0 + sx1) / 2, 5 + CI.rowH(r) / 2, CI.rowZ(r) + .1); box(sx1 - sx0, .02, .02, basic(0xffb070), (sx0 + sx1) / 2, 5 + CI.rowH(r) + .01, CI.rowZ(r) - .5); }
+      for (let r = 0; r < CI.rows; r++) for (let i = 0; i < CI.per; i++) {
+        const x = CI.seatX(k, i), z = CI.rowZ(r), hh = CI.rowH(r);
+        q.position.set(x, 5.42 + hh, z); q.rotation.set(0, 0, 0); q.updateMatrix(); seats.setMatrixAt(n, q.matrix);
         q.position.set(x, 5.75 + hh, z + .25); q.rotation.set(-.12, 0, 0); q.updateMatrix(); backs.setMatrixAt(n, q.matrix);
         q.position.set(x - .285, 5.55 + hh, z); q.rotation.set(0, 0, 0); q.updateMatrix(); arms.setMatrixAt(n, q.matrix); n++;
       }
     }
     scene.add(seats, backs, arms);
-    // les escalators électriques (la même pièce que dans l'atrium)
+    // les escalators électriques (sur le côté gauche, pour laisser le hall libre)
     ESC.filter(e => e.zone === 'cine').forEach(buildEscalator);
+    plane(4, .6, neon('⬆ SALLES 1 À 4', '#2bff88', 512, 100), (CI.esc[0] + CI.esc[1]) / 2, 6.4, MZ + 10.5, Math.PI);
     // la porte du cinéma dans le club (mur du sud)
     plane(2, 2.4, std(0x05030a, { emissive: 0x2a0418 }), 4, 1.2, 13.95, Math.PI);
     plane(2.4, .5, neon('🎬 CINÉMA', '#ff2bd6', 512, 100), 4, 2.75, 13.93, Math.PI);
@@ -619,30 +619,37 @@ const Casino = (() => {
   function confiserie() {
     const plane = (w, h, m, x, y, z, ry = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p); return p; };
     const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
-    // le mur du fond, rouge et bois
-    box(8.6, 4.4, .2, std(0x5a0c1e, { roughness: .7 }), 70.5, 2.2, 2.55); box(8.6, .12, .25, std(0xd4a24a, { metalness: .8, roughness: .3 }), 70.5, 4.4, 2.6);
-    // les 3 menus lumineux
+    const X0 = 74, X1 = 90, MXc = (X0 + X1) / 2, BZ = 4.3, CZ = 6.6;
+    // le comptoir, long et doré
+    box(X1 - X0, 1.1, 1.2, std(0x1a1024, { emissive: 0x3a2a04, roughness: .4 }), MXc, .55, CZ); box(X1 - X0 + .1, .06, 1.3, std(0xd4a24a, { metalness: .8, roughness: .25 }), MXc, 1.13, CZ); box(X1 - X0 - .4, .05, .03, basic(0xffd23f), MXc, .08, CZ + .62);
+    // le mur du fond, rouge et bois, avec l'enseigne
+    box(X1 - X0 + 1, 5, .2, std(0x5a0c1e, { roughness: .7 }), MXc, 2.5, BZ); box(X1 - X0 + 1, .12, .25, std(0xd4a24a, { metalness: .8, roughness: .3 }), MXc, 5, BZ + .05);
+    plane(8, 1.3, neon('🍿 CONFISERIE', '#ffd23f', 1024, 96), MXc, 5.9, BZ + .12);
+    // les 4 menus lumineux
     const menu = (title, rows, col) => { const [c, g] = cnv(512, 300); g.fillStyle = '#0a0612'; g.fillRect(0, 0, 512, 300); g.fillStyle = col; g.fillRect(0, 0, 512, 56); g.fillStyle = '#0a0612'; g.font = '900 34px Outfit, Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(title, 256, 30);
       g.textAlign = 'left'; rows.forEach(([n, p], i) => { g.fillStyle = '#fff'; g.font = '700 28px Outfit, Inter, sans-serif'; g.fillText(n, 24, 92 + i * 50); g.textAlign = 'right'; g.fillStyle = col; g.font = '900 30px Outfit, Inter, sans-serif'; g.fillText(p, 488, 92 + i * 50); g.textAlign = 'left'; }); return new THREE.MeshBasicMaterial({ map: tex(c) }); };
-    plane(2.5, 1.46, menu('🍿 POPCORN', [['Petit', 'offert'], ['Moyen', 'offert'], ['Maxi seau', 'offert'], ['Sucré ou salé', '😋']], '#ffd23f'), 67.6, 3.35, 2.67);
-    plane(2.5, 1.46, menu('🥤 BOISSONS', [['Soda', 'offert'], ['Eau', 'offert'], ['Ice tea', 'offert'], ['Maxi gobelet', '🧊']], '#38e8ff'), 70.5, 3.35, 2.67);
-    plane(2.5, 1.46, menu('🍫 CONFISERIE', [['Bonbons', 'offert'], ['Chocolats', 'offert'], ['Nachos', 'offert'], ['Glace', '🍦']], '#ff5fa2'), 73.4, 3.35, 2.67);
+    [['🍿 POPCORN', [['Petit', 'offert'], ['Moyen', 'offert'], ['Maxi seau', 'offert'], ['Sucré ou salé', '😋']], '#ffd23f'], ['🥤 BOISSONS', [['Soda', 'offert'], ['Eau', 'offert'], ['Ice tea', 'offert'], ['Maxi gobelet', '🧊']], '#38e8ff'],
+     ['🍫 CONFISERIE', [['Bonbons', 'offert'], ['Chocolats', 'offert'], ['Réglisse', 'offert'], ['Barres', '🍫']], '#ff5fa2'], ['🌮 SNACKS', [['Nachos', 'offert'], ['Hot-dog', 'offert'], ['Glace', 'offert'], ['Menu duo', '💑']], '#2bff88']]
+      .forEach(([t, r, c], i) => plane(3.5, 2.05, menu(t, r, c), X0 + 2.1 + i * 3.95, 4, BZ + .12));
     // le mur de bonbons (des bocaux de toutes les couleurs)
     const cols = [0xff2d55, 0xffd23f, 0x2bff88, 0x38e8ff, 0xff8a1f, 0xc64dff, 0xff5fa2, 0xffffff];
-    for (let r = 0; r < 3; r++) { box(4.2, .05, .32, std(0xd4a24a, { metalness: .6, roughness: .3 }), 69.6, .9 + r * .52, 2.82); for (let i = 0; i < 9; i++) { const j = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .4, 12), new THREE.MeshPhysicalMaterial({ color: cols[(i + r * 3) % cols.length], roughness: .15, transmission: .3, transparent: true, opacity: .9 })); j.position.set(67.7 + i * .47, 1.13 + r * .52, 2.82); scene.add(j); } }
-    // la fontaine à soda (4 robinets lumineux) et les gobelets
-    box(1.3, .9, .5, std(0x1a1a22, { metalness: .5, roughness: .3 }), 73, 1.6, 4.45); ['#ff2d55', '#38e8ff', '#ffd23f', '#2bff88'].forEach((c, i) => box(.22, .28, .02, basic(new THREE.Color(c).getHex()), 72.55 + i * .3, 1.75, 4.71));
-    for (let i = 0; i < 5; i++) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(.08, .06, .5, 10), std([0xff2d55, 0xffffff][i % 2])); cup.position.set(68.2 + i * .22, 1.42, 4.6); scene.add(cup); }
-    // un long néon sous le comptoir
-    box(7, .05, .03, basic(0xffd23f), 70.5, .08, 5.32);
+    for (let r = 0; r < 3; r++) { box(9, .05, .36, std(0xd4a24a, { metalness: .6, roughness: .3 }), X0 + 5, .95 + r * .55, BZ + .3); for (let i = 0; i < 17; i++) { const j = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .42, 12), new THREE.MeshPhysicalMaterial({ color: cols[(i + r * 3) % cols.length], roughness: .15, transmission: .3, transparent: true, opacity: .9 })); j.position.set(X0 + .9 + i * .52, 1.19 + r * .55, BZ + .3); scene.add(j); } }
+    // la machine à popcorn (le popcorn saute), la fontaine à soda, les gobelets
+    box(1.2, 1.1, .8, new THREE.MeshPhysicalMaterial({ color: 0xfff0c0, transparent: true, opacity: .25, roughness: .05 }), X1 - 1.4, 1.75, CZ - .1);
+    const pops = []; for (let k = 0; k < 50; k++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(.035, 0), basic(0xfff2b0)); p.position.set(X1 - 1.4 + (Math.random() - .5) * 1, 1.3 + Math.random() * .2, CZ - .1 + (Math.random() - .5) * .6); scene.add(p); pops.push({ p, v: 0 }); }
+    anims.push(dt => { for (const o of pops) { if (o.p.position.y <= 1.25 && Math.random() < .02) o.v = 1 + Math.random() * 1.5; o.v -= dt * 6; o.p.position.y = Math.max(1.25, o.p.position.y + o.v * dt); } });
+    box(1.6, 1, .55, std(0x1a1a22, { metalness: .5, roughness: .3 }), X1 - 4, 1.65, CZ - .2); ['#ff2d55', '#38e8ff', '#ffd23f', '#2bff88'].forEach((c, i) => box(.26, .3, .02, basic(new THREE.Color(c).getHex()), X1 - 4.55 + i * .36, 1.8, CZ + .09));
+    for (let i = 0; i < 6; i++) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(.08, .06, .5, 10), std([0xff2d55, 0xffffff][i % 2])); cup.position.set(X0 + 1 + i * .24, 1.42, CZ - .1); scene.add(cup); }
+    // deux vendeurs
+    for (const [i, x] of [[1, X0 + 4], [3, X1 - 6]]) { const src = K.people.men[i % K.people.men.length], h = K.makeHuman(src, src.k * 1.74 / 43); h.g.position.set(x, 0, 5.5); scene.add(h.g); anims.push(dt => h.mixer.update(dt)); }
   }
   // 💺 choisir sa place : le plan de la salle (l'écran en haut), les places prises en rouge
-  const ROWS = 'ABCDEF';
+  const ROWS = 'ABCDEFGH';
   const takenSeat = (k, r, i) => { const x = CI.seatX(k, i), z = CI.rowZ(r); return [...avatars.values()].some(a => a.id !== myId() && Math.hypot(a.x - x, a.z - z) < .3); };
   function seatPanel(k) {
     const v = info?.cine?.[k], grid = el('div', { class: 'cs-seats' });
-    for (let r = 0; r < 6; r++) { grid.append(el('b', { class: 'cs-row' }, ROWS[r])); for (let i = 0; i < 9; i++) { const t = takenSeat(k, r, i), mine = me.seat && me.seat.k === k && me.seat.r === r && me.seat.i === i;
-      grid.append(el('button', { type: 'button', class: 'cs-seat' + (t ? ' taken' : '') + (mine ? ' mine' : '') + (i === 4 ? ' aisle' : ''), title: t ? 'Place prise' : `Rang ${ROWS[r]}, place ${i + 1}`, disabled: t, onclick: () => { hidePanel(); sitAt(k, r, i); } }, mine ? '😊' : i + 1)); } }
+    for (let r = 0; r < CI.rows; r++) { grid.append(el('b', { class: 'cs-row' }, ROWS[r])); for (let i = 0; i < CI.per; i++) { const t = takenSeat(k, r, i), mine = me.seat && me.seat.k === k && me.seat.r === r && me.seat.i === i;
+      grid.append(el('button', { type: 'button', class: 'cs-seat' + (t ? ' taken' : '') + (mine ? ' mine' : '') + (i === 6 ? ' aisle' : ''), title: t ? 'Place prise' : `Rang ${ROWS[r]}, place ${i + 1}`, disabled: t, onclick: () => { hidePanel(); sitAt(k, r, i); } }, mine ? '😊' : i + 1)); } }
     showPanel(el('h3', {}, `💺 Salle ${k + 1} : choisis ta place`), v ? el('p', { class: 'help' }, `▶ ${v.title}`) : el('p', { class: 'help' }, 'Pas encore de film : une fois assis, touche « 📺 YouTube » pour en lancer un.'),
       el('div', { class: 'cs-screen' }, 'ÉCRAN'), grid, el('p', { class: 'help' }, '🟥 place prise · le rang A est le plus près de l\'écran'));
   }
@@ -656,7 +663,7 @@ const Casino = (() => {
   // les sièges : on prend le plus proche de libre
   function sitDown(k) {
     let best = null, bd = 99;
-    for (let r = 0; r < 6; r++) for (let i = 0; i < 9; i++) { const x = CI.seatX(k, i), z = CI.rowZ(r); if ([...avatars.values()].some(a => a.id !== myId() && Math.hypot(a.x - x, a.z - z) < .3)) continue; const d = Math.hypot(x - me.x, z - me.z); if (d < bd) { bd = d; best = { k, r, i, x, z }; } }
+    for (let r = 0; r < CI.rows; r++) for (let i = 0; i < CI.per; i++) { const x = CI.seatX(k, i), z = CI.rowZ(r); if ([...avatars.values()].some(a => a.id !== myId() && Math.hypot(a.x - x, a.z - z) < .3)) continue; const d = Math.hypot(x - me.x, z - me.z); if (d < bd) { bd = d; best = { k, r, i, x, z }; } }
     if (!best) return toast('😕 La salle est pleine !');
     me.ride = null; me.lvl = 1; me.seat = best; me.x = best.x; me.z = best.z; me.y = CI.up - .5 + CI.rowH(best.r); me.yaw = 0; mode = 'seat'; hud.joy.classList.add('hidden');
     socket.emit('cs_move', { x: me.x, z: me.z, y: me.y, yaw: me.yaw, k: 2 }); sCard();
@@ -664,7 +671,7 @@ const Casino = (() => {
   }
   function standUp() {
     const st = me.seat; if (!st) return; me.seat = null; mode = 'walk'; hud.joy.classList.toggle('hidden', !mobile());
-    const x0 = CI.x0 + st.k * CI.sw; me.x = st.i < 5 ? x0 + .7 : x0 + CI.sw - .7; me.z = st.z; me.y = CI.up;
+    const x0 = CI.x0 + st.k * CI.sw; me.x = st.i < CI.per / 2 ? CI.seatX(st.k, 0) - 1.2 : CI.seatX(st.k, CI.per - 1) + 1.2; me.z = st.z; me.y = CI.up;
     socket.emit('cs_move', { x: me.x, z: me.z, y: me.y, yaw: me.yaw });
   }
   function cineProgram() {
@@ -705,7 +712,7 @@ const Casino = (() => {
   }
   // les escalators : un qui monte, un qui descend (cinéma et atrium)
   const ESC = [
-    { zone: 'cine', x: 58.9, z0: 0, z1: -10, h: 5, dir: 1 }, { zone: 'cine', x: 61.1, z0: 0, z1: -10, h: 5, dir: -1 },
+    { zone: 'cine', x: 36.2, z0: 0, z1: -10, h: 5, dir: 1 }, { zone: 'cine', x: 38.4, z0: 0, z1: -10, h: 5, dir: -1 },
     { zone: 'hall', x: -81.1, z0: 8, z1: -4, h: 6, dir: 1 }, { zone: 'hall', x: -78.9, z0: 8, z1: -4, h: 6, dir: -1 }];
   function buildEscalator(e) {
     const D = e.z0 - e.z1, ang = Math.atan2(e.h, D), Lc = Math.hypot(e.h, D), zc = (e.z0 + e.z1) / 2, yc = e.h / 2, gm = glassMat();
@@ -726,7 +733,7 @@ const Casino = (() => {
   const SPAWN = {
     hall: { zone: 'hall', x: -80, z: 17.6, y: 0, lvl: 0, yaw: 0 }, hallFromClub: { zone: 'hall', x: -61.6, z: 8, y: 0, lvl: 0, yaw: Math.PI / 2 }, hallFromKart: { zone: 'hall', x: -98.4, z: 8, y: 0, lvl: 0, yaw: -Math.PI / 2 }, hallFromFair: { zone: 'hall', x: -92, z: 18.2, y: 0, lvl: 0, yaw: 0 }, fair: { zone: 'fair', x: 370, z: 36, y: 0, lvl: 0, yaw: 0 }, hallFromAqua: { zone: 'hall', x: -98.2, z: 14.5, y: 0, lvl: 0, yaw: -Math.PI / 2 }, hallFromZoo: { zone: 'hall', x: -61.8, z: 14.5, y: 0, lvl: 0, yaw: Math.PI / 2 }, aqua: { zone: 'aqua', x: 170, z: 17.5, y: 0, lvl: 0, yaw: 0 }, zoo: { zone: 'zoo', x: 260, z: 34, y: 0, lvl: 0, yaw: 0 },
     hallFromNight: { zone: 'hall', x: -90, z: -18.3, y: 6, lvl: 1, yaw: Math.PI }, hallFromCine: { zone: 'hall', x: -70, z: -18.3, y: 6, lvl: 1, yaw: Math.PI },
-    club: { zone: 'club', x: 0, z: 10.3, y: 0, lvl: 0, yaw: 0 }, cine: { zone: 'cine', x: 60, z: 12.6, y: 0, lvl: 0, yaw: 0 },
+    club: { zone: 'club', x: 0, z: 10.3, y: 0, lvl: 0, yaw: 0 }, cine: { zone: 'cine', x: 65, z: 21, y: 0, lvl: 0, yaw: 0 },
     night: { zone: 'night', x: 115, z: 12.6, y: 0, lvl: 0, yaw: 0 }, kart: { zone: 'kart', x: -145, z: 20, y: 0, lvl: 0, yaw: 0 } };
   const WELCOME = { fair: '🎡 Bienvenue à la fête foraine ! Grande roue, montagnes russes, carrousel… et mets la musique sur la scène !', aqua: '🐠 Bienvenue au Paradise Aquarium ! Passe dans le tunnel de verre, les requins nagent au-dessus de toi', zoo: '🦁 Bienvenue au Paradise Zoo ! Girafes, éléphants, lions, singes, pingouins et flamants roses t\'attendent', hall: '🏬 Bienvenue au Paradise Complex ! Prends l\'escalator pour la boîte de nuit et le cinéma', club: '🎰 Le casino et les jeux : bar, billards, poker, bowling, laser game…', cine: '🎬 Bienvenue au Paradise Ciné ! Prends l\'escalator pour aller dans les salles', night: '🪩 Bienvenue à The Paradise Night ! Va sur la piste, au bar ou au carré VIP', kart: '🏎️ Bienvenue au Paradise Karting ! Prends un kart au stand pour faire un tour' };
   function goZone(key, quiet) {
@@ -737,7 +744,7 @@ const Casino = (() => {
     hidePanel(); socket.emit('cs_move', { x: me.x, z: me.z, y: me.y, yaw: me.yaw }); syncVideo(); if (!quiet && WELCOME[S.zone]) toast(WELCOME[S.zone]);
   }
   const ZONES = [['hall', '🏬', 'L\'atrium (accueil, boutiques, fontaine)'], ['club', '🎰', 'Casino & jeux (bar, billards, poker, bowling, laser game)'], ['night', '🪩', 'The Paradise Night (la boîte de nuit)'], ['cine', '🎬', 'Paradise Ciné (4 salles)'], ['kart', '🏎️', 'Paradise Karting (circuit)'], ['aqua', '🐠', 'Paradise Aquarium (tunnel, requins, méduses)'], ['zoo', '🦁', 'Paradise Zoo (savane, lions, singes, pingouins…)'], ['fair', '🎡', 'Fête foraine (grande roue, montagnes russes, manèges)']];
-  const zoneOfX = x => (x < -120 ? 'kart' : x < -40 ? 'hall' : x < 30 ? 'club' : x < 90 ? 'cine' : x < 140 ? 'night' : x < 205 ? 'aqua' : x < 320 ? 'zoo' : 'fair');
+  const zoneOfX = x => (x < -120 ? 'kart' : x < -40 ? 'hall' : x < 30 ? 'club' : x < 99 ? 'cine' : x < 140 ? 'night' : x < 205 ? 'aqua' : x < 320 ? 'zoo' : 'fair');
   function mapPanel() {
     const cnt = z => [...people.values()].filter(p => zoneOfX(p.x) === z).length;
     showPanel(el('h3', {}, '🗺️ Le plan du Paradise Complex'), el('p', { class: 'help' }, 'Choisis où aller : tu y es tout de suite. (Dans le complexe, des portes et des escalators relient aussi toutes les zones.)'),
@@ -2082,11 +2089,11 @@ const Casino = (() => {
       camera.fov = (mobile() ? 64 : 55) + Math.abs(kt.v) * .7; camera.updateProjectionMatrix();
       camera.position.set(kt.camX, 2.3, kt.camZ); camera.lookAt(kt.x + fx * 5, .8, kt.z + fz * 5);
     } else if (mode === 'seat' && me.seat) {
-      const c = CI.c(me.seat.k), hh = CI.rowH(me.seat.r); camera.position.set(me.seat.x, CI.up + 1.2 + hh, me.seat.z + .35); camera.lookAt(c + (me.seat.x - c) * .2, CI.up + 2.4, -32.9);
+      const c = CI.c(me.seat.k), hh = CI.rowH(me.seat.r); camera.position.set(me.seat.x, CI.up + 1.2 + hh, me.seat.z + .35); camera.lookAt(c + (me.seat.x - c) * .2, CI.up + 3, CI.back);
     } else {
       if (camera.fov !== (mobile() ? 64 : 55)) { camera.fov = mobile() ? 64 : 55; camera.updateProjectionMatrix(); }
       // la caméra recule derrière moi, mais jamais à travers un mur
-      let D = me.zone === 'cine' ? 3.4 : CAM_D; for (let k = 0; k < 12 && D > .6; k++) { const tx = me.x + Math.sin(camYaw) * D * Math.cos(camPitch), tz = me.z + Math.cos(camYaw) * D * Math.cos(camPitch); if (camInside(tx, tz)) break; D -= .35; }
+      let D = me.zone === 'cine' ? (me.lvl && salleAt(me.x, me.z) >= 0 ? 4.2 : 5.8) : CAM_D; for (let k = 0; k < 12 && D > .6; k++) { const tx = me.x + Math.sin(camYaw) * D * Math.cos(camPitch), tz = me.z + Math.cos(camYaw) * D * Math.cos(camPitch); if (camInside(tx, tz)) break; D -= .35; }
       const cx = me.x + Math.sin(camYaw) * D * Math.cos(camPitch), cz = me.z + Math.cos(camYaw) * D * Math.cos(camPitch), cy = me.y + 1.5 + D * Math.sin(camPitch);
       camera.position.set(cx, cy, cz); camera.lookAt(me.x, me.y + 1.35, me.z);
     }

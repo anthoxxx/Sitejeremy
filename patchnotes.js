@@ -1839,4 +1839,12 @@ module.exports = [
     changed: ['🖼️ Celui qui a lancé le film peut changer son affiche quand il veut'],
     removed: [],
   },
+  {
+    id: 135,
+    date: '2026-12-01',
+    title: 'Un Paradise Ciné deux fois plus grand 🎬',
+    added: ['🟥 Un grand tapis rouge de l\'entrée jusqu\'au mur « À l\'affiche »', '🍿 La confiserie s\'agrandit : 4 menus lumineux (popcorn, boissons, confiserie, snacks), un grand mur de bonbons et deux vendeurs'],
+    changed: ['🏛️ Le hall fait maintenant 66 m de large, avec un plafond à 12 m : on y circule librement', '↗️ Les escalators sont sur le côté gauche, ils ne gênent plus au milieu du hall', '🎞️ Les 4 salles sont bien plus grandes : 8 rangées de 14 fauteuils et un écran géant de 13 m', '🎥 La caméra est plus loin derrière toi, pour mieux voir'],
+    removed: [],
+  },
 ];
