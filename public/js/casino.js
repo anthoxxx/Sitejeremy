@@ -156,7 +156,8 @@ const Casino = (() => {
       { zone: 'cine', lvl: 0, x: CI.mid, z: 14.1, r: 1.6, icon: '🏬', label: 'Retour à l\'atrium', act: () => goCine(false) },
       { zone: 'cine', lvl: 0, x: 70.5, z: 6.2, r: 2.2, icon: '🍿', label: 'Prendre du popcorn', act: () => drinkMenu(true) },
       { zone: 'cine', lvl: 0, x: 49.5, z: 6.2, r: 2.2, icon: '🎟️', label: 'Voir les films à l\'affiche', act: () => cineProgram() },
-      ...[0, 1, 2, 3].map(k => ({ zone: 'cine', lvl: 1, x: CI.c(k), z: -23.5, r: 4.6, icon: '🪑', label: `S'asseoir (salle ${k + 1})`, act: () => sitDown(k) })),
+      ...[0, 1, 2, 3].map(k => ({ zone: 'cine', lvl: 1, x: CI.c(k), z: -23.5, r: 4.6, icon: '💺', label: `Choisir ma place (salle ${k + 1})`, act: () => seatPanel(k) })),
+      { zone: 'cine', lvl: 0, x: 46.2, z: 9.6, r: 2.2, icon: '🎟️', label: 'Borne : choisir mon film et ma place', act: () => cineProgram() },
       ...[0, 1, 2, 3].map(k => ({ zone: 'cine', lvl: 1, x: CI.c(k), z: -16.3, r: 1.3, icon: '🎬', label: `Choisir le film de la salle ${k + 1}`, act: () => ytPanel() })),
       { x: -10, z: -12.8, r: 2.4, icon: '🎳', label: 'Entrer au Bowling', act: () => goTo('bowling') },
       { x: 10, z: -12.8, r: 2.4, icon: '🔫', label: 'Entrer au Laser Game', act: () => goTo('laser') },
@@ -468,12 +469,13 @@ const Casino = (() => {
     if (salle === -2) return toast('📺 Il y a des écrans au casino, dans la boîte de nuit et dans les salles de cinéma');
     if (me.zone === 'cine' && salle < 0) return toast('🎬 Entre dans une salle (à l\'étage) pour choisir son film');
     const go = async () => { err.textContent = '⏳ Recherche…'; res.replaceChildren(); const r = await ack('cs_search', input.value); err.textContent = r.error || (r.results?.length ? '' : 'Aucun résultat');
-      res.replaceChildren(...(r.results || []).map(v => el('button', { type: 'button', class: 'bw-ytitem', onclick: async () => { const x = await ack('cs_video', { ...v, salle }); if (x.error) { err.textContent = x.error; return; } hidePanel(); setMute(false); toast(salle === FR.LED ? '🎵 Ta musique passe dans toute la fête foraine !' : salle === NT.LED ? '🎧 Ton son passe dans la boîte de nuit !' : salle >= 0 ? `🎬 Ton film commence dans la salle ${salle + 1} !` : '📺 Ta vidéo passe sur tous les écrans du club !'); } },
+      res.replaceChildren(...(r.results || []).map(v => el('button', { type: 'button', class: 'bw-ytitem', onclick: async () => { if (salle >= 0 && salle < 4) return posterDesigner(v, salle); const x = await ack('cs_video', { ...v, salle }); if (x.error) { err.textContent = x.error; return; } hidePanel(); setMute(false); toast(salle === FR.LED ? '🎵 Ta musique passe dans toute la fête foraine !' : salle === NT.LED ? '🎧 Ton son passe dans la boîte de nuit !' : salle >= 0 ? `🎬 Ton film commence dans la salle ${salle + 1} !` : '📺 Ta vidéo passe sur tous les écrans du club !'); } },
         el('img', { src: `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`, alt: '' }), el('span', {}, el('b', {}, v.title), el('small', {}, [v.channel, v.length].filter(Boolean).join(' · ')))))); };
     input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); }); input.addEventListener('keyup', e => e.stopPropagation());
     const cur = salle >= 0 ? info?.cine?.[salle] : info?.video;
     showPanel(el('h3', {}, salle === FR.LED ? '🎵 La musique de la fête foraine' : salle === NT.LED ? '🎧 Le son de la boîte de nuit' : salle >= 0 ? `🎬 Le film de la salle ${salle + 1}` : '📺 Les écrans du club'), el('p', { class: 'help' }, salle === FR.LED ? 'Choisis la musique qui passe dans toute la fête foraine (et son clip sur l\'écran géant de la scène).' : salle === NT.LED ? 'Mets le son que tu veux (avec son clip sur le mur LED) : tout le monde dans la boîte l\'entend et danse dessus.' : salle >= 0 ? 'Choisis un film, une bande-annonce ou un clip sur YouTube : il passe sur le grand écran de la salle, et tous ceux qui sont dans la salle le regardent ensemble.' : 'Mets la musique ou la vidéo que tu veux : elle passe sur le mur géant et sur toutes les TV, et tout le monde dans le club la voit et l\'entend en même temps.'),
       el('div', { class: 'row', style: 'gap:6px' }, input, el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: go }, '🔎')), err, res,
+      cur && salle >= 0 && salle < 4 ? el('button', { type: 'button', class: 'btn btn-sm', style: 'width:100%;margin-top:8px', onclick: () => posterDesigner(cur, salle, true) }, '🖼️ Changer l\'affiche du film') : null,
       cur ? el('button', { type: 'button', class: 'btn btn-sm', style: 'width:100%;margin-top:8px', onclick: () => { socket.emit('cs_video', { stop: true, salle }, () => {}); hidePanel(); } }, '⏹ Arrêter la vidéo') : null);
     setTimeout(() => input.focus(), 50);
   }
@@ -490,15 +492,54 @@ const Casino = (() => {
   function goCine(inside) { goZone(inside ? 'cine' : 'hallFromCine'); }
   const POSTERS = [['NUIT NÉON', '🌃', '#ff2bd6', '#1a0430'], ['LES ROIS DU PARADISE', '👑', '#ffd23f', '#2a1400'], ['OPÉRATION SOLDAT 76', '🎖️', '#2bff88', '#04210f'], ['LA VILLE ENDORMIE', '🌙', '#38e8ff', '#041826'],
     ['BOWLING STORY', '🎳', '#ff8a3d', '#2a0c00'], ['LE DERNIER JACKPOT', '🎰', '#ffd23f', '#200018'], ['CŒUR DE PIXEL', '💖', '#ff5fa2', '#22041a'], ['MISSION LASER', '🔫', '#9b5cff', '#0c0424']];
-  function posterTex(i) {
+  function posterTex(i) { return tex(posterCanvas(i)); }
+  function posterCanvas(i) {
     const [t, e, col, bg] = POSTERS[i % POSTERS.length], [c, g] = cnv(256, 380);
     const gr = g.createLinearGradient(0, 0, 0, 380); gr.addColorStop(0, bg); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 256, 380);
     g.globalAlpha = .25; g.fillStyle = col; for (let k = 0; k < 12; k++) { g.beginPath(); g.arc(Math.random() * 256, Math.random() * 250, 10 + Math.random() * 40, 0, 7); g.fill(); } g.globalAlpha = 1;
     g.font = '120px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 128, 150);
     g.fillStyle = col; g.font = '900 26px Outfit, Inter, sans-serif'; g.shadowColor = col; g.shadowBlur = 12; g.fillText(t, 128, 285, 236); g.shadowBlur = 0;
     g.fillStyle = '#fff'; g.font = '700 14px Outfit, Inter, sans-serif'; g.fillText('AU PARADISE CINÉ', 128, 320); g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 11px Inter, sans-serif'; g.fillText('UN FILM DU PARADISE · BIENTÔT', 128, 350);
-    g.strokeStyle = col; g.lineWidth = 6; g.strokeRect(3, 3, 250, 374); return tex(c);
+    g.strokeStyle = col; g.lineWidth = 6; g.strokeRect(3, 3, 250, 374); return c;
   }
+  // 🖼️ l'affiche d'un vrai film : l'image choisie (une des 4 images de la vidéo), un style, le titre et une phrase d'accroche
+  const PSTYLES = { gala: ['🎞️ Gala', '#ffd23f', '#140c00'], neon: ['💜 Néon', '#ff2bd6', '#12002a'], action: ['💥 Action', '#ff6a00', '#1a0500'], horreur: ['🩸 Horreur', '#e01b24', '#000000'],
+    romance: ['💖 Romance', '#ff7eb6', '#2a0616'], sf: ['🚀 Science-fiction', '#38e8ff', '#001424'], comedie: ['😂 Comédie', '#2bff88', '#03200f'], retro: ['📼 Rétro', '#f2e2b8', '#3a2210'] };
+  const FRAMES = ['hqdefault', 'hq1', 'hq2', 'hq3'], frames = new Map();
+  function frameImg(id, f, cb) { const k = id + ':' + f; let o = frames.get(k); if (!o) { o = { img: null, cbs: [] }; frames.set(k, o); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { o.img = im; o.cbs.splice(0).forEach(fn => fn()); }; im.src = `https://i.ytimg.com/vi/${id}/${FRAMES[f] || FRAMES[0]}.jpg`; } if (!o.img && cb) o.cbs.push(cb); return o.img; }
+  function drawFilmPoster(g, v, k, onLoad) {
+    const P = v.poster || {}, [, col, bg] = PSTYLES[P.s] || PSTYLES.gala, W = 256, H = 380, im = frameImg(v.videoId, P.f || 0, onLoad);
+    g.clearRect(0, 0, W, H); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    if (im) { try { const r = Math.max(W / im.width, 300 / im.height), w = im.width * r, h = im.height * r; g.drawImage(im, (W - w) / 2, 10, w, h); } catch (e) {} }
+    const gr = g.createLinearGradient(0, 120, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.45, bg + 'dd'); gr.addColorStop(1, bg); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const top = g.createLinearGradient(0, 0, 0, 70); top.addColorStop(0, bg + 'cc'); top.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 70);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '800 12px Outfit, Inter, sans-serif'; g.fillText(k != null && k < 4 ? `PARADISE CINÉ · SALLE ${k + 1}` : 'PARADISE CINÉ', W / 2, 20);
+    // le titre : sur 1 à 3 lignes, le plus gros possible
+    const title = String(P.t || v.title || '').toUpperCase(), words = title.split(/\s+/), lines = []; let size = 34; g.font = `900 ${size}px Outfit, Inter, sans-serif`;
+    for (;;) { lines.length = 0; let line = ''; for (const w of words) { const t2 = line ? line + ' ' + w : w; if (g.measureText(t2).width > W - 24 && line) { lines.push(line); line = w; } else line = t2; } if (line) lines.push(line); if (lines.length <= 3 || size <= 16) break; size -= 3; g.font = `900 ${size}px Outfit, Inter, sans-serif`; }
+    const L = lines.slice(0, 3), y0 = 282 - L.length * size * .55; g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = col; L.forEach((l, i) => g.fillText(l, W / 2, y0 + i * size * 1.05, W - 20)); g.shadowBlur = 0;
+    if (P.tag) { g.fillStyle = '#fff'; g.font = 'italic 600 13px Outfit, Inter, sans-serif'; g.fillText('« ' + P.tag + ' »', W / 2, 318, W - 24); }
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '600 10px Inter, sans-serif'; g.fillText(v.by ? 'UNE SÉANCE PROPOSÉE PAR ' + String(v.by).toUpperCase() : 'BIENTÔT', W / 2, 344, W - 20);
+    g.fillStyle = col; g.font = '900 11px Outfit, Inter, sans-serif'; g.fillText('★ ★ ★ ★ ★   ACTUELLEMENT', W / 2, 362);
+    g.strokeStyle = col; g.lineWidth = 5; g.strokeRect(3, 3, W - 6, H - 6);
+  }
+  // les affiches « en direct » (une par salle) : elles montrent le film qui passe, sinon une affiche du cinéma
+  const live = [];
+  function livePoster(k, fb, x, y, z, ry, s = 1) {
+    const [c, g] = cnv(256, 380), t = tex(c), L = { k, fb, c, g, t, key: '' }; live.push(L);
+    const gr = new THREE.Group(); gr.position.set(x, y, z); gr.rotation.y = ry; gr.add(new THREE.Mesh(new THREE.PlaneGeometry(1.3 * s, 1.93 * s), new THREE.MeshBasicMaterial({ map: t })));
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(1.4 * s, 2.03 * s, .05), std(0xd4a24a, { metalness: .8, roughness: .3 })); fr.position.z = -.03; gr.add(fr);
+    // le caisson lumineux autour de l'affiche
+    const lb = new THREE.Mesh(new THREE.BoxGeometry(1.48 * s, 2.11 * s, .02), new THREE.MeshBasicMaterial({ color: 0xfff1d0 })); lb.position.z = -.06; gr.add(lb);
+    (BG || scene).add(gr); drawLive(L, true); return gr;
+  }
+  function drawLive(L, force) {
+    const v = info?.cine?.[L.k], key = v ? JSON.stringify([v.videoId, v.title, v.by, v.poster]) : 'fb' + L.fb;
+    if (!force && key === L.key) return; L.key = key;
+    if (v) drawFilmPoster(L.g, v, L.k, () => { L.key = ''; drawLive(L); }); else { L.g.clearRect(0, 0, 256, 380); L.g.drawImage(posterCanvas(L.fb), 0, 0); }
+    L.t.needsUpdate = true;
+  }
+  const refreshLive = () => live.forEach(L => drawLive(L));
   function poster(i, x, y, z, ry, s = 1) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3 * s, 1.93 * s), new THREE.MeshBasicMaterial({ map: posterTex(i) })); g.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.4 * s, 2.03 * s, .05), std(0xd4a24a, { metalness: .8, roughness: .3 })); fr.position.z = -.03; g.add(fr); (BG || scene).add(g); return g; }
   const salleScreens = [];
   function buildCinema() {
@@ -514,8 +555,8 @@ const Casino = (() => {
     const exitD = plane(3, 3, std(0x05030a, { emissive: 0x10203a }), MX, 1.5, 14.97, Math.PI);
     plane(3.6, .6, neon('🚪 PARADISE CLUB', '#2bff88', 1024, 90), MX, 3.4, 14.95, Math.PI); void exitD;
     plane(14, 2.2, neon('🎬 PARADISE CINÉ', '#ff2bd6'), MX, 7.4, 14.94, Math.PI);
-    // la caisse et le comptoir à popcorn (avec leurs vendeurs)
-    for (const [x0, x1, label, col, emo] of [[46, 53, '🎟️ BILLETTERIE', '#38e8ff', 0x0c2a3a], [67, 74, '🍿 POPCORN · BOISSONS', '#ffd23f', 0x3a2a04]]) {
+    // la caisse et le grand comptoir de la confiserie (avec leurs vendeurs)
+    for (const [x0, x1, label, col, emo] of [[46, 53, '🎟️ BILLETTERIE', '#38e8ff', 0x0c2a3a], [67, 74, '🍿 CONFISERIE', '#ffd23f', 0x3a2a04]]) {
       box(x1 - x0, 1.1, 1.1, std(0x1a1024, { emissive: emo, roughness: .4 }), (x0 + x1) / 2, .55, 4.75);
       box(x1 - x0 + .1, .06, 1.2, std(0xd4a24a, { metalness: .8, roughness: .25 }), (x0 + x1) / 2, 1.13, 4.75);
       box(x1 - x0, .04, .02, basic(new THREE.Color(col).getHex()), (x0 + x1) / 2, .2, 5.31);
@@ -526,11 +567,15 @@ const Casino = (() => {
     const vit = box(1, 1, .7, new THREE.MeshPhysicalMaterial({ color: 0xfff0c0, transparent: true, opacity: .25, roughness: .05 }), 72.6, 1.7, 4.6); void vit;
     const pops = []; for (let k = 0; k < 40; k++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(.035, 0), basic(0xfff2b0)); p.position.set(72.6 + (Math.random() - .5) * .8, 1.3 + Math.random() * .2, 4.6 + (Math.random() - .5) * .5); scene.add(p); pops.push({ p, v: 0 }); }
     anims.push(dt => { for (const o of pops) { if (o.p.position.y <= 1.25 && Math.random() < .02) o.v = 1 + Math.random() * 1.5; o.v -= dt * 6; o.p.position.y = Math.max(1.25, o.p.position.y + o.v * dt); } });
-    // les affiches du hall
-    for (let k = 0; k < 4; k++) { poster(k, X0 + .06, 2.4, -6 + k * 3.2, Math.PI / 2); poster(k + 4, X1 - .06, 2.4, -6 + k * 3.2, -Math.PI / 2); }
+    confiserie();
+    // les bornes pour choisir son film et sa place
+    for (let i = 0; i < 3; i++) { const z = 8 + i * 1.6, b = box(.5, 1.5, .7, std(0x1a1024, { roughness: .3, metalness: .4 }), X0 + .4, .75, z); void b; const sc = plane(.42, .62, neon('🎟️', '#38e8ff', 256, 150), X0 + .66, 1.15, z, Math.PI / 2); void sc; box(.52, .06, .72, basic(0x38e8ff), X0 + .4, 1.52, z); cineBoxes[0].push([X0, z - .4, X0 + .7, z + .4]); }
+    plane(2.6, .5, neon('🎟️ MA PLACE', '#38e8ff', 512, 100), X0 + .05, 2.4, 9.6, Math.PI / 2);
+    // les affiches du hall : à gauche, les 4 films qui passent (en direct) ; à droite, les affiches du cinéma
+    for (let k = 0; k < 4; k++) { livePoster(k, k, X0 + .09, 2.4, -6 + k * 3.2, Math.PI / 2); poster(k + 4, X1 - .06, 2.4, -6 + k * 3.2, -Math.PI / 2); }
     // le mur du fond (sous la mezzanine) : « à l'affiche »
     plane(W, 5, wallM, MX, 2.5, -10, 0);
-    for (let k = 0; k < 6; k++) poster(k + 2, k < 3 ? 47.5 + k * 3 : 64.5 + (k - 3) * 3, 2.3, -9.94, 0);
+    for (let k = 0; k < 6; k++) { const x = k < 3 ? 47.5 + k * 3 : 64.5 + (k - 3) * 3; if (k === 1 || k === 2 || k === 3 || k === 4) livePoster(k - 1, k + 2, x, 2.3, -9.9, 0); else poster(k + 2, x, 2.3, -9.94, 0); }
     plane(6, .9, neon('⭐ À L\'AFFICHE ⭐', '#ffd23f'), MX, 4.2, -9.9);
     // la mezzanine (l'étage) et sa rambarde en verre lumineuse
     box(W, .3, 5, std(0x1a1430, { roughness: .5 }), MX, 4.85, -12.5);
@@ -539,7 +584,7 @@ const Casino = (() => {
     for (const [a, b] of [[X0, 57.8], [62.2, X1]]) { plane(b - a, 1.05, glassM, (a + b) / 2, 5.55, -10.02); box(b - a, .05, .08, basic(0x38e8ff), (a + b) / 2, 6.1, -10.02); box(b - a, .04, .04, basic(0xff2bd6), (a + b) / 2, 4.68, -9.98); }
     // le mur des salles, avec une porte, un panneau lumineux et une affiche par salle
     let xa = X0; for (let k = 0; k < 4; k++) { const c = CI.c(k); plane(c - .8 - xa, 5, wallM, (xa + c - .8) / 2, 7.5, -15); xa = c + .8; plane(1.6, 2.6, wallM, c, 8.7, -15); plane(1.6, 2.4, new THREE.MeshBasicMaterial({ color: 0x14020a, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }), c, 6.2, -15.3);
-      plane(1.7, .4, neon(`SALLE ${k + 1}`, ['#ff2bd6', '#38e8ff', '#ffd23f', '#2bff88'][k], 512, 100), c, 7.75, -14.97); poster(k * 2 + 1, c + 2.1, 6.6, -14.95, 0, .7); }
+      plane(1.7, .4, neon(`SALLE ${k + 1}`, ['#ff2bd6', '#38e8ff', '#ffd23f', '#2bff88'][k], 512, 100), c, 7.75, -14.97); livePoster(k, k * 2 + 1, c + 2.1, 6.6, -14.92, 0, .7); }
     plane(X1 - xa, 5, wallM, (xa + X1) / 2, 7.5, -15);
     // les 4 salles : murs sombres, petites lumières, grand écran avec rideaux, rangées de fauteuils rouges
     const seatG = new THREE.BoxGeometry(.5, .12, .48), backG = new THREE.BoxGeometry(.5, .6, .1), armG = new THREE.BoxGeometry(.06, .25, .45);
@@ -571,6 +616,43 @@ const Casino = (() => {
     plane(2, 2.4, std(0x05030a, { emissive: 0x2a0418 }), 4, 1.2, 13.95, Math.PI);
     plane(2.4, .5, neon('🎬 CINÉMA', '#ff2bd6', 512, 100), 4, 2.75, 13.93, Math.PI);
   }
+  function confiserie() {
+    const plane = (w, h, m, x, y, z, ry = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p); return p; };
+    const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
+    // le mur du fond, rouge et bois
+    box(8.6, 4.4, .2, std(0x5a0c1e, { roughness: .7 }), 70.5, 2.2, 2.55); box(8.6, .12, .25, std(0xd4a24a, { metalness: .8, roughness: .3 }), 70.5, 4.4, 2.6);
+    // les 3 menus lumineux
+    const menu = (title, rows, col) => { const [c, g] = cnv(512, 300); g.fillStyle = '#0a0612'; g.fillRect(0, 0, 512, 300); g.fillStyle = col; g.fillRect(0, 0, 512, 56); g.fillStyle = '#0a0612'; g.font = '900 34px Outfit, Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(title, 256, 30);
+      g.textAlign = 'left'; rows.forEach(([n, p], i) => { g.fillStyle = '#fff'; g.font = '700 28px Outfit, Inter, sans-serif'; g.fillText(n, 24, 92 + i * 50); g.textAlign = 'right'; g.fillStyle = col; g.font = '900 30px Outfit, Inter, sans-serif'; g.fillText(p, 488, 92 + i * 50); g.textAlign = 'left'; }); return new THREE.MeshBasicMaterial({ map: tex(c) }); };
+    plane(2.5, 1.46, menu('🍿 POPCORN', [['Petit', 'offert'], ['Moyen', 'offert'], ['Maxi seau', 'offert'], ['Sucré ou salé', '😋']], '#ffd23f'), 67.6, 3.35, 2.67);
+    plane(2.5, 1.46, menu('🥤 BOISSONS', [['Soda', 'offert'], ['Eau', 'offert'], ['Ice tea', 'offert'], ['Maxi gobelet', '🧊']], '#38e8ff'), 70.5, 3.35, 2.67);
+    plane(2.5, 1.46, menu('🍫 CONFISERIE', [['Bonbons', 'offert'], ['Chocolats', 'offert'], ['Nachos', 'offert'], ['Glace', '🍦']], '#ff5fa2'), 73.4, 3.35, 2.67);
+    // le mur de bonbons (des bocaux de toutes les couleurs)
+    const cols = [0xff2d55, 0xffd23f, 0x2bff88, 0x38e8ff, 0xff8a1f, 0xc64dff, 0xff5fa2, 0xffffff];
+    for (let r = 0; r < 3; r++) { box(4.2, .05, .32, std(0xd4a24a, { metalness: .6, roughness: .3 }), 69.6, .9 + r * .52, 2.82); for (let i = 0; i < 9; i++) { const j = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .4, 12), new THREE.MeshPhysicalMaterial({ color: cols[(i + r * 3) % cols.length], roughness: .15, transmission: .3, transparent: true, opacity: .9 })); j.position.set(67.7 + i * .47, 1.13 + r * .52, 2.82); scene.add(j); } }
+    // la fontaine à soda (4 robinets lumineux) et les gobelets
+    box(1.3, .9, .5, std(0x1a1a22, { metalness: .5, roughness: .3 }), 73, 1.6, 4.45); ['#ff2d55', '#38e8ff', '#ffd23f', '#2bff88'].forEach((c, i) => box(.22, .28, .02, basic(new THREE.Color(c).getHex()), 72.55 + i * .3, 1.75, 4.71));
+    for (let i = 0; i < 5; i++) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(.08, .06, .5, 10), std([0xff2d55, 0xffffff][i % 2])); cup.position.set(68.2 + i * .22, 1.42, 4.6); scene.add(cup); }
+    // un long néon sous le comptoir
+    box(7, .05, .03, basic(0xffd23f), 70.5, .08, 5.32);
+  }
+  // 💺 choisir sa place : le plan de la salle (l'écran en haut), les places prises en rouge
+  const ROWS = 'ABCDEF';
+  const takenSeat = (k, r, i) => { const x = CI.seatX(k, i), z = CI.rowZ(r); return [...avatars.values()].some(a => a.id !== myId() && Math.hypot(a.x - x, a.z - z) < .3); };
+  function seatPanel(k) {
+    const v = info?.cine?.[k], grid = el('div', { class: 'cs-seats' });
+    for (let r = 0; r < 6; r++) { grid.append(el('b', { class: 'cs-row' }, ROWS[r])); for (let i = 0; i < 9; i++) { const t = takenSeat(k, r, i), mine = me.seat && me.seat.k === k && me.seat.r === r && me.seat.i === i;
+      grid.append(el('button', { type: 'button', class: 'cs-seat' + (t ? ' taken' : '') + (mine ? ' mine' : '') + (i === 4 ? ' aisle' : ''), title: t ? 'Place prise' : `Rang ${ROWS[r]}, place ${i + 1}`, disabled: t, onclick: () => { hidePanel(); sitAt(k, r, i); } }, mine ? '😊' : i + 1)); } }
+    showPanel(el('h3', {}, `💺 Salle ${k + 1} : choisis ta place`), v ? el('p', { class: 'help' }, `▶ ${v.title}`) : el('p', { class: 'help' }, 'Pas encore de film : une fois assis, touche « 📺 YouTube » pour en lancer un.'),
+      el('div', { class: 'cs-screen' }, 'ÉCRAN'), grid, el('p', { class: 'help' }, '🟥 place prise · le rang A est le plus près de l\'écran'));
+  }
+  function sitAt(k, r, i) {
+    if (takenSeat(k, r, i)) return toast('😕 Quelqu\'un vient de prendre cette place');
+    const best = { k, r, i, x: CI.seatX(k, i), z: CI.rowZ(r) };
+    me.ride = null; me.lvl = 1; me.seat = best; me.x = best.x; me.z = best.z; me.y = CI.up - .5 + CI.rowH(best.r); me.yaw = 0; mode = 'seat'; hud.joy.classList.add('hidden');
+    socket.emit('cs_move', { x: me.x, z: me.z, y: me.y, yaw: me.yaw, k: 2 }); sCard(); toast(`💺 Rang ${ROWS[r]}, place ${i + 1} : bonne séance !`);
+    if (!info?.cine?.[k]) setTimeout(() => toast(`🎬 Aucun film dans la salle ${k + 1} : touche « 📺 YouTube » pour en lancer un !`), 1400);
+  }
   // les sièges : on prend le plus proche de libre
   function sitDown(k) {
     let best = null, bd = 99;
@@ -586,8 +668,27 @@ const Casino = (() => {
     socket.emit('cs_move', { x: me.x, z: me.z, y: me.y, yaw: me.yaw });
   }
   function cineProgram() {
-    showPanel(el('h3', {}, '🎟️ À l\'affiche au Paradise Ciné'), el('p', { class: 'help' }, 'Prends l\'escalator ⬆ pour monter aux salles. Dans une salle, assieds-toi et choisis le film (n\'importe quelle vidéo YouTube) : tout le monde dans la salle le voit en même temps.'),
-      el('div', { class: 'cs-prog' }, ...[0, 1, 2, 3].map(k => { const v = info?.cine?.[k]; return el('div', { class: 'cs-prog-s' }, el('b', {}, `🎬 Salle ${k + 1}`), el('span', {}, v ? `▶ ${v.title}` : 'Pas encore de film'), v ? el('small', {}, `lancé par ${v.by}`) : null); })));
+    const card = k => { const v = info?.cine?.[k], [c, g] = cnv(256, 380); if (v) drawFilmPoster(g, v, k, () => drawFilmPoster(g, v, k)); else g.drawImage(posterCanvas(k), 0, 0); c.className = 'cs-prog-img';
+      return el('div', { class: 'cs-prog-s' }, c, el('div', {}, el('b', {}, `🎬 Salle ${k + 1}`), el('span', {}, v ? `▶ ${v.title}` : 'Pas encore de film'), v ? el('small', {}, `lancé par ${v.by}`) : null,
+        el('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => seatPanel(k) }, '💺 Choisir ma place'))); };
+    showPanel(el('h3', {}, '🎟️ À l\'affiche au Paradise Ciné'), el('p', { class: 'help' }, 'Choisis ta salle et ta place. Assis, touche « 📺 YouTube » pour lancer un film : tu choisis aussi son affiche, qui s\'affiche partout dans le cinéma.'),
+      el('div', { class: 'cs-prog grid' }, ...[0, 1, 2, 3].map(card)));
+  }
+  // 🖼️ créer l'affiche de son film : l'image, le style, le titre, la phrase d'accroche
+  function posterDesigner(v, salle, edit) {
+    const P = { f: 0, s: 'gala', t: (v.title || '').slice(0, 40), tag: '', ...(v.poster || {}) }, [c, g] = cnv(256, 380); c.className = 'cs-pd-prev';
+    const draw = () => drawFilmPoster(g, { ...v, by: v.by || state.me?.username, poster: P }, salle, draw);
+    const frames = el('div', { class: 'cs-pd-frames' }, ...[0, 1, 2, 3].map(f => el('button', { type: 'button', class: 'cs-pd-f' + (P.f === f ? ' on' : ''), onclick: e => { P.f = f; frames.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); draw(); } }, el('img', { src: `https://i.ytimg.com/vi/${v.videoId}/${FRAMES[f]}.jpg`, alt: '' }))));
+    const styles = el('div', { class: 'cs-pd-styles' }, ...Object.entries(PSTYLES).map(([k, [n, col]]) => el('button', { type: 'button', class: 'btn btn-sm' + (P.s === k ? ' btn-primary' : ''), style: `border-color:${col}`, onclick: e => { P.s = k; styles.querySelectorAll('button').forEach(b => b.classList.remove('btn-primary')); e.currentTarget.classList.add('btn-primary'); draw(); } }, n)));
+    const stop = e => e.stopPropagation();
+    const ti = el('input', { class: 'input', maxlength: 40, value: P.t, placeholder: 'Le titre sur l\'affiche' }), ta = el('input', { class: 'input', maxlength: 50, value: P.tag, placeholder: 'Une phrase d\'accroche (facultatif) : « Le film de l\'année »' });
+    for (const i of [ti, ta]) { i.addEventListener('keydown', stop); i.addEventListener('keyup', stop); i.addEventListener('input', () => { P.t = ti.value; P.tag = ta.value; draw(); }); }
+    const err = el('small', { class: 'help' });
+    const go = async () => { const x = edit ? await ack('cs_poster', { salle, poster: P }) : await ack('cs_video', { ...v, salle, poster: P }); if (x.error) { err.textContent = x.error; return; } hidePanel(); if (!edit) setMute(false); toast(edit ? '🖼️ Nouvelle affiche dans tout le cinéma !' : `🎬 Ton film passe dans la salle ${salle + 1}, avec ton affiche dans le hall !`); };
+    showPanel(el('h3', {}, edit ? '🖼️ Changer l\'affiche' : '🖼️ L\'affiche de ton film'), el('div', { class: 'cs-pd' }, c, el('div', { class: 'cs-pd-side' },
+      el('small', { class: 'help' }, '1. L\'image'), frames, el('small', { class: 'help' }, '2. Le style'), styles, el('small', { class: 'help' }, '3. Le texte'), ti, ta, err,
+      el('button', { type: 'button', class: 'btn btn-primary', style: 'width:100%;margin-top:8px', onclick: go }, edit ? '🖼️ Mettre cette affiche' : '🎬 Lancer le film avec cette affiche'))));
+    draw();
   }
 
   // ---------- 🏬 le Paradise Complex : l'atrium (2 étages), la boîte de nuit, le karting, et les escalators partout ----------
@@ -1674,7 +1775,7 @@ const Casino = (() => {
     goZone(want || 'hall');
   }
   function applyEnter(d) {
-    info = d; info._recv = Date.now(); drinks = d.drinks || {}; people.clear(); for (const p of d.players) people.set(p.id, p);
+    info = d; info._recv = Date.now(); drinks = d.drinks || {}; setTimeout(refreshLive, 0); people.clear(); for (const p of d.players) people.set(p.id, p);
     d.pool.forEach(s => setPool(s)); pk.hole = d.hole; setPoker(d.poker); if (hud.frame) { ytOn = ''; syncVideo(); }
   }
   function close() {
@@ -2001,13 +2102,13 @@ const Casino = (() => {
   socket.on('cs_say', d => { if (active) say(d.id, d.text); });
   socket.on('cs_emote', d => { if (!active) return; say(d.id, d.e); const a = avatars.get(d.id); if (a && d.e === '💃') a.dance = 6; });
   socket.on('kt_board', B => { if (!active || !info) return; info.kart = B; drawTower(); });
-  socket.on('cs_cineset', d => { if (!active || !info) return; info.cine = info.cine || []; info.cine[d.salle] = d.video; info.serverNow = d.serverNow; info._recv = Date.now(); syncVideo(); });
+  socket.on('cs_cineset', d => { if (!active || !info) return; info.cine = info.cine || []; info.cine[d.salle] = d.video; info.serverNow = d.serverNow; info._recv = Date.now(); syncVideo(); refreshLive(); });
   socket.on('cs_videoset', d => { if (!active || !info) return; info.video = d.video; info.serverNow = d.serverNow; info._recv = Date.now(); syncVideo(); });
   socket.on('pl_table', s => { if (active) setPool(s); });
   socket.on('pl_shot', d => { if (active) startShot(d); });
   socket.on('pk_table', P => { if (active) setPoker(P); });
   socket.on('pk_hole', h => { if (!active) return; pk.hole = h; sCard(); if (pk.st) setPoker(pk.st); });
   socket.on('connect', async () => { if (!active) return; const d = await ack('cs_enter', {}); if (d && !d.error && active) applyEnter(d); });
-  return { open, active: () => active && !paused, go: { poolSit, pokerSit, drinkMenu, slotGame, goTo, tp: (x, z) => { me.x = x; me.z = z; }, goCine, goZone, takeKart, boardRide, startStandGame, shoot: (x, y) => gameClick({ clientX: x, clientY: y }), proj: w => { const L = w === 'cans' ? SG.cans.map(c => c.m) : SG.ducks.filter(d => !d.hit).map(d => d.g); return L.map(o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }); }, sg: () => ({ score: SG.score, shots: SG.shots, done: SG.done, down: SG.cans.filter(c => c.p.distanceTo(new THREE.Vector3(...c.home)) > .12).length }), sitDown, me: () => ({ ...me }), set: o => Object.assign(me, o), av: () => { const a = avatars.get(myId()); return a && { cur: a.cur, spd: +(a.spd || 0).toFixed(2), y: +(a.y || 0).toFixed(2), ty: a.ty, w: Object.fromEntries(Object.entries(a.act).map(([k, x]) => [k, [+x.getEffectiveWeight().toFixed(2), x.isRunning(), +x.time.toFixed(2), x.enabled]])) }; } } };
+  return { open, active: () => active && !paused, go: { poolSit, pokerSit, drinkMenu, slotGame, goTo, tp: (x, z) => { me.x = x; me.z = z; }, goCine, goZone, takeKart, boardRide, startStandGame, shoot: (x, y) => gameClick({ clientX: x, clientY: y }), proj: w => { const L = w === 'cans' ? SG.cans.map(c => c.m) : SG.ducks.filter(d => !d.hit).map(d => d.g); return L.map(o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }); }, sg: () => ({ score: SG.score, shots: SG.shots, done: SG.done, down: SG.cans.filter(c => c.p.distanceTo(new THREE.Vector3(...c.home)) > .12).length }), sitDown, seatPanel, sitAt, cineProgram, posterDesigner, me: () => ({ ...me }), set: o => Object.assign(me, o), av: () => { const a = avatars.get(myId()); return a && { cur: a.cur, spd: +(a.spd || 0).toFixed(2), y: +(a.y || 0).toFixed(2), ty: a.ty, w: Object.fromEntries(Object.entries(a.act).map(([k, x]) => [k, [+x.getEffectiveWeight().toFixed(2), x.isRunning(), +x.time.toFixed(2), x.enabled]])) }; } } };
 })();
 window.Casino = Casino;

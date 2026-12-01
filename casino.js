@@ -305,6 +305,9 @@ module.exports = function setupCasino({ outfitOf = () => '', decoOf = () => '', 
       if (!search) return ack(cb, { error: 'Colle plutôt un lien YouTube' });
       try { const r = await search(s); ack(cb, { results: r.slice(0, 8).map(x => ({ videoId: x.videoId, title: x.title, length: x.length || '', channel: x.channel || '' })) }); } catch (e) { ack(cb, { error: 'La recherche ne marche pas pour le moment : colle un lien YouTube' }); }
     });
+    const PSTYLES = ['gala', 'neon', 'action', 'horreur', 'romance', 'sf', 'comedie', 'retro'];
+    const txt = (v, n) => { const x = String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); return modScan ? modScan(x).text : x; };
+    const cleanPoster = P => ({ f: [0, 1, 2, 3].includes(Number(P?.f)) ? Number(P.f) : 0, s: PSTYLES.includes(P?.s) ? P.s : 'gala', t: txt(P?.t, 40), tag: txt(P?.tag, 50) });
     socket.on('cs_video', async (item, cb) => {
       const I = mine(), u = currentUser(); if (!I || !u || !item) return ack(cb, { error: 'Entre d\'abord dans le club' });
       const salle = Number.isInteger(item.salle) && item.salle >= 0 && item.salle < I.cine.length ? item.salle : -1; // une salle du cinéma, ou les écrans du club
@@ -313,7 +316,15 @@ module.exports = function setupCasino({ outfitOf = () => '', decoOf = () => '', 
       const id = ytId(item.videoId || item.url); if (!id) return ack(cb, { error: 'Lien YouTube invalide' });
       if (isEmbeddable && !(await isEmbeddable(id))) return ack(cb, { error: '⚠️ Cette vidéo ne peut pas être lue en dehors de YouTube (son propriétaire l\'interdit). Choisis-en une autre !' });
       const t = String(item.title || 'Vidéo YouTube').slice(0, 120);
-      put({ videoId: id, title: modScan ? modScan(t).text : t, by: u.username, at: now() }); ack(cb, { ok: true });
+      put({ videoId: id, title: modScan ? modScan(t).text : t, by: u.username, byId: u.id, at: now(), ...(salle >= 0 && salle < 4 ? { poster: cleanPoster(item.poster) } : {}) }); ack(cb, { ok: true });
+    });
+    // 🖼️ changer l'affiche du film qui passe (celui qui l'a lancé, ou l'équipe)
+    socket.on('cs_poster', (d, cb) => {
+      const I = mine(), u = currentUser(); if (!I || !u || !d) return ack(cb, { error: 'Entre d\'abord dans le cinéma' });
+      const salle = Number.isInteger(d.salle) && d.salle >= 0 && d.salle < 4 ? d.salle : -1, v = salle >= 0 ? I.cine[salle] : null;
+      if (!v) return ack(cb, { error: 'Aucun film dans cette salle' });
+      if (v.byId !== u.id && !['admin', 'superadmin', 'moderator'].includes(u.role)) return ack(cb, { error: `Seul ${v.by} peut changer l'affiche de son film` });
+      I.cine[salle] = { ...v, poster: cleanPoster(d.poster) }; io.to(room(I.id)).emit('cs_cineset', { salle, video: I.cine[salle], serverNow: now() }); ack(cb, { ok: true });
     });
     // 🏎️ le karting : chaque tour bouclé est envoyé ; on garde le meilleur de chacun (et le record du jour pour tout le site)
     socket.on('kt_lap', (ms, cb) => {

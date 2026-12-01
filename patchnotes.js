@@ -1831,4 +1831,12 @@ module.exports = [
     changed: ['🧍 Les personnages sont à la bonne taille dans les maisons, à l\'échelle des meubles', '🔪 Le mur juste devant toi s\'abaisse aussi'],
     removed: [],
   },
+  {
+    id: 134,
+    date: '2026-12-01',
+    title: 'Le Paradise Ciné : ton affiche, ta place, la grande confiserie 🎬',
+    added: ['🖼️ Quand tu lances un film dans une salle, tu crées son affiche : l\'image (une des 4 images de la vidéo), le style (gala, néon, action, horreur, romance, science-fiction, comédie, rétro), le titre et une phrase d\'accroche', '🎞️ Ton affiche s\'affiche partout dans le cinéma : dans le hall, sur le mur « À l\'affiche » et à côté de la porte de la salle', '💺 Choisis ta place : le plan de la salle (rangs A à F), les places prises en gris', '🍿 Une grande confiserie comme dans les vrais cinémas : menus lumineux, mur de bonbons, fontaine à soda, gobelets', '🎟️ Des bornes dans le hall pour voir les films à l\'affiche et choisir sa salle et sa place'],
+    changed: ['🖼️ Celui qui a lancé le film peut changer son affiche quand il veut'],
+    removed: [],
+  },
 ];

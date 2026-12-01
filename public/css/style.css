@@ -5018,3 +5018,24 @@ body:not(.sc-admin) img, body:not(.sc-admin) video { -webkit-user-drag: none; -w
 .isl-3dh { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; display: block; }
 .isl-3dh.hidden { display: none; }
 .island.view3dh > canvas:not(.isl-3dh):not(.isl-3d):not(.c3-map) { visibility: hidden; }
+/* 🎬 le cinéma : le programme avec les affiches, le plan des places, la création d'affiche */
+.cs-prog.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.cs-prog.grid .cs-prog-s { gap: 6px; }
+.cs-prog-img { width: 100%; aspect-ratio: 256 / 380; height: auto; border-radius: 8px; display: block; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.cs-prog-s .btn { margin-top: 6px; width: 100%; }
+.cs-screen { margin: 6px auto 12px; width: 80%; text-align: center; font: 800 11px Outfit, Inter, sans-serif; letter-spacing: .3em; color: #fff; padding: 4px; border-radius: 50% 50% 6px 6px / 18px 18px 6px 6px; background: linear-gradient(180deg, #fff, #9fd8ff); color: #102030; box-shadow: 0 6px 24px rgba(159,216,255,.55); }
+.cs-seats { display: grid; grid-template-columns: 18px repeat(9, 1fr); gap: 4px; align-items: center; }
+.cs-row { font: 800 12px Outfit, Inter, sans-serif; opacity: .7; text-align: center; }
+.cs-seat { aspect-ratio: 1; min-width: 0; border: 0; border-radius: 6px 6px 3px 3px; background: #9a1028; color: #fff; font: 700 10px Inter, sans-serif; cursor: pointer; box-shadow: inset 0 -4px 0 rgba(0,0,0,.35); transition: transform .1s; }
+.cs-seat:hover:not(:disabled) { transform: translateY(-2px); background: #d41a3a; }
+.cs-seat.aisle { margin-right: 8px; }
+.cs-seat.taken { background: #3a3a44; color: #777; cursor: not-allowed; box-shadow: none; }
+.cs-seat.mine { background: #2bff88; color: #04210f; }
+.cs-pd { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 12px; align-items: start; }
+.cs-pd-prev { width: 100%; aspect-ratio: 256 / 380; height: auto; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.cs-pd-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cs-pd-frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cs-pd-f { padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: none; cursor: pointer; } .cs-pd-f img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; } .cs-pd-f.on { border-color: #ffd23f; }
+.cs-pd-styles { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (max-width: 520px) { .cs-pd { grid-template-columns: 1fr; } .cs-pd-prev { max-width: 170px; margin: 0 auto; } }
+.cs-prog.grid .cs-prog-s > div { display: flex; flex-direction: column; gap: 2px; }
