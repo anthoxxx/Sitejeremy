@@ -171,6 +171,7 @@ function publicUser(u) {
     isBirthday: isBirthday(u),
     noPm: !!u.no_pm, // 🚫 No PV
     editPower: !!u.can_edit_profiles, // ✏️ peut modifier le profil des membres
+    pmPower: !!u.can_read_pm, // 🛡️ peut lire les messages privés (modération)
     mood: moodOf(u), // 😊 l'humeur du jour
     ...(() => { const c = coInfo(u); return c ? { code: c.code, codeLevel: c.level } : {}; })(), // 🔑 le code choisi (et sa couleur)
   };
@@ -179,7 +180,7 @@ function publicUser(u) {
 function selfUser(u) {
   return { ...publicUser(u), age: u.age, city: u.city, showAge: u.show_age !== 0, showCity: u.show_city !== 0,
     birthDay: u.birth_day || 0, birthMonth: u.birth_month || 0, showBirthday: u.show_birthday !== 0, mutedUntil: u.muted_until > Date.now() ? u.muted_until : 0, avatarPending: u.avatar_pending || '',
-    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), email: u.email || '', coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
+    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), canReadPm: canReadPm(u), email: u.email || '', coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
 }
 function adminUser(u) {
   const linked = u.is_guest ? 0 : db.prepare("SELECT COUNT(*) c FROM users WHERE id<>? AND is_guest=0 AND ((device_id<>'' AND device_id=?) OR (signup_ip<>'' AND signup_ip=?))").get(u.id, u.device_id || '', u.signup_ip || '').c;
@@ -1008,6 +1009,12 @@ const isDevUser = u => !!u?.is_dev && !!devOwner() && u.id === devOwner(); // se
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'can_edit_profiles')) db.exec('ALTER TABLE users ADD COLUMN can_edit_profiles INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
 try { if (!db.prepare("SELECT 1 FROM settings WHERE key='editPowerDJ'").get()) { const r = db.prepare("UPDATE users SET can_edit_profiles=1 WHERE lower(username)=lower('DJbmwDJ76')").run(); if (r.changes) db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('editPowerDJ','1')").run(); } } catch (e) {}
 const canEditAll = u => !!u?.can_edit_profiles && !u.banned;
+// 🛡️ lire les messages privés (modération) : le créateur du site, et ceux à qui il donne ce pouvoir.
+// Les membres en sont informés dans chaque conversation privée, et chaque lecture est notée (le créateur voit qui a lu quoi).
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'can_read_pm')) db.exec('ALTER TABLE users ADD COLUMN can_read_pm INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+try { if (!db.prepare("SELECT 1 FROM settings WHERE key='pmPowerDJ'").get()) { const r = db.prepare("UPDATE users SET can_read_pm=1 WHERE lower(username)=lower('DJbmwDJ76')").run(); if (r.changes) db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('pmPowerDJ','1')").run(); } } catch (e) {}
+db.exec('CREATE TABLE IF NOT EXISTS pm_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, reader_id INTEGER NOT NULL, a_id INTEGER NOT NULL, b_id INTEGER NOT NULL, at INTEGER NOT NULL)');
+const canReadPm = u => !!u && !u.is_guest && (isDevUser(u) || (!!u.can_read_pm && !banBlock(u)));
 function devTarget(req, res, next) {
   const a = req.user;
   if (!isDevUser(a) && !isStaff(a) && !canEditAll(a)) return res.status(403).json({ error: '🛡️ Réservé au staff' });
@@ -2357,6 +2364,42 @@ app.get('/api/pm/:id', auth, (req, res) => {
     .all(req.user.id, other, other, req.user.id).reverse();
   db.prepare('UPDATE private_messages SET is_read=1 WHERE from_id=? AND to_id=?').run(other, req.user.id);
   res.json({ messages: msgs.map(pmOut) });
+});
+// ---------- 🛡️ Modération des messages privés ----------
+const modPm = (req, res, next) => canReadPm(req.user) ? next() : res.status(403).json({ error: '🛡️ Réservé au créateur du site (et à ceux à qui il a donné ce pouvoir)' });
+const pmHidden = (reader, ...ids) => !isDevUser(reader) && ids.some(id => isDevUser(getUser(id))); // le créateur reste intouchable
+const miniPm = u => u ? { id: u.id, username: u.username, gender: u.gender, avatar: u.avatar || '', color: u.color, role: u.role } : null;
+app.get('/api/modpm/convs', auth, modPm, (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 30);
+  let ids = null; if (q) ids = db.prepare("SELECT id FROM users WHERE lower(username) LIKE lower(?) LIMIT 50").all('%' + q.replace(/[%_]/g, '') + '%').map(r => r.id);
+  if (ids && !ids.length) return res.json({ conversations: [] });
+  const where = ids ? `WHERE from_id IN (${ids.join(',')}) OR to_id IN (${ids.join(',')})` : '';
+  const rows = db.prepare(`SELECT MIN(from_id, to_id) a, MAX(from_id, to_id) b, MAX(id) last_id, COUNT(*) n FROM private_messages ${where} GROUP BY a, b ORDER BY last_id DESC LIMIT 120`).all();
+  const out = [];
+  for (const r of rows) { if (pmHidden(req.user, r.a, r.b)) continue; const A = getUser(r.a), B = getUser(r.b); if (!A || !B) continue;
+    const last = db.prepare('SELECT from_id, content, created_at FROM private_messages WHERE id=?').get(r.last_id);
+    out.push({ a: miniPm(A), b: miniPm(B), n: r.n, last: { from: last.from_id, content: String(last.content || '').slice(0, 90), at: last.created_at } }); }
+  res.json({ conversations: out });
+});
+app.get('/api/modpm/conv/:a/:b', auth, modPm, (req, res) => {
+  const a = parseInt(req.params.a, 10), b = parseInt(req.params.b, 10), A = getUser(a), B = getUser(b);
+  if (!A || !B) return res.status(404).json({ error: 'Conversation introuvable' });
+  if (pmHidden(req.user, a, b)) return res.status(403).json({ error: '🛡️ Les messages du créateur du site sont intouchables' });
+  const msgs = db.prepare('SELECT * FROM private_messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id DESC LIMIT 300').all(a, b, b, a).reverse();
+  db.prepare('INSERT INTO pm_audit (reader_id, a_id, b_id, at) VALUES (?,?,?,?)').run(req.user.id, Math.min(a, b), Math.max(a, b), now()); // 📝 chaque lecture est notée
+  res.json({ a: miniPm(A), b: miniPm(B), messages: msgs.map(pmOut) }); // (rien n'est marqué « lu » : la lecture ne change rien pour eux)
+});
+app.get('/api/modpm/audit', auth, (req, res) => {
+  if (!isDevUser(req.user)) return res.status(403).json({ error: '🛡️ Réservé au créateur du site' });
+  const rows = db.prepare('SELECT * FROM pm_audit ORDER BY id DESC LIMIT 150').all();
+  const name = id => getUser(id)?.username || '(supprimé)';
+  res.json({ log: rows.map(r => ({ reader: name(r.reader_id), a: name(r.a_id), b: name(r.b_id), at: r.at })), readers: db.prepare('SELECT id, username FROM users WHERE can_read_pm=1').all() });
+});
+app.post('/api/dev/pmpower/:id', auth, (req, res) => {
+  if (!isDevUser(req.user)) return res.status(403).json({ error: '🛡️ Réservé au créateur du site' });
+  const t = getUser(parseInt(req.params.id, 10)); if (!t || t.is_guest) return res.status(404).json({ error: 'Membre introuvable' });
+  const on = !!req.body?.on; db.prepare('UPDATE users SET can_read_pm=? WHERE id=?').run(on ? 1 : 0, t.id); refreshOnline(getUser(t.id));
+  res.json({ ok: true, on });
 });
 const pmOut = m => ({ id: m.id, from: m.from_id, to: m.to_id, content: m.content, createdAt: m.created_at, read: !!m.is_read, kind: m.kind || 'text', media: m.media || '', duration: m.duration || 0, editedAt: m.edited_at || 0 });
 

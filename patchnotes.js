@@ -1855,4 +1855,12 @@ module.exports = [
     changed: ['↗️ Les escalators : plus besoin d\'être pile en face pour monter, on prend celui qui est le plus proche (au cinéma et dans l\'atrium)', '⬇️ En haut, il suffit d\'avancer vers la rambarde à côté de l\'escalator pour redescendre', '🧱 Le bas des escalators du cinéma ne bloque plus le passage', '🪜 Les marches des escalators ne disparaissent plus selon l\'angle de la caméra (pareil pour les fauteuils, les poissons de l\'aquarium et les ampoules de la fête foraine)'],
     removed: [],
   },
+  {
+    id: 137,
+    date: '2026-12-01',
+    title: 'Messages privés : la modération veille 🛡️',
+    added: ['🛡️ Pour la sécurité de tous (harcèlement, menaces, arnaques…), la modération du site peut lire les messages privés. C\'est rappelé en haut de chaque conversation privée'],
+    changed: [],
+    removed: [],
+  },
 ];

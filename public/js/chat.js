@@ -449,7 +449,7 @@ async function openPm(user) {
   $('headProfile').onclick = () => openProfile(user.id);
   renderRoomHead();
   setPlaceholder(`Message privé à ${user.username}…`, `À ${user.username}…`);
-  $('messages').replaceChildren(el('div', { class: 'sys' }, 'Conversation privée avec ' + user.username));
+  $('messages').replaceChildren(el('div', { class: 'sys' }, 'Conversation privée avec ' + user.username), el('div', { class: 'sys pm-notice' }, '🛡️ Pour la sécurité de tous, la modération du site peut lire les messages privés (harcèlement, menaces, arnaques…).'));
   renderConvs(); renderRooms(); closeDrawers();
   document.dispatchEvent(new CustomEvent('viewchange'));
   try {
@@ -709,6 +709,7 @@ function toggleUserMenu() {
     !state.me.isGuest ? item('💰', 'Mes pièces et la boutique', () => Shop.open(), 'mobile-only') : null,
     item('🛡️', 'Équipe de modération', () => Team.open()),
     isStaff() ? item('🛡️', 'Administration', () => { location.href = '/admin'; }) : null,
+    state.me.canReadPm ? item('🛡️', 'Messages privés (modération)', () => ModPm.open()) : null,
     item('🔔', 'Sons d\'arrivée (klaxon, fanfare…)', () => JoinSounds.open()),
     item('💡', 'Néons (autour du site et de « Message »)', () => SiteNeon.open()),
     item('♿', 'Accessibilité (voir, entendre, parler)', () => A11y.open()),
