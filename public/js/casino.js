@@ -103,6 +103,9 @@ const Casino = (() => {
     // des lustres
     for (const [x, z] of [[-5, 3.5], [7.5, 3.5], [0, -5], [0, 9]]) chandelier(x, z);
     buildBowling(); buildLaser(); buildBar(); POOLS.forEach((p, i) => buildPool(i, p)); buildPoker(); buildSlots(); buildLounge(); buildParty(); buildCinema(); buildHall(); buildNight(); buildKart(); buildAqua(); buildZoo(); buildFair();
+    // les objets dessinés en série (marches d'escalator, fauteuils, poissons, ampoules…) bougent ou sont placés après coup : on les dessine toujours,
+    // sinon la 3D croit parfois qu'ils sont hors de l'écran et ils disparaissent selon l'angle de la caméra
+    const noCull = o => { if (o.isInstancedMesh) o.frustumCulled = false; }; scene.traverse(noCull); for (const g of Object.values(ZG)) g?.traverse?.(noCull);
     // les reflets
     const pm = new THREE.PMREMGenerator(R), env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: 0x24121e, side: THREE.BackSide })));
     for (const [x, y, z, c] of [[3, 4, 2, 0xff2bd6], [-3, 4, 6, 0x38e8ff], [0, 6, -4, 0xfff0d0], [0, -3, 0, 0x301018]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ color: c })); s.position.set(x, y, z); env.add(s); }
@@ -724,7 +727,7 @@ const Casino = (() => {
     }
     addPlane(1.2, .3, neon(e.dir > 0 ? '⬆ MONTÉE' : '⬇ DESCENTE', e.dir > 0 ? '#38e8ff' : '#ff2bd6', 512, 90), e.x, 2.4, e.z0 + .9, Math.PI);
     const NS = Math.round(D * 3), steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1.05, .14, .42), std(0x8a8f99, { metalness: .85, roughness: .3 }), NS), edge = new THREE.InstancedMesh(new THREE.BoxGeometry(1.05, .02, .04), basic(0xffd23f), NS);
-    (BG || scene).add(steps, edge); const qq = new THREE.Object3D(); let off = 0;
+    steps.frustumCulled = edge.frustumCulled = false; (BG || scene).add(steps, edge); const qq = new THREE.Object3D(); let off = 0;
     anims.push(dt => { if (me.zone !== e.zone) return; off = (off + dt * 1.9 / (D + 1.4) * e.dir + 1) % 1;
       for (let i = 0; i < NS; i++) { const u = (i / NS + off) % 1, z = e.z0 + .7 - u * (D + 1.4), y = Math.max(0, Math.min(1, (e.z0 - z) / D)) * e.h; qq.position.set(e.x, y + .02, z); qq.updateMatrix(); steps.setMatrixAt(i, qq.matrix); qq.position.set(e.x, y + .095, z + .2); qq.updateMatrix(); edge.setMatrixAt(i, qq.matrix); }
       steps.instanceMatrix.needsUpdate = true; edge.instanceMatrix.needsUpdate = true; });

@@ -1852,7 +1852,7 @@ module.exports = [
     date: '2026-12-01',
     title: 'Les escalators du cinéma réparés ↗️',
     added: [],
-    changed: ['↗️ Les escalators : plus besoin d\'être pile en face pour monter, on prend celui qui est le plus proche (au cinéma et dans l\'atrium)', '⬇️ En haut, il suffit d\'avancer vers la rambarde à côté de l\'escalator pour redescendre', '🧱 Le bas des escalators du cinéma ne bloque plus le passage'],
+    changed: ['↗️ Les escalators : plus besoin d\'être pile en face pour monter, on prend celui qui est le plus proche (au cinéma et dans l\'atrium)', '⬇️ En haut, il suffit d\'avancer vers la rambarde à côté de l\'escalator pour redescendre', '🧱 Le bas des escalators du cinéma ne bloque plus le passage', '🪜 Les marches des escalators ne disparaissent plus selon l\'angle de la caméra (pareil pour les fauteuils, les poissons de l\'aquarium et les ampoules de la fête foraine)'],
     removed: [],
   },
 ];
