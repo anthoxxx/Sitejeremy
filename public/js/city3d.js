@@ -374,10 +374,19 @@ const City3D = (() => {
     const t = tex(c), te = tex(e);
     const m = STD({ map: t, emissiveMap: te, emissive: new THREE.Color('#ffffff'), emissiveIntensity: .6, roughness: .5, metalness: .1 }); glowMats.push(m); m.userData.sign = true; m.userData.store = true; return m;
   }
+  // une enseigne bien nette : grande image, lettres claires (cœur presque blanc, halo de la couleur), fond sombre, contour de couleur
+  const signCache = new Map();
   function signMat(text, col) {
-    const [c, g] = cnv(512, 128); g.fillStyle = 'rgba(12,10,20,.92)'; rr(g, 6, 6, 500, 116, 18); g.fill(); g.strokeStyle = col; g.lineWidth = 5; g.stroke();
-    g.font = '900 54px Outfit, Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = 18; g.fillStyle = col; g.fillText(text, 256, 66, 470);
-    const t = tex(c); return new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false });
+    const key = text + '|' + col; if (signCache.has(key)) return signCache.get(key);
+    const W = 1024, Hh = 256, [c, g] = cnv(W, Hh), light = (() => { const k = new THREE.Color(col).lerp(new THREE.Color('#ffffff'), .55); return '#' + k.getHexString(); })();
+    g.fillStyle = 'rgba(10,8,18,.95)'; rr(g, 8, 8, W - 16, Hh - 16, 36); g.fill(); g.strokeStyle = col; g.lineWidth = 10; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 3; rr(g, 22, 22, W - 44, Hh - 44, 26); g.stroke();
+    let size = 132; g.font = `900 ${size}px Outfit, Inter, "Noto Color Emoji", sans-serif`; while (g.measureText(text).width > W - 90 && size > 56) { size -= 6; g.font = `900 ${size}px Outfit, Inter, "Noto Color Emoji", sans-serif`; }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = col; g.shadowBlur = 26; g.fillStyle = col; g.fillText(text, W / 2, Hh / 2 + 6); // le halo
+    g.shadowBlur = 8; g.fillStyle = light; g.fillText(text, W / 2, Hh / 2 + 6); g.shadowBlur = 0; // les lettres, bien lisibles
+    const t = tex(c); t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+    const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }); signCache.set(key, m); return m;
   }
   // =====================================================================================================
   // 🌍 LA VILLE DU BORD DE MER (le plan est dans citymap.js) : la mer et sa plage, les routes qui tournent,
@@ -851,7 +860,8 @@ const City3D = (() => {
         box(b.x, b.y, 0, b.w, FLOOR * 1.1, b.d, b.ang, k => k === 0 ? 'shop:' + b.k : 'f:podium:' + NEWSTYLE.podium[0], null, { u1: true, fl: FLOOR * 1.1 });
         box(b.x, b.y, FLOOR * 1.1, b.w, h - FLOOR * 1.1, b.d, b.ang, up, 'flat', { v0: 0 });
         box(b.x, b.y, h, b.w + 6, 6, b.d + 6, b.ang, 'trim', 'trim');
-        const col = (A.SHOP_TYPES[b.k] || [])[2] || '#ff4fd8'; box(b.x + fx * (b.d / 2 + 16), b.y + fz * (b.d / 2 + 16), FLOOR * .95, b.w - 10, 4, 34, b.ang, 'c:' + col, 'c:' + col); // l'auvent
+        const [nm, ic, col] = A.SHOP_TYPES[b.k] || ['Boutique', '🏪', '#ff4fd8']; box(b.x + fx * (b.d / 2 + 16), b.y + fz * (b.d / 2 + 16), FLOOR * .95, b.w - 10, 4, 34, b.ang, 'c:' + col, 'c:' + col); // l'auvent
+        { const w = Math.min(b.w - 30, 360); signAt(`${ic} ${nm.toUpperCase()}`, col, b.x + fx * (b.d / 2 + 4), b.y + fz * (b.d / 2 + 4), FLOOR * 1.1 + w / 8 + 8, b.ang, w, w / 4); } // l'enseigne lumineuse, bien lisible
       }
     }
   }
