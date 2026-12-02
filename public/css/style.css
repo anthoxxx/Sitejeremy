@@ -5066,3 +5066,19 @@ body.duo-room #headTitle { color: #9fefff; text-shadow: 0 0 6px #5fd8ff, 0 0 16p
 @keyframes duoTitle { 50% { text-shadow: 0 0 10px #5fd8ff, 0 0 26px #5fd8ff, 0 0 44px #38c8ff; } }
 body.duo-room #messages { background: radial-gradient(ellipse at 50% 0%, rgba(95,216,255,.12), transparent 60%); }
 @media (prefers-reduced-motion: reduce) { .msg.msg-neon, body.duo-room #headTitle { animation: none; } }
+/* 💼 les missions de la Ville */
+.c3-mis { position: absolute; right: 14px; top: calc(404px + env(safe-area-inset-top)); z-index: 6; border-radius: 999px; padding: 8px 14px; font-weight: 800; background: linear-gradient(135deg, #ffb02e, #ff5f3a); color: #1a0a00; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 4px 16px rgba(255,140,40,.4); }
+.c3-mis.hidden { display: none; }
+@media (max-width: 700px) { .c3-mis { top: auto; bottom: calc(468px + env(safe-area-inset-bottom)); right: auto; left: 10px; padding: 7px 12px; font-size: .85rem; } }
+.ms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
+.ms-card { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,176,46,.35); color: inherit; cursor: pointer; transition: transform .12s, background .12s; }
+.ms-card:hover { transform: translateY(-2px); background: rgba(255,176,46,.12); } .ms-card b { font-size: 1rem; } .ms-card small { opacity: .78; } .ms-card em { font-style: normal; color: #ffd23f; font-weight: 800; font-size: .85rem; }
+.ms-today { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 10px; } .ms-bar { flex: 1; height: 8px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; } .ms-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #ff5f3a); }
+.ms-hud { position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 7; width: min(420px, calc(100% - 24px)); background: rgba(16,10,30,.88); border: 1px solid rgba(255,176,46,.55); border-radius: 16px; padding: 8px 12px; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.4); backdrop-filter: blur(6px); }
+.ms-hud .ms-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .ms-hud b { font-size: .95rem; } .ms-hud .ms-time { font: 800 .95rem "Courier New", monospace; color: #ffd23f; } .ms-hud .ms-time.late { color: #ff5f5f; }
+.ms-hud p { margin: 4px 0 0; font-size: .88rem; } .ms-hud small { opacity: .75; } .ms-hud .ms-say { margin-top: 6px; padding: 6px 10px; border-radius: 12px; background: #fff; color: #1c1430; font-size: .85rem; }
+.ms-steps { display: flex; gap: 4px; margin-top: 6px; } .ms-steps i { flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,.18); } .ms-steps i.ok { background: #2bff88; } .ms-steps i.now { background: #ffd23f; }
+.ms-fix { text-align: center; } .ms-gauge { position: relative; height: 26px; border-radius: 999px; background: linear-gradient(90deg, #ff3b30 0 35%, #2bff88 35% 65%, #ff3b30 65%); margin: 14px 0; overflow: hidden; }
+.ms-gauge i { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 8px #fff; border-radius: 3px; }
+.ms-planks { display: flex; justify-content: center; gap: 6px; font-size: 1.6rem; margin: 8px 0; } .ms-hit { font-size: 1.3rem; padding: 12px 28px; }
+.ms-end { text-align: center; } .ms-end .ms-big { font-size: 3rem; } .ms-end .ms-pay { font-size: 1.6rem; font-weight: 900; color: #ffd23f; } .ms-stars { font-size: 1.6rem; letter-spacing: .1em; }

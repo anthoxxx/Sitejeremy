@@ -236,13 +236,17 @@
     else if (k === 'roue') P = { key: k, x: PIER.x, y: PIER.y1 - 520, b: null, style: 'roue', ang: -Math.PI / 2 };
     else if (k === 'patchnote') { const x = 900 * K, y = coastY(900 * K) - 260; P = { key: k, x: x + 160, y, b: { x, y: y - 40, w: 150, d: 150, ang: 0 }, style: 'phare', floors: 0 }; }
     else {
-      const r = R(rn); if (!r) continue; const L = lot(r, r.len * t, side, w, d);
+      const r = R(rn); if (!r) continue; const L = lot(r, r.len * t, side, w, d, style === 'station' ? 380 : 40); // ⛽ la station est en retrait : sa piste avec les pompes est devant
       if (!w) { const p = at(r, r.len * t), off = style === 'plage' ? r.w / 2 + 520 : 0; P = { key: k, x: p.x + p.nx * side * off, y: p.y + p.ny * side * off, b: null, style, ang: p.ang }; }
       else P = { key: k, x: L.door[0], y: L.door[1], b: { ...L.b, floors, style }, style, ang: L.b.ang };
+      if (style === 'station') { const fx = Math.sin(L.b.ang), fy = -Math.cos(L.b.ang); P.x = L.b.x + fx * (d / 2 + 30); P.y = L.b.y + fy * (d / 2 + 30); P.pad = { x: L.b.x + fx * (d / 2 + 190), y: L.b.y + fy * (d / 2 + 190), ang: L.b.ang, w: w + 220, d: 360 }; }
     }
     PLACES.push(P);
   }
   const placeOf = k => PLACES.find(p => p.key === k);
+  // ⛽ la piste de la station (rien ne pousse dessus : ni arbre, ni lampadaire, ni voiture garée)
+  const PAD = PLACES.find(p => p.pad)?.pad || null;
+  const onPad = (x, y, m = 0) => { if (!PAD) return false; const dx = x - PAD.x, dy = y - PAD.y, c = Math.cos(PAD.ang), s = Math.sin(PAD.ang), u = dx * c + dy * s, v = -dx * s + dy * c; return Math.abs(u) < PAD.w / 2 + m && Math.abs(v) < PAD.d / 2 + m; };
 
   // ---------- 🌴 les palmiers et les arbres, les lampadaires (rangés le long des routes) ----------
   const deco = { trees: [], lamps: [], benches: [], umbrellas: [], boats: [] };
@@ -264,6 +268,8 @@
     const free = (b, margin = SW + 8) => {
       for (const [x, y] of corners(b)) { if (x < 100 || x > W - 100 || y < 100 || y > H - 100) return false; if (inWater(x, y) || riverD(x, y) < RIVER.w / 2 + 80) return false; const n = roadNear(x, y); if (n && n.e < margin) return false; }
       if (hyp(b.x - PLAZA.x, b.y - PLAZA.y) < PLAZA.r + 260 + b.r) return false;
+      if (PAD && b.style !== 'station') { if (corners(b).some(([x, y]) => onPad(x, y, 30)) || onPad(b.x, b.y, 30)) return false; const c = Math.cos(PAD.ang), sn = Math.sin(PAD.ang), cb = Math.cos(b.ang), sb = Math.sin(b.ang);
+        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]]) { const x = PAD.x + c * u * PAD.w / 2 - sn * v * PAD.d / 2, y = PAD.y + sn * u * PAD.w / 2 + c * v * PAD.d / 2, dx = x - b.x, dy = y - b.y; if (Math.abs(dx * cb + dy * sb) < b.w / 2 + 30 && Math.abs(-dx * sb + dy * cb) < b.d / 2 + 30) return false; } } // ⛽ pas sur la piste de la station
       if (((b.x - LAKE.x) / (LAKE.rx + 200 + b.r)) ** 2 + ((b.y - LAKE.y) / (LAKE.ry + 200 + b.r)) ** 2 < 1) return false;
       const list = bgrid.get(key(Math.floor(b.x / BC), Math.floor(b.y / BC))) || [];
       for (const o of list) if (hyp(o.x - b.x, o.y - b.y) < o.r + b.r + 20 && sat(o, b)) return false;
@@ -308,11 +314,11 @@
     const trees = [], lamps = [];
     // rien ne doit tomber sur une route (ni sur son trottoir) : on vérifie toutes les routes, sauf celle qu'on longe
     const offRoads = (x, y, m, skip) => { for (const r of ROADS) { if (r === skip) continue; for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1]; if (segDist(x, y, a[0], a[1], b[0], b[1])[0] - r.w / 2 < m) return false; } } return true; };
-    const treeFree = (x, y, m = 30) => !inWater(x, y) && !B.some(b => hyp(b.x - x, b.y - y) < b.r + m) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 40);
+    const treeFree = (x, y, m = 30) => !onPad(x, y, 40) && !inWater(x, y) && !B.some(b => hyp(b.x - x, b.y - y) < b.r + m) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 40);
     for (const r of ROADS) {
       if (r.kind === 'blvd') for (let s = 100; s < r.len; s += 230) { const p = at(r, s); if (treeFree(p.x, p.y, -9999) && !JUNCTIONS.some(J => hyp(J.x - p.x, J.y - p.y) < J.r + 90) && !onBridge(p.x, p.y) && offRoads(p.x, p.y, SW + 30, r)) trees.push({ x: p.x, y: p.y, s: .9 + rnd() * .3, kind: 'palm' }); }
       const stepL = r.kind === 'hwy' ? 900 : 760;
-      for (let s = 80; s < r.len; s += stepL) for (const side of [1, -1]) { const p = at(r, s + (side > 0 ? 0 : stepL / 2)), o = r.w / 2 + 14; const x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (walk(x, y) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 60) && !onBridge(x, y) && offRoads(x, y, SW + 10, r)) lamps.push({ x, y, ang: p.ang + (side > 0 ? -Math.PI / 2 : Math.PI / 2) }); }
+      for (let s = 80; s < r.len; s += stepL) for (const side of [1, -1]) { const p = at(r, s + (side > 0 ? 0 : stepL / 2)), o = r.w / 2 + 14; const x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (walk(x, y) && !onPad(x, y, 30) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 60) && !onBridge(x, y) && offRoads(x, y, SW + 10, r)) lamps.push({ x, y, ang: p.ang + (side > 0 ? -Math.PI / 2 : Math.PI / 2) }); }
       if (r.kind !== 'hwy') for (let s = 200; s < r.len; s += 300) for (const side of [1, -1]) { const p = at(r, s), o = r.w / 2 + SW + 26, x = p.x + p.nx * side * o, y = p.y + p.ny * side * o, dd = district(x, y); if (dd === 'commercial') continue; if (rnd() < .35 && treeFree(x, y) && walk(x, y) && offRoads(x, y, SW + 20)) trees.push({ x, y, s: .7 + rnd() * .35, kind: dd === 'beach' || dd === 'seaside' || dd === 'marina' ? 'palm' : 'tree' }); }
     }
     // la plage : des palmiers, des parasols, des transats, des postes de maître-nageur
@@ -326,9 +332,9 @@
     for (let i = 0; i < 6; i++) boats.push({ x: (2000 + i * 2600) * K + rnd() * 800, y: coastY((2000 + i * 2600) * K) + 1100 + rnd() * 1100, a: rnd() * 6.28, kind: 3, s: 1.4 });
     // 🅿️ des voitures garées le long des rues des quartiers
     const parked = [];
-    for (const r of ROADS) { if (r.kind !== 'street') continue; for (let s = 150; s < r.len - 150; s += 220 + rnd() * 300) { if (rnd() < .45) continue; const side = rnd() < .5 ? 1 : -1, p = at(r, s), o = r.w / 2 - 18, x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 120) || onBridge(x, y) || inWater(x, y) || !offRoads(x, y, 60, r)) continue; if (PLACES.some(P => hyp(P.x - x, P.y - y) < 160) || shops.some(o2 => hyp(o2.x - x, o2.y - y) < 120)) continue; parked.push({ x, y, ang: p.ang + (side < 0 ? Math.PI : 0), c: Math.floor(rnd() * 10) }); } }
+    for (const r of ROADS) { if (r.kind !== 'street') continue; for (let s = 150; s < r.len - 150; s += 220 + rnd() * 300) { if (rnd() < .45) continue; const side = rnd() < .5 ? 1 : -1, p = at(r, s), o = r.w / 2 - 18, x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 120) || onBridge(x, y) || inWater(x, y) || onPad(x, y, 60) || !offRoads(x, y, 60, r)) continue; if (PLACES.some(P => hyp(P.x - x, P.y - y) < 160) || shops.some(o2 => hyp(o2.x - x, o2.y - y) < 120)) continue; parked.push({ x, y, ang: p.ang + (side < 0 ? Math.PI : 0), c: Math.floor(rnd() * 10) }); } }
     // 🥤 les distributeurs de snacks (ouverts jour et nuit) : sur les trottoirs, sur la plage, à la station, sur la grande place
-    const vending = [], vfree = (x, y) => walk(x, y) && offRoads(x, y, 12) && !inWater(x, y) && !B.some(b => hyp(b.x - x, b.y - y) < b.r + 25) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 60) && !vending.some(v => hyp(v.x - x, v.y - y) < 1400) && !shops.some(o => hyp(o.x - x, o.y - y) < 120) && !PLACES.some(P => hyp(P.x - x, P.y - y) < 140);
+    const vending = [], vfree = (x, y) => walk(x, y) && !onPad(x, y, 40) && offRoads(x, y, 12) && !inWater(x, y) && !B.some(b => hyp(b.x - x, b.y - y) < b.r + 25) && !JUNCTIONS.some(J => hyp(J.x - x, J.y - y) < J.r + 60) && !vending.some(v => hyp(v.x - x, v.y - y) < 1400) && !shops.some(o => hyp(o.x - x, o.y - y) < 120) && !PLACES.some(P => hyp(P.x - x, P.y - y) < 140);
     for (const r of ROADS) { if (r.kind === 'hwy' || r.kind === 'ring') continue; for (let s = 400; s < r.len - 400; s += 700) for (const side of [1, -1]) { const p = at(r, s), o = r.w / 2 + SW - 14, x = p.x + p.nx * side * o, y = p.y + p.ny * side * o; if (vfree(x, y)) vending.push({ x, y, ang: p.ang + (side < 0 ? Math.PI : 0) }); } }
     for (let x = 2500; x < W - 1500; x += 2600) { const y = coastY(x) - 520; if (vfree(x, y) && !(x > 14600 * K && x < 17600 * K)) vending.push({ x, y, ang: 0 }); }
     BUILT = { buildings: B, shops, trees, lamps, umbrellas, towers, boats, parked, corners, vending };
@@ -347,6 +353,6 @@
   const setOwner = f => { ownerId = f; };
   const shopsOpen = (name = '', uid) => { if (ALWAYS.includes(name)) return true; if (uid == null && typeof state !== 'undefined') uid = state.me?.id; if (uid && uid === ownerId()) return true; return parisHour() >= OPEN_H && parisHour() < CLOSE_H; };
   const closedMsg = () => `🔒 C'est fermé ! Les commerces ouvrent à ${OPEN_H} h et ferment à ${CLOSE_H} h. Reviens demain matin 🌅`;
-  const CityMap = { shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
+  const CityMap = { PAD, onPad, shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
   if (typeof module !== 'undefined' && module.exports) module.exports = CityMap; else root.CityMap = CityMap;
 })(typeof window !== 'undefined' ? window : globalThis);

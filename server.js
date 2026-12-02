@@ -3133,6 +3133,7 @@ app.post('/api/candles', (req, res) => {
 });
 // 🔧 Le Garage Paradise : peinture, néons et jantes de la voiture 3D
 const Garage = require('./garage')({ db, coins: Coins, emitToUser: (...a) => emitToUser(...a), onChange: uid => { try { Island.refreshPet(uid); } catch (e) {} } });
+require('./missions')({ app, auth, coins: Coins }); // 💼 les missions de la Ville (taxi, VTC, livraisons, petits boulots…)
 Garage.routes(app, auth);
 const reward = (id, key, ...rest) => {
   // les jeux comptent aussi pour les quêtes du jour et les succès

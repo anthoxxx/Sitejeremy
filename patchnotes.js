@@ -19,4 +19,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 140,
+    date: '2026-12-02',
+    title: 'Une vraie station-service et des missions dans la Ville 💼⛽',
+    added: ['⛽ La station-service est une vraie station : un grand auvent, 3 îlots avec 6 pompes, le totem des prix au bord de la route, des bornes de recharge électrique et un gonfleur', '🧮 Gare-toi à côté d\'une pompe et touche « Plein » sur le CarPlay : l\'écran de la pompe compte les litres et les euros', '💼 Les missions (bouton « 💼 Missions » dans la Ville) : 🚕 taxi, 🚘 chauffeur VTC (note sur 5 étoiles), 🍔 livreur Paradise Eats, 📦 facteur, 💐 livreur de fleurs, 💊 urgence pharmacie, 🔨 réparer une clôture, 🧹 nettoyer la plage, 🐕 promener un chien', '🗺️ Le GPS te guide, une colonne de lumière montre où aller, les clients te parlent pendant le trajet, et tu es payé à la fin (plus si tu es rapide, avec un pourboire)'],
+    changed: [],
+    removed: [],
+  },
 ];
