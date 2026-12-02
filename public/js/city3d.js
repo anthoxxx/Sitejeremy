@@ -563,7 +563,7 @@ const City3D = (() => {
     const [cc, cg] = cnv(256, 128); for (let i = 0; i < 24; i++) { const x = 40 + rnd() * 176, y = 50 + rnd() * 40, r = 18 + rnd() * 30, grd = cg.createRadialGradient(x, y, 2, x, y, r); grd.addColorStop(0, 'rgba(255,255,255,.95)'); grd.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = grd; cg.beginPath(); cg.arc(x, y, r, 0, 7); cg.fill(); }
     const ct = tex(cc);
     for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, fog: false, depthWrite: false, opacity: .85 })); const a = rnd() * 6.28, r = 9000 + rnd() * 12000; s.position.set(CM.W / 2 + Math.cos(a) * r, 4000 + rnd() * 3000, CM.H / 2 + Math.sin(a) * r); s.scale.set(5000 + rnd() * 4000, 1800 + rnd() * 1200, 1); scene.add(s); clouds.push(s); }
-    if (XMAS()) snowMats(M2);
+    if (XMAS()) { snowMats(M2); const Mk = CM.xmasMarket(); BD.trees = BD.trees.filter(t => Math.hypot(t.x - Mk.x, t.y - Mk.y) > 560); }
     ground(M2); roads(M2); buildings(M2); places(M2); nature(M2); props(M2); mountains();
     if (XMAS()) try { xmasDecor(); } catch (e) { console.warn('Noël 3D', e); }
     // tout ce qu'on a construit devient quelques gros objets
@@ -609,7 +609,7 @@ const City3D = (() => {
     BD.lamps.forEach((l, i) => { q.position.set(l.x, 150, l.y); q.rotation.set(0, -l.ang, 0); q.updateMatrix(); wreaths.setMatrixAt(i, q.matrix); q.position.y = 162; q.updateMatrix(); bows.setMatrixAt(i, q.matrix); });
     wreaths.frustumCulled = bows.frustumCulled = false; scene.add(wreaths, bows);
     // 🎄 le grand sapin de la place, avec ses boules, sa guirlande et son étoile
-    const tree = new THREE.Group(); tree.position.set(T.x, 0, T.y);
+    const tree = new THREE.Group(); tree.position.set(T.x, 26, T.y);
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(18, 24, 70, 10), ST(0x5a3a1e)); trunk.position.y = 35; tree.add(trunk);
     const green = ST(0x1d6b3a, { roughness: .9 });
     for (let k = 0; k < 6; k++) { const r = 150 - k * 22, h = 150, cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 18), green); cone.position.y = 70 + k * 85 + h / 2; cone.castShadow = SH; tree.add(cone); const sn = new THREE.Mesh(new THREE.ConeGeometry(r * .7, 24, 18, 1, true), ST(0xffffff)); sn.position.y = 70 + k * 85 + h - 12; tree.add(sn); }
@@ -617,27 +617,34 @@ const City3D = (() => {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const [c, g] = cnv(128, 128); const gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,240,160,1)'); gr.addColorStop(1, 'rgba(255,220,100,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c); })(), transparent: true, depthWrite: false, toneMapped: false })); glow.scale.set(220, 220, 1); glow.position.copy(star.position); tree.add(glow);
     scene.add(tree); xmasTree3d = tree;
     const balls = [], tl = [];
-    for (let i = 0; i < 140; i++) { const y = 90 + Math.random() * 560, r = Math.max(10, 150 - (y - 70) * .24) * .92, a = Math.random() * 6.28; balls.push([T.x + Math.cos(a) * r, y, T.y + Math.sin(a) * r, i]); }
-    for (let i = 0; i < 360; i++) { const y = 80 + i * 1.65, r = Math.max(6, 150 - (y - 70) * .24) * .96, a = i * .42; tl.push([T.x + Math.cos(a) * r, y, T.y + Math.sin(a) * r, i]); }
+    for (let i = 0; i < 140; i++) { const y = 116 + Math.random() * 560, r = Math.max(10, 150 - (y - 96) * .24) * .92, a = Math.random() * 6.28; balls.push([T.x + Math.cos(a) * r, y, T.y + Math.sin(a) * r, i]); }
+    for (let i = 0; i < 360; i++) { const y = 106 + i * 1.65, r = Math.max(6, 150 - (y - 96) * .24) * .96, a = i * .42; tl.push([T.x + Math.cos(a) * r, y, T.y + Math.sin(a) * r, i]); }
     lights(balls, 9); lights(tl, 3);
-    addWall(T.x, T.y, 300, 300, 0, 700);
     // les cadeaux au pied du sapin (décor)
-    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + .3, r = 160 + (i % 3) * 18, w = 26 + (i % 4) * 8, g = gift(XCOLS[i % 5], w); g.position.set(T.x + Math.cos(a) * r, 0, T.y + Math.sin(a) * r); g.rotation.y = a; scene.add(g); }
-    // 🎪 le marché de Noël : des chalets en bois autour de la place
-    const STALLS = [['🍷 VIN CHAUD', 0], ['🥞 CRÊPES', .62], ['🍪 PAIN D\'ÉPICES', -.62], ['🧸 JOUETS', Math.PI], ['🌰 MARRONS', Math.PI - .62], ['☕ CHOCOLAT CHAUD', Math.PI + .62]];
-    for (const [name, a] of STALLS) { const x = P.x + Math.cos(a) * 345, z = P.y + Math.sin(a) * 345, ang = a + Math.PI / 2;
-      box(x, z, 0, 150, 100, 95, ang, 'wood', null); roof(x, z, 100, 150, 95, ang, 46, 'tile', 'wood'); box(x - Math.cos(a) * 52, z - Math.sin(a) * 52, 0, 150, 48, 14, ang, 'c:#6b4a2c', 'c:#8a6440');
-      signAt(name, '#ffd23f', x - Math.cos(a) * 49, z - Math.sin(a) * 49, 122, ang + Math.PI, 150, 30); addWall(x, z, 160, 110, ang, 150);
-      const pts = []; for (let k = 0; k <= 10; k++) { const u = -75 + k * 15; pts.push([x + Math.cos(ang) * u - Math.cos(a) * 50, 98 - Math.sin(k / 10 * Math.PI) * 6, z + Math.sin(ang) * u - Math.sin(a) * 50, k]); } lights(pts, 2.6); }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + .3, r = 120 + (i % 3) * 22, w = 26 + (i % 4) * 8, g = gift(XCOLS[i % 5], w); g.position.set(T.x + Math.cos(a) * r, 26, T.y + Math.sin(a) * r); g.rotation.y = a; scene.add(g); }
+    // 🎪 le marché de Noël : deux rangées de chalets face à face (près de la mer, loin des routes), une arche lumineuse à l'entrée
+    { const Mk = CM.xmasMarket(), STALLS = ['🍷 VIN CHAUD', '🥞 CRÊPES', '🍪 PAIN D\'ÉPICES', '🧸 JOUETS', '🌰 MARRONS', '☕ CHOCOLAT CHAUD', '🎅 PÈRE NOËL', '🍬 BONBONS'];
+      STALLS.forEach((name, k) => { const row = k < 4 ? -1 : 1, x = Mk.x - 330 + (k % 4) * 220, z = Mk.y + row * 150, ang = row < 0 ? 0 : Math.PI; // la façade regarde l'allée du milieu
+        box(x, z, 0, 160, 100, 95, ang, 'wood', null); roof(x, z, 100, 160, 95, ang, 46, 'tile', 'wood');
+        const [fx, fz] = [Math.sin(ang), -Math.cos(ang)]; box(x + fx * 52, z + fz * 52, 0, 160, 48, 14, ang, 'c:#6b4a2c', 'c:#8a6440');
+        signAt(name, '#ffd23f', x + fx * 56, z + fz * 56, 122, ang, 150, 30); addWall(x, z, 170, 110, ang, 150);
+        const pts = []; for (let m = 0; m <= 10; m++) pts.push([x - 80 + m * 16, 98 - Math.sin(m / 10 * Math.PI) * 6, z + fz * 50, m]); lights(pts, 2.8); });
+      // l'arche de l'entrée et des guirlandes au-dessus de l'allée
+      for (const sd of [-1, 1]) box(Mk.x - 470, Mk.y + sd * 80, 0, 16, 230, 16, 0, 'wood', 'wood');
+      box(Mk.x - 470, Mk.y, 228, 16, 16, 180, 0, 'wood', 'wood'); { signAt('🎄 MARCHÉ DE NOËL', '#ff2d3a', Mk.x - 478, Mk.y, 200, -Math.PI / 2, 230, 44); }
+      for (let r = 0; r < 4; r++) { const pts = []; for (let m = 0; m <= 30; m++) { const t2 = m / 30; pts.push([Mk.x - 440 + t2 * 900, 190 - Math.sin(t2 * Math.PI) * 30, Mk.y - 90 + r * 60, m + r]); } lights(pts, 3.2); }
+      // un petit sapin au bout de l'allée
+      const st2 = new THREE.Group(); st2.position.set(Mk.x + 520, 0, Mk.y); for (let m = 0; m < 4; m++) { const cone = new THREE.Mesh(new THREE.ConeGeometry(80 - m * 16, 110, 14), ST(0x1d6b3a, { roughness: .9 })); cone.position.y = 40 + m * 60 + 55; st2.add(cone); } scene.add(st2); addWall(Mk.x + 520, Mk.y, 140, 140, 0, 300);
+      const lt = []; for (let m = 0; m < 120; m++) { const y = 50 + m * 2.2, r = Math.max(5, 80 - (y - 40) * .25), a = m * .5; lt.push([Mk.x + 520 + Math.cos(a) * r, y, Mk.y + Math.sin(a) * r, m]); } lights(lt, 3);
+      for (const [dx, dz] of [[-200, 0], [200, 0], [380, -70]]) scene.add(snowman(Mk.x + dx, Mk.y + dz, Math.random() * 6.28)); }
     // ⛄ des bonshommes de neige dans les jardins et les parcs
     const parks = BD.trees.filter((t, i) => t.kind !== 'palm' && i % 23 === 0).slice(0, 40);
-    for (const t of parks) { const x = t.x + 70, z = t.y + 30; if (!CM.walk(x, z) || CM.inWater(x, z)) continue; scene.add(snowman(x, z, Math.random() * 6.28)); }
-    { for (const [dx, dz] of [[230, 120], [-230, 120]]) scene.add(snowman(P.x + dx, P.y + dz, Math.atan2(-dx, -dz))); }
+    for (const t of parks) { const x = t.x + 70, z = t.y + 30, n = CM.roadNear(x, z); if (!CM.walk(x, z) || CM.inWater(x, z) || (n && n.e < CM.SW + 40) || wallAt(x, z)) continue; scene.add(snowman(x, z, Math.random() * 6.28)); }
     // 🍭 des sucres d'orge le long des trottoirs
     const caneT = (() => { const [c, g] = cnv(32, 128); for (let y = 0; y < 128; y += 16) { g.fillStyle = (y / 16) % 2 ? '#ffffff' : '#e0102c'; g.beginPath(); g.moveTo(0, y); g.lineTo(32, y + 8); g.lineTo(32, y + 16); g.lineTo(0, y + 8); g.fill(); } const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 4); return t; })();
     const caneM = STD({ map: caneT, roughness: .4 }), poleG = new THREE.CylinderGeometry(4, 4, 110, 8), hookG = new THREE.TorusGeometry(13, 4, 6, 10, Math.PI);
-    const cl = BD.lamps.filter((_, i) => i % 3 === 1), poles = new THREE.InstancedMesh(poleG, caneM, cl.length), hooks = new THREE.InstancedMesh(hookG, caneM, cl.length);
-    cl.forEach((l, i) => { const x = l.x + Math.cos(l.ang) * 40, z = l.y + Math.sin(l.ang) * 40; q.position.set(x, 55, z); q.rotation.set(0, -l.ang, 0); q.updateMatrix(); poles.setMatrixAt(i, q.matrix); q.position.set(x + 13 * Math.cos(-l.ang), 110, z + 13 * Math.sin(-l.ang)); q.updateMatrix(); hooks.setMatrixAt(i, q.matrix); });
+    const cl = BD.lamps.filter((l, i) => { if (i % 3 !== 1) return false; const x = l.x - Math.cos(l.ang) * 36, z = l.y - Math.sin(l.ang) * 36, n = CM.roadNear(x, z); return !n || n.e > 8; }), poles = new THREE.InstancedMesh(poleG, caneM, cl.length), hooks = new THREE.InstancedMesh(hookG, caneM, cl.length);
+    cl.forEach((l, i) => { const x = l.x - Math.cos(l.ang) * 36, z = l.y - Math.sin(l.ang) * 36; q.position.set(x, 55, z); q.rotation.set(0, -l.ang, 0); q.updateMatrix(); poles.setMatrixAt(i, q.matrix); q.position.set(x + 13 * Math.cos(-l.ang), 110, z + 13 * Math.sin(-l.ang)); q.updateMatrix(); hooks.setMatrixAt(i, q.matrix); });
     poles.frustumCulled = hooks.frustumCulled = false; scene.add(poles, hooks);
     // ❄️ la neige qui tombe (autour de moi)
     const N = mobile() ? 1500 : 3200, g = new THREE.BufferGeometry(), arr = new Float32Array(N * 3); for (let i = 0; i < N; i++) { arr[i * 3] = (Math.random() - .5) * 3200; arr[i * 3 + 1] = Math.random() * 1400; arr[i * 3 + 2] = (Math.random() - .5) * 3200; }
@@ -686,13 +693,14 @@ const City3D = (() => {
     const close = modal(el('h3', {}, '🎁 Les cadeaux de Noël'), el('p', { class: 'help' }, 'Chaque jour de décembre, des cadeaux sont cachés dans la Ville : marche (ou roule) jusqu\'à eux pour les ouvrir ! Et au pied du grand sapin de la place, un gros cadeau t\'attend une fois par jour.'),
       el('p', {}, `🎁 Trouvés aujourd'hui : ${giftHud?.dataset.found || 0} / ${giftHud?.dataset.total || 0}`),
       left[0] ? el('button', { class: 'btn btn-primary', style: 'width:100%', onclick: () => { close(); gpsPoint({ x: left[0].x, y: left[0].y, name: 'Un cadeau caché', icon: '🎁' }); toast('🎁 Le GPS te guide vers le cadeau le plus proche !'); } }, `📍 Le cadeau le plus proche (${Math.round(Math.hypot(left[0].x - m.x, left[0].y - m.y) / 24)} m)`) : el('p', { class: 'help' }, '🎉 Tu as trouvé tous les cadeaux cachés d\'aujourd\'hui ! Reviens demain.'),
-      big ? el('button', { class: 'btn', style: 'width:100%;margin-top:6px', onclick: () => { close(); gpsPoint({ x: big.x, y: big.y, name: 'Le grand sapin', icon: '🎄' }); } }, '🎄 Le gros cadeau du sapin') : null); }
+      big ? el('button', { class: 'btn', style: 'width:100%;margin-top:6px', onclick: () => { close(); gpsPoint({ x: big.x, y: big.y + 260, name: 'Le grand sapin', icon: '🎄' }); } }, '🎄 Le gros cadeau du sapin (sur la place)') : null,
+      el('button', { class: 'btn', style: 'width:100%;margin-top:6px', onclick: () => { close(); const Mk = CM.xmasMarket(); gpsPoint({ x: Mk.x - 560, y: Mk.y, name: 'Le marché de Noël', icon: '🎪' }); } }, '🎪 Aller au marché de Noël')); }
   function xmasGiftsStep(t, dt) {
     if (!gifts.length && t - giftsAt > 60) { giftsAt = t; xmasGiftsLoad(); }
     const m = A.players.get(A.me); if (!m) return;
     for (const g of gifts) { g.g.rotation.y += dt * (g.big ? .4 : 1.2); g.g.position.y = Math.abs(Math.sin(t * 2 + g.i)) * (g.opening ? 0 : 8);
       if (g.opening) { const k = (t - g.opening) / .6; g.g.scale.setScalar(1 + k * 1.5); if (k > 1) { scene.remove(g.g); g.gone = true; } continue; }
-      if (!giftBusy && Math.hypot(m.x - g.x, m.y - g.y) < (g.big ? 200 : 110)) openGift(g, t); }
+      if (!giftBusy && Math.hypot(m.x - g.x, m.y - g.y) < (g.big ? 290 : 110)) openGift(g, t); }
     if (gifts.some(g => g.gone)) gifts = gifts.filter(g => !g.gone);
   }
   async function openGift(g, t) { giftBusy = true; try { const m = A.players.get(A.me); const r = await api('/api/xmas/open', { method: 'POST', body: { i: g.i, x: m.x, y: m.y } }); g.opening = t;
@@ -896,7 +904,8 @@ const City3D = (() => {
     const P = CM.PLAZA, M2 = MATS;
     const basin = new THREE.Mesh(new THREE.CylinderGeometry(190, 200, 34, 48, 1, true), M2.stone); basin.position.set(P.x, 17, P.y); scene.add(basin);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(195, 10, 8, 48), M2.trim); rim.rotation.x = Math.PI / 2; rim.position.set(P.x, 34, P.y); scene.add(rim);
-    const w = new THREE.Mesh(new THREE.CircleGeometry(190, 48), M2.water); w.rotation.x = -Math.PI / 2; w.position.set(P.x, 26, P.y); scene.add(w);
+    const w = new THREE.Mesh(new THREE.CircleGeometry(190, 48), XMAS() ? STD({ color: 0xdff2ff, roughness: .08, metalness: .2, envMapIntensity: 1.4 }) : M2.water); w.rotation.x = -Math.PI / 2; w.position.set(P.x, 26, P.y); scene.add(w);
+    if (XMAS()) { /* 🎄 à Noël : la fontaine est gelée et le grand sapin pousse au milieu */ } else {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(18, 26, 150, 16), M2.trim); col.position.set(P.x, 75, P.y); scene.add(col);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(70, 30, 20, 24), M2.trim); bowl.position.set(P.x, 150, P.y); scene.add(bowl);
     const globe = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), STD({ color: 0xf2c14e, metalness: 1, roughness: .2 })); globe.position.set(P.x, 190, P.y); scene.add(globe);
@@ -904,8 +913,9 @@ const City3D = (() => {
     const jm = new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: .35, depthWrite: false });
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, j = new THREE.Mesh(new THREE.ConeGeometry(3, 110, 6, 1, true), jm); j.position.set(P.x + Math.cos(a) * 140, 80, P.y + Math.sin(a) * 140); j.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); scene.add(j); jets.push(j); }
     const top = new THREE.Mesh(new THREE.ConeGeometry(10, 120, 8, 1, true), jm); top.position.set(P.x, 260, P.y); scene.add(top); jets.push(top);
+    }
     // des palmiers et des bancs autour
-    const nearTree = a => XMAS() && Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < .75; // (à Noël, le grand sapin est là)
+    const nearTree = () => false;
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .2; if (!nearTree(a)) BD.trees.push({ x: P.x + Math.cos(a) * 270, y: P.y + Math.sin(a) * 270, s: 1, kind: 'palm' }); }
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; if (nearTree(a)) continue; box(P.x + Math.cos(a) * 230, P.y + Math.sin(a) * 230, 0, 70, 16, 22, a + Math.PI / 2, 'wood', 'wood'); }
     addWall(P.x, P.y, 390, 390, 0, 36);

@@ -16,7 +16,7 @@ module.exports = function setupXmas({ app, auth, db, coins, isLive }) {
       if (!CM.walk(x, y) || CM.inWater(x, y) || (CM.onPad && CM.onPad(x, y, 40)) || L.some(g => Math.hypot(g.x - x, g.y - y) < 1800)) continue;
       L.push({ i: L.length, x: Math.round(x), y: Math.round(y) });
     }
-    const T = CM.xmasTree(); L.push({ i: BIG, x: Math.round(T.x), y: Math.round(T.y + 190), big: true }); // le gros cadeau, devant le sapin
+    const T = CM.xmasTree(); L.push({ i: BIG, x: Math.round(T.x), y: Math.round(T.y + 150), big: true }); // le gros cadeau, au pied du sapin (on l'ouvre depuis le bord de la fontaine)
     if (cache.size > 5) cache.clear(); cache.set(day, L); return L;
   }
   const opened = (uid, day) => db.prepare('SELECT i FROM xmas_open WHERE user_id=? AND day=?').all(uid, day).map(r => r.i);
@@ -31,7 +31,7 @@ module.exports = function setupXmas({ app, auth, db, coins, isLive }) {
     if (req.user.is_guest) return res.status(403).json({ error: '🎁 Inscris-toi pour ouvrir les cadeaux de Noël !' });
     const day = today(), g = giftsOf(day).find(x => x.i === Number(req.body?.i)), x = Number(req.body?.x), y = Number(req.body?.y);
     if (!g) return res.status(404).json({ error: 'Cadeau introuvable' });
-    if (!Number.isFinite(x) || Math.hypot(x - g.x, y - g.y) > (g.big ? 320 : 220)) return res.status(400).json({ error: '🎁 Approche-toi du cadeau pour l\'ouvrir' });
+    if (!Number.isFinite(x) || Math.hypot(x - g.x, y - g.y) > (g.big ? 380 : 220)) return res.status(400).json({ error: '🎁 Approche-toi du cadeau pour l\'ouvrir' });
     if (db.prepare('SELECT 1 FROM xmas_open WHERE user_id=? AND day=? AND i=?').get(req.user.id, day, g.i)) return res.status(400).json({ error: '🎁 Tu as déjà ouvert ce cadeau aujourd\'hui' });
     db.prepare('INSERT INTO xmas_open (user_id, day, i, at) VALUES (?,?,?,?)').run(req.user.id, day, g.i, Date.now());
     let amount, msg;
