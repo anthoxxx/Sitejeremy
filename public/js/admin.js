@@ -81,7 +81,7 @@ const usersState = { q: '', filter: 'all', page: 0 };
 async function users() {
   const search = el('input', { class: 'input', placeholder: 'Rechercher un pseudo…', value: usersState.q });
   const filter = el('select', { class: 'input', style: 'max-width:190px' },
-    ...[['all', 'Tous'], ['online', 'En ligne'], ['members', 'Membres'], ['guests', 'Invités'], ['staff', 'Équipe'], ['unverified', '🛂 À vérifier'], ['banned', 'Bannis']]
+    ...[['all', 'Tous'], ['online', 'En ligne'], ['members', 'Membres'], ['guests', 'Invités'], ['staff', 'Équipe'], ['unverified', '🛂 À vérifier'], ['banned', 'Bannis'], ['badname', '🚫 Pseudo interdit']]
       .map(([v, l]) => el('option', { value: v, selected: usersState.filter === v }, l)));
   const tableBox = el('div', { class: 'table-wrap' });
   const pager = el('div', { class: 'pager' });

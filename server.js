@@ -85,6 +85,10 @@ const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ')
 // Comme clean() mais garde les retours à la ligne (3 lignes vides max d'affilée)
 const cleanMultiline = (s, max) => String(s ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 const USERNAME_RE = /^[\p{L}\p{N}_\-]{3,20}$/u;
+// 🚫 les pseudos sexuels, insultants, racistes ou haineux sont refusés automatiquement (voir namecheck.js)
+const NameCheck = require('./namecheck');
+const BAD_NAME = '🚫 Ce pseudo n\'est pas autorisé sur le site (sexe, insulte ou propos haineux). Choisis-en un autre 🙂';
+const badUsername = name => { let extra = []; try { extra = String(getSettings().bannedWords || '').split(',').map(w => w.trim()).filter(Boolean); } catch (e) {} return NameCheck.badName(name, extra); };
 
 const parseJSON = (v, d) => { try { const x = JSON.parse(v); return x ?? d; } catch (e) { return d; } };
 const NAME_EFFECTS = ['none', 'gradient', 'glow', 'rainbow', 'gold'];
@@ -690,6 +694,7 @@ app.post('/api/register/google', vpnGuard, (req, res) => {
   const username = clean(req.body.username, 20);
   if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, _ ou -)' });
   if (isPanelName(username)) return res.status(409).json({ error: 'Ce pseudo est réservé' });
+  if (badUsername(username)) return res.status(400).json({ error: BAD_NAME });
   const err = validateProfile(req.body);
   if (err) return res.status(400).json({ error: err });
   const existing = getUserByName(username);
@@ -729,6 +734,7 @@ app.post('/api/register', vpnGuard, (req, res) => {
   if (!email) return res.status(400).json({ error: '📧 Ton adresse e-mail est obligatoire : elle sert à retrouver ton compte si tu oublies ton mot de passe' });
   if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, _ ou -)' });
   if (isPanelName(username)) return res.status(409).json({ error: 'Ce pseudo est réservé' });
+  if (badUsername(username)) return res.status(400).json({ error: BAD_NAME });
   if (password.length < 6) return res.status(400).json({ error: 'Mot de passe : 6 caractères minimum' });
   const err = validateProfile(req.body);
   if (err) return res.status(400).json({ error: err });
@@ -796,6 +802,7 @@ app.post('/api/guest', vpnGuard, (req, res) => {
   const username = clean(req.body.username, 20);
   if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, _ ou -)' });
   if (isPanelName(username)) return res.status(409).json({ error: 'Ce pseudo est réservé' });
+  if (badUsername(username)) return res.status(400).json({ error: BAD_NAME });
   const err = validateProfile(req.body);
   if (err) return res.status(400).json({ error: err });
   const existing = getUserByName(username);
@@ -1008,6 +1015,7 @@ function meUsername(req, res) {
   const name = clean(req.body.username, 20);
   if (!USERNAME_RE.test(name)) return res.status(400).json({ error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, _ ou -)' });
   if (isPanelName(name)) return res.status(409).json({ error: 'Ce pseudo est réservé' });
+  if (badUsername(name)) return res.status(400).json({ error: BAD_NAME });
   if (filterWords(name) !== name) return res.status(400).json({ error: 'Ce pseudo n\'est pas autorisé' });
   const other = db.prepare('SELECT id, is_guest FROM users WHERE lower(username)=lower(?) AND id<>?').get(name, u.id);
   if (other) return res.status(409).json({ error: 'Ce pseudo est déjà pris' });
@@ -2466,6 +2474,7 @@ admin.get('/users', (req, res) => {
   if (filter === 'guests') where += ' AND is_guest=1';
   if (filter === 'unverified') where += " AND verified=0 AND role='user'";
   if (filter === 'members') where += ' AND is_guest=0';
+  if (filter === 'badname') { const ids = db.prepare('SELECT id, username FROM users').all().filter(u => badUsername(u.username)).map(u => u.id); where += ` AND id IN (${ids.join(',') || 0})`; } // 🚫 les pseudos interdits déjà pris
   const total = db.prepare(`SELECT COUNT(*) c FROM users WHERE ${where}`).get(q).c;
   const users = db.prepare(`SELECT * FROM users WHERE ${where} ORDER BY id DESC LIMIT 25 OFFSET ?`).all(q, page * 25);
   res.json({ total, page, users: users.map(u => ({ ...adminUser(u), online: visibleOnline(u.id, req.user), ghost: isSuper(req.user) && isGhost(u.id) })) });

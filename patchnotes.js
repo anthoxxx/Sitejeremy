@@ -35,4 +35,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 142,
+    date: '2026-12-02',
+    title: 'Les pseudos respectueux 🚫',
+    added: ['🚫 Les pseudos à caractère sexuel, insultants, racistes ou haineux sont maintenant refusés automatiquement à l\'inscription et quand on change de pseudo (même écrits avec des chiffres ou des tirets)'],
+    changed: [],
+    removed: [],
+  },
 ];
