@@ -5086,3 +5086,26 @@ body.duo-room #messages { background: radial-gradient(ellipse at 50% 0%, rgba(95
 .c3-gifts { position: absolute; right: 14px; top: calc(452px + env(safe-area-inset-top)); z-index: 6; border-radius: 999px; padding: 8px 14px; font-weight: 900; background: linear-gradient(135deg, #d0142c, #ff5f5f); color: #fff; border: 1px solid #ffd23f; box-shadow: 0 0 14px rgba(255,80,80,.55); }
 .island:not(.view3d) .c3-gifts { display: none; }
 @media (max-width: 700px) { .c3-gifts { top: auto; bottom: calc(516px + env(safe-area-inset-bottom)); right: auto; left: 10px; padding: 7px 12px; font-size: .85rem; } }
+/* 📱 la Ville sur téléphone : chaque bouton à sa place (plus rien ne se chevauche)
+   à droite, de haut en bas : GPS, mini-carte, 💼 Missions, 🎁 cadeaux … puis en bas Émotes et Conduire
+   à gauche : le vocal, les jauges (faim, soif, santé), le talkie, le joystick */
+@media (max-width: 700px) {
+  .c3-mis { top: calc(222px + env(safe-area-inset-top)); bottom: auto; left: auto; right: 10px; padding: 6px 12px; font-size: .82rem; }
+  .c3-gifts { top: calc(264px + env(safe-area-inset-top)); bottom: auto; left: auto; right: 10px; padding: 6px 12px; font-size: .82rem; }
+  .island.view3d .car3d { bottom: calc(206px + env(safe-area-inset-bottom)); padding: 9px 14px; font-size: .85rem; }
+  .c3-emo { bottom: calc(262px + env(safe-area-inset-bottom)); }
+}
+/* très petit téléphone : on serre un peu */
+@media (max-width: 700px) and (max-height: 640px) {
+  .c3-mis { top: calc(218px + env(safe-area-inset-top)); } .c3-gifts { top: calc(254px + env(safe-area-inset-top)); }
+  .c3-mis, .c3-gifts { padding: 5px 10px; font-size: .76rem; }
+}
+/* 📱 le panneau « Entrer » d'un lieu : compact, juste au-dessus des boutons d'action, et les commandes au-dessus de lui */
+@media (max-width: 700px) {
+  .island.view3d .isl-enter { bottom: calc(166px + env(safe-area-inset-bottom)); padding: 6px 8px 6px 12px; gap: 8px; border-radius: 14px; max-width: calc(100% - 24px); }
+  .island.view3d .isl-enter b { font-size: 14px; } .island.view3d .isl-enter small { display: none; }
+  .island.view3d .isl-enter .btn { padding: 6px 12px; font-size: .85rem; }
+  .island.view3d .car3d { bottom: calc(226px + env(safe-area-inset-bottom)); }
+  .c3-emo { bottom: calc(280px + env(safe-area-inset-bottom)); }
+  .island.view3d .joy { bottom: calc(226px + env(safe-area-inset-bottom)); }
+}
