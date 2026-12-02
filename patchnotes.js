@@ -51,4 +51,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 144,
+    date: '2026-12-02',
+    title: 'L\'écran qui se casse, des bulles et des balles 💥🫧',
+    added: ['💥 Touche un endroit vide de l\'écran : bruit de verre qui casse et l\'écran se fissure (ça s\'efface tout seul)', '🫧 Ajoute des bulles, des ballons, des ballons de volley et des boules disco qui rebondissent partout : penche ou secoue ton téléphone et ils roulent de gauche à droite ! Touche une bulle pour l\'éclater', '⚙️ Tout se règle dans le menu : 💥 Effets de l\'écran'],
+    changed: [],
+    removed: [],
+  },
 ];

@@ -5113,3 +5113,9 @@ body.duo-room #messages { background: radial-gradient(ellipse at 50% 0%, rgba(95
 .fluid-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; opacity: 0; transition: opacity .6s; mix-blend-mode: screen; }
 .fluid-fx.on { opacity: 1; }
 body.island-open .fluid-fx { display: none; }
+/* 💥🫧 le verre qui casse, les bulles et les balles */
+.fx-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 92; }
+body.island-open .fx-layer { display: none; }
+.fx-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin: 6px 0; border-radius: 12px; background: rgba(255,255,255,.05); cursor: pointer; }
+.fx-row input { width: 20px; height: 20px; accent-color: #ff5fa2; flex: none; }
+.fx-adds { display: flex; flex-wrap: wrap; gap: 6px; }

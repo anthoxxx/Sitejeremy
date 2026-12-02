@@ -723,7 +723,7 @@ function toggleUserMenu() {
     state.me.canReadPm ? item('🛡️', 'Messages privés (modération)', () => ModPm.open()) : null,
     item('🔔', 'Sons d\'arrivée (klaxon, fanfare…)', () => JoinSounds.open()),
     item('💡', 'Néons (autour du site et de « Message »)', () => SiteNeon.open()),
-    window.FluidFx ? item('🌈', 'Traînée de couleur (souris ou doigt)', () => toast(FluidFx.toggle() ? '🌈 La traînée de couleur est activée : bouge la souris (ou ton doigt) !' : '🌈 La traînée de couleur est coupée')) : null,
+    window.Fx ? item('💥', 'Effets de l\'écran (verre qui casse, bulles, traînée)', () => Fx.panel()) : null,
     item('♿', 'Accessibilité (voir, entendre, parler)', () => A11y.open()),
     item('🎨', 'Choisir un thème', () => LC.toggleTheme()),
     state.me.googleOn && !state.me.googleLinked && !state.me.isGuest ? item('🔐', 'Relier mon compte Google', () => { location.href = '/auth/google'; }) : null,
