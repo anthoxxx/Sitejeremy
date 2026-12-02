@@ -43,4 +43,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 143,
+    date: '2026-12-02',
+    title: 'Une traînée de couleur qui suit ta souris 🌈',
+    added: ['🌈 Bouge ta souris (ou ton doigt) sur le site : une fumée de toutes les couleurs te suit et tourbillonne comme de l\'encre dans l\'eau. Elle se coupe dans la Ville et dans les jeux 3D, et on peut l\'éteindre dans le menu (🌈 Traînée de couleur)'],
+    changed: [],
+    removed: [],
+  },
 ];

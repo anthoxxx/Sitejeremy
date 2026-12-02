@@ -5109,3 +5109,7 @@ body.duo-room #messages { background: radial-gradient(ellipse at 50% 0%, rgba(95
   .c3-emo { bottom: calc(280px + env(safe-area-inset-bottom)); }
   .island.view3d .joy { bottom: calc(226px + env(safe-area-inset-bottom)); }
 }
+/* 🌈 la traînée fluide qui suit la souris (ou le doigt) */
+.fluid-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; opacity: 0; transition: opacity .6s; mix-blend-mode: screen; }
+.fluid-fx.on { opacity: 1; }
+body.island-open .fluid-fx { display: none; }
