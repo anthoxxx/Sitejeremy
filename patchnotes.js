@@ -27,4 +27,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 141,
+    date: '2026-12-02',
+    title: 'Noël arrive dans la Ville 🎄',
+    added: ['❄️ La Ville passe en mode Noël : la neige tombe, les jardins et les toits sont tout blancs', '🎄 Un sapin géant sur la place, avec ses boules, sa guirlande qui scintille, son étoile et ses cadeaux', '🎪 Un marché de Noël avec ses chalets : vin chaud, crêpes, pain d\'épices, jouets, marrons, chocolat chaud', '💡 Des guirlandes lumineuses sur les maisons et les commerces, des couronnes aux lampadaires, des sucres d\'orge et des bonshommes de neige', '🛷 Le traîneau du Père Noël et ses rennes font le tour de la Ville dans le ciel', '🎁 Chaque jour de décembre, 14 cadeaux sont cachés dans la Ville : approche-toi pour les ouvrir (des pièces, et parfois un jackpot) ! Le bouton 🎁 te guide vers le plus proche', '🎅 Et un gros cadeau t\'attend chaque jour au pied du grand sapin'],
+    changed: [],
+    removed: [],
+  },
 ];

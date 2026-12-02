@@ -353,6 +353,7 @@
   const setOwner = f => { ownerId = f; };
   const shopsOpen = (name = '', uid) => { if (ALWAYS.includes(name)) return true; if (uid == null && typeof state !== 'undefined') uid = state.me?.id; if (uid && uid === ownerId()) return true; return parisHour() >= OPEN_H && parisHour() < CLOSE_H; };
   const closedMsg = () => `🔒 C'est fermé ! Les commerces ouvrent à ${OPEN_H} h et ferment à ${CLOSE_H} h. Reviens demain matin 🌅`;
-  const CityMap = { PAD, onPad, shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
+  const xmasTree = () => ({ x: PLAZA.x, y: PLAZA.y - 300 }); // 🎄 le grand sapin de Noël, sur la place (côté nord)
+  const CityMap = { xmasTree, PAD, onPad, shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
   if (typeof module !== 'undefined' && module.exports) module.exports = CityMap; else root.CityMap = CityMap;
 })(typeof window !== 'undefined' ? window : globalThis);

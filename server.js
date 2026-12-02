@@ -3169,6 +3169,7 @@ Pageant.routes(app, auth);
 const TheVoice = require('./thevoice')({ io, db, coins: Coins, notify: (...a) => notify(...a), isStaff: u => isStaff(u), getOnline: () => online, track });
 // 🎄 Le Calendrier de l'Avent
 const Advent = AdventRef = require('./advent')({ db, coins: Coins, notify: (...a) => notify(...a), track, getUser: id => getUser(id) });
+require('./xmas')({ app, auth, db, coins: Coins, isLive: () => { try { return !!AdventRef?.isLive(); } catch (e) { return false; } } }); // 🎁 les cadeaux de Noël cachés dans la Ville
 Advent.routes(app, auth);
 // ⛅ La météo du site (la même pour tout le monde)
 const Weather = require('./weather')({ io, getSettings, setSetting, isStaff: u => isStaff(u), log: (...a) => log(...a) });
