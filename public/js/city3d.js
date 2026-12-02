@@ -386,7 +386,7 @@ const City3D = (() => {
     g.shadowColor = col; g.shadowBlur = 26; g.fillStyle = col; g.fillText(text, W / 2, Hh / 2 + 6); // le halo
     g.shadowBlur = 8; g.fillStyle = light; g.fillText(text, W / 2, Hh / 2 + 6); g.shadowBlur = 0; // les lettres, bien lisibles
     const t = tex(c); t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-    const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }); signCache.set(key, m); return m;
+    const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }); signCache.set(key, m); return m; // (toujours devant la façade : plus de clignotement)
   }
   // =====================================================================================================
   // 🌍 LA VILLE DU BORD DE MER (le plan est dans citymap.js) : la mer et sa plage, les routes qui tournent,
@@ -549,7 +549,7 @@ const City3D = (() => {
   // un panneau lumineux (enseigne) posé devant une façade
   function signAt(text, col, x, z, y, ang, w = 260, h = 56) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), signMat(text, col)); const f = [Math.sin(ang), -Math.cos(ang)];
-    s.position.set(x, y, z); s.rotation.y = Math.atan2(f[0], f[1]); scene.add(s); return s;
+    s.position.set(x, y, z); s.rotation.y = Math.atan2(f[0], f[1]); s.renderOrder = 2; scene.add(s); return s;
   }
   const front = b => [Math.sin(b.ang), -Math.cos(b.ang)];
   const RAIN = ['#ff2d55', '#ff9500', '#ffe600', '#34c759', '#2fa8ff', '#af52de'];
@@ -861,7 +861,7 @@ const City3D = (() => {
         box(b.x, b.y, FLOOR * 1.1, b.w, h - FLOOR * 1.1, b.d, b.ang, up, 'flat', { v0: 0 });
         box(b.x, b.y, h, b.w + 6, 6, b.d + 6, b.ang, 'trim', 'trim');
         const [nm, ic, col] = A.SHOP_TYPES[b.k] || ['Boutique', '🏪', '#ff4fd8']; box(b.x + fx * (b.d / 2 + 16), b.y + fz * (b.d / 2 + 16), FLOOR * .95, b.w - 10, 4, 34, b.ang, 'c:' + col, 'c:' + col); // l'auvent
-        { const w = Math.min(b.w - 30, 360); signAt(`${ic} ${nm.toUpperCase()}`, col, b.x + fx * (b.d / 2 + 4), b.y + fz * (b.d / 2 + 4), FLOOR * 1.1 + w / 8 + 8, b.ang, w, w / 4); } // l'enseigne lumineuse, bien lisible
+        { const w = Math.min(b.w - 30, 360); signAt(`${ic} ${nm.toUpperCase()}`, col, b.x + fx * (b.d / 2 + 14), b.y + fz * (b.d / 2 + 14), FLOOR * 1.1 + w / 8 + 8, b.ang, w, w / 4); } // l'enseigne lumineuse, bien lisible
       }
     }
   }

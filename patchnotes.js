@@ -59,4 +59,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 145,
+    date: '2026-12-02',
+    title: 'Une Ville plus propre et des enseignes lisibles 🏙️',
+    added: ['🔤 Chaque magasin de la Ville a une grande enseigne lumineuse bien lisible au-dessus de sa vitrine'],
+    changed: ['🏗️ Plus aucun bâtiment n\'est enfoncé dans un autre : fini les façades et les enseignes qui clignotent'],
+    removed: [],
+  },
 ];

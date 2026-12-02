@@ -258,7 +258,8 @@
     // le bâtiment ne touche ni les routes, ni l'eau, ni un autre bâtiment
     const corners = b => { const c = Math.cos(b.ang), s = Math.sin(b.ang), o = []; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0], [-.5, -1], [.5, -1], [-.5, 1], [.5, 1]]) o.push([b.x + c * u * b.w / 2 - s * v * b.d / 2, b.y + s * u * b.w / 2 + c * v * b.d / 2]); return o; };
     const bgrid = new Map(), BC = 600;
-    const addB = b => { b.r = hyp(b.w, b.d) / 2; B.push(b); const i = Math.floor(b.x / BC), j = Math.floor(b.y / BC); for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) { const k = key(a, c); if (!bgrid.has(k)) bgrid.set(k, []); bgrid.get(k).push(b); } };
+    const addB = b => { b.r = hyp(b.w, b.d) / 2; B.push(b); const R0 = b.r + 450; // (rangé dans toutes les cases qu'il touche, même s'il est très grand : sinon les voisins ne le voient pas et s'enfoncent dedans)
+      for (let a = Math.floor((b.x - R0) / BC); a <= Math.floor((b.x + R0) / BC); a++) for (let c = Math.floor((b.y - R0) / BC); c <= Math.floor((b.y + R0) / BC); c++) { const k = key(a, c); if (!bgrid.has(k)) bgrid.set(k, []); bgrid.get(k).push(b); } };
     const sat = (A, Bb) => { // les deux rectangles se touchent-ils ?
       const ax = [[Math.cos(A.ang), Math.sin(A.ang)], [-Math.sin(A.ang), Math.cos(A.ang)], [Math.cos(Bb.ang), Math.sin(Bb.ang)], [-Math.sin(Bb.ang), Math.cos(Bb.ang)]];
       const ca = corners(A).slice(0, 4), cb = corners(Bb).slice(0, 4);
@@ -266,6 +267,7 @@
       return true;
     };
     const free = (b, margin = SW + 8) => {
+      if (!b.r) b.r = hyp(b.w, b.d) / 2; // (sans son rayon, le test des voisins était sauté et les bâtiments s'enfonçaient les uns dans les autres)
       for (const [x, y] of corners(b)) { if (x < 100 || x > W - 100 || y < 100 || y > H - 100) return false; if (inWater(x, y) || riverD(x, y) < RIVER.w / 2 + 80) return false; const n = roadNear(x, y); if (n && n.e < margin) return false; }
       if (hyp(b.x - PLAZA.x, b.y - PLAZA.y) < PLAZA.r + 260 + b.r) return false;
       if (PAD && b.style !== 'station') { if (corners(b).some(([x, y]) => onPad(x, y, 30)) || onPad(b.x, b.y, 30)) return false; const c = Math.cos(PAD.ang), sn = Math.sin(PAD.ang), cb = Math.cos(b.ang), sb = Math.sin(b.ang);
