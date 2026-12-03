@@ -67,4 +67,12 @@ module.exports = [
     changed: ['🏗️ Plus aucun bâtiment n\'est enfoncé dans un autre : fini les façades et les enseignes qui clignotent'],
     removed: [],
   },
+  {
+    id: 146,
+    date: '2026-12-03',
+    title: 'Avancer dans la Ville sans joystick 👆',
+    added: ['👆 Sur téléphone, plus de joystick fixe : pose ton doigt n\'importe où sur la Ville et glisse dans la direction voulue (un petit rond apparaît sous ton doigt). Avec un deuxième doigt, tu tournes la caméra'],
+    changed: [],
+    removed: [],
+  },
 ];

@@ -277,9 +277,13 @@ const City3D = (() => {
       camera = new THREE.PerspectiveCamera(60, 1, 4, 40000);
       addEventListener('resize', fit);
       let drag = null; // regarder autour : on fait glisser le doigt ou la souris
-      canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture?.(e.pointerId); });
-      canvas.addEventListener('pointermove', e => { if (!drag) return; yaw -= (e.clientX - drag.x) * .006; pitch = Math.max(-.7, Math.min(.5, pitch - (e.clientY - drag.y) * .004)); drag = { x: e.clientX, y: e.clientY }; });
-      const end = () => { drag = null; }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+      // 👆 sur téléphone : on pose le doigt n'importe où et on glisse pour avancer (un joystick invisible qui apparaît sous le doigt) ;
+      // un deuxième doigt tourne la caméra. À la souris : on fait glisser pour regarder autour.
+      canvas.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'mouse' && fstick.id == null) { fstick.start(e); canvas.setPointerCapture?.(e.pointerId); return; }
+        drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture?.(e.pointerId); });
+      canvas.addEventListener('pointermove', e => { if (e.pointerId === fstick.id) return fstick.move(e); if (!drag || (drag.id != null && drag.id !== e.pointerId)) return; yaw -= (e.clientX - drag.x) * .006; pitch = Math.max(-.7, Math.min(.5, pitch - (e.clientY - drag.y) * .004)); drag = { x: e.clientX, y: e.clientY, id: drag.id }; });
+      const end = e => { if (e.pointerId === fstick.id) return fstick.end(); if (!drag || drag.id === e.pointerId) drag = null; }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
       buildPad(root);
       carBtn = el('button', { class: 'btn car3d', onclick: () => toggleCar() }, '🚗 Conduire'); root.append(carBtn);
       // 🗺️ la mini-carte (comme un radar) et 🚕 le taxi pour aller directement à un lieu
@@ -294,6 +298,7 @@ const City3D = (() => {
     const m = A.players.get(A.me); if (m) pos = { x: m.x, y: m.y };
     fit(); window.Island.set3d({ step });
     if (!askedCreate) { askedCreate = true; setTimeout(() => window.Outfits?.maybeCreate?.(), 1500); } // 🧍 la première fois : on crée son personnage
+    try { if (matchMedia('(pointer: coarse)').matches && !localStorage.getItem('lc_fjoy_hint')) { localStorage.setItem('lc_fjoy_hint', '1'); setTimeout(() => toast('👆 Pour avancer : pose ton doigt n\'importe où sur la Ville et glisse dans la direction voulue'), 2500); } } catch (e) {}
   }
   let askedCreate = false;
   function stop() {
@@ -1578,6 +1583,20 @@ const City3D = (() => {
   }
   // ---------- 🕹️ le joystick (téléphone) ----------
   const stick = { x: 0, y: 0, on: false };
+  // le joystick invisible : il naît là où le doigt se pose, et le suit s'il va trop loin
+  const fstick = { id: null, x0: 0, y0: 0, el: null, knob: null,
+    start(e) { const root = window.Island.root(), r = root.getBoundingClientRect(); this.id = e.pointerId; this.x0 = e.clientX; this.y0 = e.clientY;
+      if (!this.el) { this.knob = el('i', { class: 'fjoy-knob' }); this.el = el('div', { class: 'fjoy' }, this.knob); }
+      if (!root.contains(this.el)) root.append(this.el); this.el.style.left = (e.clientX - r.left) + 'px'; this.el.style.top = (e.clientY - r.top) + 'px'; this.el.classList.add('on'); this.knob.style.transform = '';
+      stick.on = true; stick.x = stick.y = 0; try { if (!localStorage.getItem('lc_fjoy')) { localStorage.setItem('lc_fjoy', '1'); } } catch (err) {} },
+    move(e) { const max = 56; let dx = e.clientX - this.x0, dy = e.clientY - this.y0; const d = Math.hypot(dx, dy);
+      if (d > max * 1.6) { const k = (d - max * 1.6) / d; this.x0 += dx * k; this.y0 += dy * k; const r = window.Island.root().getBoundingClientRect(); this.el.style.left = (this.x0 - r.left) + 'px'; this.el.style.top = (this.y0 - r.top) + 'px'; dx = e.clientX - this.x0; dy = e.clientY - this.y0; } // (le rond suit le doigt)
+      const dd = Math.hypot(dx, dy), m = Math.min(1, dd / max), ux = dd ? dx / dd : 0, uy = dd ? dy / dd : 0; this.knob.style.transform = `translate(${ux * m * max}px, ${uy * m * max}px)`;
+      const dz = m < .12 ? 0 : (m - .12) / .88; stick.x = ux * dz; stick.y = uy * dz; },
+    end() { this.id = null; stick.on = false; stick.x = stick.y = 0; this.el?.classList.remove('on'); },
+  };
+  addEventListener('blur', () => fstick.id != null && fstick.end()); document.addEventListener('visibilitychange', () => fstick.id != null && fstick.end());
+  new MutationObserver(() => { if (fstick.id != null && document.querySelector('.modal-back, .ofs')) fstick.end(); }).observe(document.body, { childList: true });
   function buildPad(root) {
     const knob = el('div', { class: 'joy-knob' });
     pad = el('div', { class: 'joy hidden', 'aria-label': 'Se déplacer' }, el('i', { class: 'joy-ring' }), knob);
