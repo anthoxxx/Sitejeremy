@@ -182,11 +182,11 @@ function roomItem(r, counts) {
   return el('div', {
     class: 'list-item' + (GAME_ROOMS.has(r.slug) ? ' game-room' : '') + (r.slug === 'membres' ? ' vip-room' : '') + (r.slug === 'fierte' ? ' pride-room' : '') + (r.slug === 'theparadise' ? ' duo-room-item' : '') + (GOLD_LOGO.has(r.slug) ? ' gold-neon-room' : '') + (NEON[r.slug] ? ' neon-room neon-' + NEON[r.slug] : '') + (state.view?.type === 'room' && state.view.slug === r.slug ? ' active' : ''),
     title: r.description, style: locked ? 'opacity:.5' : '',
-    onclick: () => (customsLock ? toast('🛂 Passe d\'abord par la Douane : un membre du staff va te vérifier') : locked ? toast('🔒 Salon réservé aux membres inscrits') : joinRoom(r.slug)),
+    onclick: () => (customsLock ? toast('🛂 Passe d\'abord par la Douane : un membre du staff va te vérifier') : locked ? toast('🔒 Salon réservé aux membres inscrits') : r.adult && !state.me.adultOk && !isStaff() && r.ownerId !== state.me.id ? window.AgeCheck?.open(() => joinRoom(r.slug)) : joinRoom(r.slug)),
   },
     el('div', { class: 'ico' }, GOLD_LOGO.has(r.slug) ? el('img', { class: 'ico-logo', src: '/img/logo-mark.webp?v=3', alt: '' }) : el('span', { class: 'ico-anim a-' + iconAnim(r) }, r.icon)),
     el('div', { class: 'meta' },
-      el('div', { class: 'name' }, el('span', { class: r.temporary ? 'room-temp' : 'room-perm' }, r.name), r.isPrivate ? ' 🔒' : '', locked ? ' 🔒' : '', r.ownerId === state.me.id || (r.managers || []).some(m => m.id === state.me.id) ? ' 👑' : ''),
+      el('div', { class: 'name' }, el('span', { class: r.temporary ? 'room-temp' : 'room-perm' }, r.name), r.adult ? el('span', { class: 'pill-18', title: 'Salon -18 : e-mail vérifié obligatoire' }, '18+') : '', r.isPrivate ? ' 🔒' : '', locked ? ' 🔒' : '', r.ownerId === state.me.id || (r.managers || []).some(m => m.id === state.me.id) ? ' 👑' : ''),
       el('div', { class: 'sub' }, r.temporary ? tempLabel(r) : r.ownerId ? `par ${r.ownerName}${r.station ? ' · 📻 ' + r.station.name : ''}` : (r.station ? '📻 ' + r.station.name : r.description))),
     v ? el('span', { class: 'pill voice-pill', title: 'En vocal' }, '🎙️' + v) : null,
     r.slug === 'patchnote' && patchNew() ? el('span', { class: 'pill patch-new', title: 'Nouvelle patch note' }, 'NEW') : null,
@@ -267,7 +267,7 @@ document.addEventListener('viewchange', updateReadonly);
 function joinRoom(slug) {
   const fromRoom = state.view?.type === 'room' ? state.view.slug : (state.view ? 'pm' : null);
   socket.emit('join', slug, res => {
-    if (res.error) return toast(res.error);
+    if (res.error) { if (/^🔞/.test(res.error) && window.AgeCheck) return AgeCheck.open(() => joinRoom(slug)); return toast(res.error); }
     // 🌫️ un brouillard magique de la couleur du salon (pas au tout premier chargement)
     if (fromRoom && fromRoom !== slug) window.RoomFog?.play(slug);
     state.view = { type: 'room', slug };

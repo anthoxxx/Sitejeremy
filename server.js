@@ -185,7 +185,7 @@ function publicUser(u) {
 function selfUser(u) {
   return { ...publicUser(u), age: u.age, city: u.city, showAge: u.show_age !== 0, showCity: u.show_city !== 0,
     birthDay: u.birth_day || 0, birthMonth: u.birth_month || 0, showBirthday: u.show_birthday !== 0, mutedUntil: u.muted_until > Date.now() ? u.muted_until : 0, avatarPending: u.avatar_pending || '',
-    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), canReadPm: canReadPm(u), duo: isDuo(u), msgNeon: isDuo(u) ? (u.msg_neon || '#5fd8ff') : '', email: u.email || '', coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
+    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), canReadPm: canReadPm(u), duo: isDuo(u), msgNeon: isDuo(u) ? (u.msg_neon || '#5fd8ff') : '', email: u.email || '', emailVerified: !!u.email_verified, adultOk: !!(u.email_verified && u.adult_ok), mailOn: (() => { try { return !!PassReset.mailOn(); } catch (e) { return false; } })(), coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
 }
 function adminUser(u) {
   const linked = u.is_guest ? 0 : db.prepare("SELECT COUNT(*) c FROM users WHERE id<>? AND is_guest=0 AND ((device_id<>'' AND device_id=?) OR (signup_ip<>'' AND signup_ip=?))").get(u.id, u.device_id || '', u.signup_ip || '').c;
@@ -863,7 +863,7 @@ function meProfile(req, res) {
   if (b.email !== undefined) {
     const em = cleanEmail(b.email);
     if (em === null) return res.status(400).json({ error: 'Adresse e-mail invalide (exemple : prenom@gmail.com)' });
-    db.prepare('UPDATE users SET email=? WHERE id=?').run(em, u.id);
+    if (em !== (u.email || '')) db.prepare('UPDATE users SET email=?, email_verified=0 WHERE id=?').run(em, u.id);
   }
   db.prepare('UPDATE users SET birth_day=?, birth_month=?, show_birthday=? WHERE id=?').run(bd, bm,
     b.showBirthday !== undefined ? (b.showBirthday ? 1 : 0) : u.show_birthday, u.id);
@@ -1302,7 +1302,7 @@ const ROOM_SANCTIONS = { expulsion: { minutes: 60, label: 'expulsé', icon: '⏱
 function roomOut(r) {
   const owner = r.owner_id ? getUser(r.owner_id) : null;
   return {
-    id: r.id, slug: r.slug, name: r.name, description: r.description, icon: r.icon, membersOnly: !!r.members_only, sort: r.sort,
+    id: r.id, slug: r.slug, name: r.name, description: r.description, icon: r.icon, membersOnly: !!r.members_only, adult: !!r.adult, sort: r.sort,
     ownerId: r.owner_id || null, ownerName: owner ? owner.username : null, isPrivate: !!r.is_private,
     voiceEnabled: !!r.voice_enabled, station: stationOut(getStation(r.station_id)),
     count: roomCount(r.slug), voice: voiceList(r.slug).filter(p => !p.listener).length, background: r.background || '',
@@ -1334,6 +1334,7 @@ function roomAccess(user, room) {
   if (room.slug === 'douane' && !isStaff(user) && !user.is_dev && fullyVerified(user)) return '✅ Tu es déjà vérifié : le salon Vérification est seulement pour les nouveaux';
   if (!isVerified(user) && room.slug !== 'douane') return NOT_VERIFIED;
   if (isStaff(user) || room.owner_id === user.id || isRoomManager(room.id, user.id)) return null;
+  if (room.adult && !(user.email_verified && user.adult_ok)) return '🔞 Salon -18 : vérifie d\'abord ton adresse e-mail (code à 4 chiffres)';
   if (room.members_only && user.is_guest) return 'Ce salon est réservé aux membres inscrits';
   const rb = roomBan(room.id, user.id);
   if (rb) return `Tu es ${ROOM_SANCTIONS[rb.kind]?.label || 'exclu'} de ce salon${rb.until ? ' jusqu\'à ' + new Date(rb.until).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }) : ''}${rb.reason ? ' : ' + rb.reason : ''}`;
@@ -1469,6 +1470,7 @@ app.patch('/api/rooms/:id', auth, (req, res) => {
     stationId,
     b.voiceEnabled !== undefined ? (b.voiceEnabled ? 1 : 0) : room.voice_enabled,
     room.id);
+  if (b.adult !== undefined) db.prepare('UPDATE rooms SET adult=? WHERE id=?').run(b.adult ? 1 : 0, room.id); // 🔞 salon -18 (e-mail vérifié obligatoire)
   const updated = getRoom(room.id);
   if (!!updated.is_private !== !!room.is_private) log(req.user, 'room_private', `Salon ${updated.name} ${updated.is_private ? 'fermé (sur invitation)' : 'ouvert à tous'}`);
   // Salon passé en "fermé" : on fait sortir les personnes non invitées
@@ -2660,14 +2662,14 @@ admin.get('/rooms', (req, res) => {
 function roomInput(body) {
   const name = clean(body.name, 30);
   const slug = clean(body.slug || name, 30).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return { name, slug, description: clean(body.description, 120), icon: clean(body.icon, 4) || '💬', sort: parseInt(body.sort, 10) || 0, members_only: body.membersOnly ? 1 : 0 };
+  return { name, slug, description: clean(body.description, 120), icon: clean(body.icon, 4) || '💬', sort: parseInt(body.sort, 10) || 0, members_only: body.membersOnly ? 1 : 0, adult: body.adult ? 1 : 0 };
 }
 admin.post('/rooms', requireRole('admin'), (req, res) => {
   const r = roomInput(req.body);
   if (!r.name || !r.slug) return res.status(400).json({ error: 'Nom de salon requis' });
   if (db.prepare('SELECT 1 FROM rooms WHERE slug=?').get(r.slug)) return res.status(409).json({ error: 'Ce salon existe déjà' });
-  db.prepare('INSERT INTO rooms (slug,name,description,icon,sort,members_only,created_at) VALUES (?,?,?,?,?,?,?)')
-    .run(r.slug, r.name, r.description, r.icon, r.sort, r.members_only, now());
+  db.prepare('INSERT INTO rooms (slug,name,description,icon,sort,members_only,adult,created_at) VALUES (?,?,?,?,?,?,?,?)')
+    .run(r.slug, r.name, r.description, r.icon, r.sort, r.members_only, r.adult, now());
   log(req.user, 'room_create', r.name);
   io.emit('rooms_changed');
   res.json({ ok: true });
@@ -2676,8 +2678,8 @@ admin.patch('/rooms/:id', requireRole('admin'), (req, res) => {
   const room = db.prepare('SELECT * FROM rooms WHERE id=?').get(req.params.id);
   if (!room) return res.status(404).json({ error: 'Salon introuvable' });
   const r = roomInput({ ...roomOut(room), ...req.body, slug: room.slug });
-  db.prepare('UPDATE rooms SET name=?,description=?,icon=?,sort=?,members_only=? WHERE id=?')
-    .run(r.name, r.description, r.icon, r.sort, r.members_only, room.id);
+  db.prepare('UPDATE rooms SET name=?,description=?,icon=?,sort=?,members_only=?,adult=? WHERE id=?')
+    .run(r.name, r.description, r.icon, r.sort, r.members_only, r.adult, room.id);
   log(req.user, 'room_edit', r.name);
   io.emit('rooms_changed');
   res.json({ ok: true });
@@ -3130,6 +3132,7 @@ var Outfits = require('./outfits')({ db, coins: Coins, onChange: uid => { try { 
 Outfits.routes(app, auth);
 // 🔑 Mot de passe oublié (lien par e-mail, ou demande à l'équipe)
 const PassReset = require('./passreset')({ db, bcrypt, getUser: id => getUser(id), getUserByName: n => getUserByName(n), tooMany: (...a) => tooMany(...a), emitToStaff: (...a) => emitToStaff(...a), log: (...a) => log(...a), createSession: (...a) => createSession(...a), publicUser: u => publicUser(u), isSuper: u => isSuper(u), rank: u => rank(u), banBlock: u => banBlock(u) });
+var EmailCode = require('./emailcode')({ app, auth, db, getUser: id => getUser(id), sendMail: (...a) => PassReset.sendMail(...a), mailOn: () => PassReset.mailOn(), cleanEmail: e => cleanEmail(e), tooMany: (...a) => tooMany(...a), refresh: id => { const u = getUser(id); if (u) refreshOnline(u); } }); // 🔞 la vérification par e-mail (code à 4 chiffres)
 PassReset.routes(app, admin, requireRole);
 // ✈️ Le vol pour The Paradise à la connexion (la personne écrit elle-même sa ville, pas de géolocalisation)
 require('./flight')().routes(app, auth);

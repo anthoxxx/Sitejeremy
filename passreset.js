@@ -63,7 +63,7 @@ module.exports = function setupPassReset({ db, bcrypt, getUser, getUserByName, t
   const GENERIC = '📧 C\'est noté ! Si ce compte a une adresse e-mail, un lien pour changer ton mot de passe vient d\'y être envoyé (regarde aussi dans les spams). Sinon, ta demande est transmise à l\'équipe du Paradise, qui va te recontacter.';
 
   return {
-    mailOn,
+    mailOn, sendMail,
     routes(app, admin, requireRole) {
       // 1) « J'ai oublié mon mot de passe »
       app.post('/api/password/forgot', async (req, res) => {

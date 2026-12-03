@@ -5175,3 +5175,13 @@ body.island-open .fx-layer { display: none; }
 .c3-wed { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(118px + env(safe-area-inset-bottom)); z-index: 7; border-radius: 999px; padding: 12px 22px; font-weight: 900; background: linear-gradient(135deg, #ff4f8b, #ffb03a); color: #fff; border: 2px solid rgba(255,255,255,.6); box-shadow: 0 6px 24px rgba(255,79,139,.55); white-space: nowrap; animation: c3RidePulse 1.6s ease-in-out infinite; }
 .c3-wed.hidden { display: none; }
 @media (max-width: 700px) { .c3-wed { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+/* 🔞 la vérification par e-mail (salons -18) */
+.pill-18 { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: .68rem; font-weight: 900; color: #fff; background: #e0162b; border: 1px solid rgba(255,255,255,.5); vertical-align: middle; line-height: 1.5; }
+.ag-box { text-align: center; } .ag-big { font-size: 3rem; }
+.ag-label { display: flex; flex-direction: column; gap: 4px; text-align: left; font-weight: 700; margin: 10px 0; }
+.ag-adult { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 8px 0 12px; cursor: pointer; } .ag-adult input { width: 20px; height: 20px; }
+.ag-step2.hidden { display: none; } .ag-step2 { margin-top: 14px; }
+.ag-digits { display: flex; gap: 10px; justify-content: center; }
+.ag-d { width: 54px; height: 64px; text-align: center; font-size: 2rem; font-weight: 900; border-radius: 14px; border: 2px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; }
+.ag-d:focus { outline: none; border-color: #ff4f8b; box-shadow: 0 0 12px rgba(255,79,139,.5); }
+.ag-err { display: block; color: #ff6b6b; margin-top: 8px; min-height: 1em; }

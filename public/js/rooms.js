@@ -73,6 +73,7 @@ async function openRoomSettings(room) {
   const desc = el('input', { class: 'input', maxlength: 120, value: room.description || '' });
   const priv = el('input', { type: 'checkbox', checked: room.isPrivate });
   const voiceOn = el('input', { type: 'checkbox', checked: room.voiceEnabled });
+  const adultOn = el('input', { type: 'checkbox', checked: !!room.adult });
   if (!Media.stations.length) await Media.load();
   const radio = el('select', { class: 'input' },
     el('option', { value: '' }, '— Pas de radio —'),
@@ -174,11 +175,12 @@ async function openRoomSettings(room) {
     field('📻 Radio du salon (tout le monde peut l\'écouter)', radio),
     toggleRow('🔒 Salon fermé', 'Seules les personnes invitées peuvent entrer. Les autres sont sortis immédiatement.', priv),
     toggleRow('🎙️ Chat vocal', 'Autoriser le vocal dans ce salon', voiceOn),
+    toggleRow('🔞 Salon -18', 'Pour entrer, il faut avoir vérifié son adresse e-mail (code à 4 chiffres) et certifier avoir 18 ans ou plus.', adultOn),
     err,
     el('button', { class: 'btn btn-primary', style: 'width:100%;margin:10px 0 4px', onclick: async () => {
       err.textContent = '';
       try {
-        const body = { stationId: radio.value ? parseInt(radio.value, 10) : null, isPrivate: priv.checked, voiceEnabled: voiceOn.checked };
+        const body = { stationId: radio.value ? parseInt(radio.value, 10) : null, isPrivate: priv.checked, voiceEnabled: voiceOn.checked, adult: adultOn.checked };
         Object.assign(body, { name: name.value, description: desc.value, icon: icon.get() });
         const { room: updated } = await api('/api/rooms/' + room.id, { method: 'PATCH', body });
         Object.assign(room, updated);

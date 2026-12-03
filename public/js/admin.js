@@ -327,7 +327,7 @@ async function rooms() {
         el('td', { style: 'font-size:1.3rem' }, r.icon), el('td', {}, el('b', {}, r.name), el('div', { style: 'font-size:.75rem;color:var(--muted)' }, '#' + r.slug)),
         el('td', {}, r.description, r.station ? el('div', { style: 'font-size:.75rem;color:var(--muted)' }, '📻 ' + r.station.name) : null),
         el('td', {}, r.ownerId ? '—' : r.sort),
-        el('td', {}, r.ownerId ? `${r.temporary ? '⏳ temporaire' : '📌 permanent'} · 👑 ${r.ownerName}${r.isPrivate ? ' · 🔒 fermé' : ''}` : r.membersOnly ? '💎 Membres' : 'Tous'),
+        el('td', {}, r.ownerId ? `${r.temporary ? '⏳ temporaire' : '📌 permanent'} · 👑 ${r.ownerName}${r.isPrivate ? ' · 🔒 fermé' : ''}` : (r.membersOnly ? '💎 Membres' : 'Tous') + (r.adult ? ' · 🔞 -18' : '')),
         el('td', {}, r.count), el('td', {}, r.voiceEnabled ? `🎙️ ${r.voice}` : 'off'),
         el('td', {},
           el('button', { class: 'btn btn-sm', title: 'Modifier', onclick: () => editRoom(r) }, '✏️'),
@@ -408,9 +408,11 @@ function roomForm(r, onSave) {
   const desc = el('input', { class: 'input', maxlength: 120, placeholder: 'Description', value: r.description || '' });
   const sort = el('input', { class: 'input', type: 'number', value: r.sort ?? 10, style: 'max-width:90px', title: 'Ordre' });
   const members = el('input', { type: 'checkbox', checked: !!r.membersOnly });
+  const adult = el('input', { type: 'checkbox', checked: !!r.adult });
   return el('div', { class: 'toolbar' }, icon, name, desc, sort,
     el('label', { style: 'display:flex;gap:6px;align-items:center;font-size:.9rem' }, members, 'Membres seulement'),
-    el('button', { class: 'btn btn-primary', onclick: () => onSave({ icon: icon.value, name: name.value, description: desc.value, sort: sort.value, membersOnly: members.checked }) }, r.id ? 'Enregistrer' : 'Créer'));
+    el('label', { style: 'display:flex;gap:6px;align-items:center;font-size:.9rem', title: 'E-mail vérifié par un code à 4 chiffres + 18 ans certifiés' }, adult, '🔞 -18'),
+    el('button', { class: 'btn btn-primary', onclick: () => onSave({ icon: icon.value, name: name.value, description: desc.value, sort: sort.value, membersOnly: members.checked, adult: adult.checked }) }, r.id ? 'Enregistrer' : 'Créer'));
 }
 function editRoom(r) {
   const back = el('div', { class: 'modal-back', onclick: e => { if (e.target === back) back.remove(); } });

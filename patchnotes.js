@@ -115,4 +115,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 152,
+    date: '2026-12-04',
+    title: 'Les salons -18 🔞',
+    added: ['🔞 Un salon peut maintenant être marqué « -18 » (par l\'équipe dans l\'admin, ou par son propriétaire dans les réglages du salon) : il affiche un badge 18+', '📧 Pour y entrer, on vérifie son adresse e-mail avec un code à 4 chiffres reçu par e-mail (valable 10 minutes) et on certifie avoir 18 ans ou plus. Ça ne se fait qu\'une seule fois'],
+    changed: ['📧 Si tu changes ton adresse e-mail, il faudra la vérifier à nouveau'],
+    removed: [],
+  },
 ];
