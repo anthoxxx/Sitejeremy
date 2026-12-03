@@ -5136,3 +5136,13 @@ body.island-open .fx-layer { display: none; }
 .c3-ud { width: 62px; height: 62px; border-radius: 50%; font-size: 1.6rem; padding: 0; background: rgba(20,16,40,.72); border: 2px solid rgba(255,255,255,.4); color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; backdrop-filter: blur(6px); }
 .c3-ud:active { background: rgba(47,168,255,.75); }
 @media (max-width: 700px) { .c3-ride { bottom: calc(150px + env(safe-area-inset-bottom)); font-size: .9rem; padding: 10px 18px; } .c3-udw { bottom: calc(190px + env(safe-area-inset-bottom)); left: 10px; } .c3-ud { width: 54px; height: 54px; } }
+/* 🎤 le grand concert de la plage */
+.c3-dj { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(172px + env(safe-area-inset-bottom)); z-index: 7; border-radius: 999px; padding: 11px 20px; font-weight: 900; background: linear-gradient(135deg, #ff2bd6, #7b61ff); color: #fff; border: 2px solid rgba(255,255,255,.5); box-shadow: 0 6px 24px rgba(255,43,214,.5); white-space: nowrap; }
+.c3-dj.hidden, .cc-now.hidden { display: none; }
+.cc-now { position: absolute; left: 50%; transform: translateX(-50%); top: calc(58px + env(safe-area-inset-top)); z-index: 6; max-width: min(78vw, 520px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: .85rem; color: #fff; background: rgba(20,10,40,.78); border: 1px solid rgba(255,43,214,.6); box-shadow: 0 0 14px rgba(255,43,214,.45); backdrop-filter: blur(6px); pointer-events: none; }
+.cc-yt { position: fixed; left: 0; bottom: 0; width: 200px; height: 113px; opacity: .01; pointer-events: none; z-index: -1; border: 0; }
+.cc-cur { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: linear-gradient(135deg, rgba(255,43,214,.18), rgba(123,97,255,.18)); border: 1px solid rgba(255,43,214,.4); margin-bottom: 10px; }
+.cc-cur img { width: 96px; height: 54px; object-fit: cover; border-radius: 8px; } .cc-cur span { display: flex; flex-direction: column; min-width: 0; } .cc-cur small { opacity: .75; }
+.cc-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.cc-item { color: inherit; }
+@media (max-width: 700px) { .c3-dj { bottom: calc(204px + env(safe-area-inset-bottom)); font-size: .88rem; padding: 9px 16px; } }

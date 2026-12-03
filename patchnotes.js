@@ -91,4 +91,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 149,
+    date: '2026-12-03',
+    title: 'Le grand concert de la plage 🎤',
+    added: ['🎤 Une scène géante sur la plage de la Ville (entre l\'héliport et la grande roue) : grand écran LED, lasers, projecteurs, enceintes et une foule qui danse', '🎧 Monte aux platines et mets la musique que tu veux (lien ou recherche YouTube) : tout le monde près de la scène l\'entend en même temps, plus fort quand on s\'approche', '🎆 Lance un feu d\'artifice (ou un feu en cœur ❤️) au-dessus de la mer : tout le monde le voit et l\'entend', '📍 Le GPS t\'y emmène : « 🎤 La scène du concert »'],
+    changed: [],
+    removed: [],
+  },
 ];

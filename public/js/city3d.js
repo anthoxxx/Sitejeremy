@@ -305,6 +305,7 @@ const City3D = (() => {
     window.Island?.set3d?.(null);
     canvas?.classList.add('hidden'); pad?.classList.add('hidden'); carBtn?.classList.add('hidden'); mini?.classList.add('hidden'); taxiBtn?.classList.add('hidden'); emoteBtn?.classList.add('hidden'); misBtn?.classList.add('hidden'); talkBtn?.classList.add('hidden'); window.Island?.root?.()?.classList.remove('view3d');
     if (driving) toggleCar();
+    for (const p of plugins) try { p.stop?.(); } catch (e) {}
     endRide(true); rideBtn?.classList.add('hidden'); rideUD?.classList.add('hidden');
   }
   function fit() { if (!canvas || !R) return; const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; R.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 72 : 58; camera.updateProjectionMatrix(); }
@@ -582,6 +583,7 @@ const City3D = (() => {
     ground(M2); roads(M2); buildings(M2); places(M2); nature(M2); props(M2); mountains();
     if (XMAS()) try { xmasDecor(); } catch (e) { console.warn('Noël 3D', e); }
     try { rideDecor(); } catch (e) { console.warn('héliport 3D', e); }
+    for (const p of plugins) try { p.build?.(pctx()); } catch (e) { console.warn('3D plugin', e); }
     // tout ce qu'on a construit devient quelques gros objets
     const MAT = k => {
       if (M2[k]) return M2[k];
@@ -1782,7 +1784,7 @@ const City3D = (() => {
     const info = PLACE_INFO(), rooms = new Set((state.rooms || []).map(r => r.slug)), m = A.players.get(A.me);
     const dist = k => { const P = CM.placeOf(k); return P && m ? Math.round(Math.hypot(P.x - m.x, P.y - m.y) / 24) : 0; };
     const body = el('div', { class: 'c3-taxi-list' }, ...groups.map(([title, keys]) => el('div', {}, el('b', {}, title), el('div', { class: 'c3-taxi-row' }, ...keys.filter(k => info[k] && (info[k].inst || rooms.has(k))).map(k => el('button', { class: 'btn btn-sm', onclick: () => { close(); gpsTo(k); } }, `${info[k].icon} ${info[k].label}`, el('small', { style: 'opacity:.6;margin-left:4px' }, `${dist(k)} m`)))))),
-      el('div', {}, el('b', {}, '🚁 Les engins'), el('div', { class: 'c3-taxi-row' }, ...[['heli', '🚁', 'Héliport'], ['jet', '🌊', 'Location de jet-ski']].map(([k, ic, nm]) => { const S2 = CM.RIDES[k]; return el('button', { class: 'btn btn-sm', onclick: () => { close(); gpsPoint({ x: S2.x, y: S2.y, name: nm, icon: ic }); } }, `${ic} ${nm}`, el('small', { style: 'opacity:.6;margin-left:4px' }, `${m ? Math.round(Math.hypot(S2.x - m.x, S2.y - m.y) / 24) : 0} m`)); }))));
+      el('div', {}, el('b', {}, '🚁 Les engins et la fête'), el('div', { class: 'c3-taxi-row' }, ...[['heli', '🚁', 'Héliport'], ['jet', '🌊', 'Location de jet-ski'], ['stage', '🎤', 'La scène du concert']].map(([k, ic, nm]) => { const S2 = k === 'stage' ? { x: CM.STAGE.x, y: CM.STAGE.cy } : CM.RIDES[k]; return el('button', { class: 'btn btn-sm', onclick: () => { close(); gpsPoint({ x: S2.x, y: S2.y, name: nm, icon: ic }); } }, `${ic} ${nm}`, el('small', { style: 'opacity:.6;margin-left:4px' }, `${m ? Math.round(Math.hypot(S2.x - m.x, S2.y - m.y) / 24) : 0} m`)); }))));
     const close = modal(el('h3', {}, '📍 GPS Paradise'), el('p', { class: 'help' }, 'Où veux-tu aller ? Le GPS te trace le chemin le plus court par les routes.'), gps ? el('button', { class: 'btn btn-sm btn-danger', style: 'margin-bottom:8px', onclick: () => { close(); gpsStop('📍 GPS arrêté'); } }, '✕ Arrêter le GPS en cours') : null, body, el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:10px', onclick: () => close() }, 'Fermer'));
   }
   function gpsStep(t, m) {
@@ -1889,6 +1891,10 @@ const City3D = (() => {
     signAt('🌊 JET-SKI', '#2fa8ff', J.x - 190, J.y - 60, 60, Math.PI, 200, 46);
   }
   let parkedJets = null;
+  // 🧩 les modules qui ajoutent des choses à la Ville 3D (le concert de la plage…) : ils construisent leur décor et bougent à chaque image
+  const plugins = [];
+  const pctx = () => ({ THREE, scene, camera, A, CM, R, pos, SH, STD, tex, cnv, signAt, wallAt, addWall, mobile, makeHuman, loadOutfit, PEOPLE, PED_IDS, night: A?.nightLevel?.() ?? 0, driving, ride: ride?.kind || '' });
+  function plug(p) { plugins.push(p); if (built && scene) try { p.build?.(pctx()); } catch (e) { console.warn('3D plugin', e); } }
   // 🔊 le bruit de l'hélico : des « flap flap » de pales sur un souffle, et le sifflement de la turbine
   const Rotor = (() => { let C = null, n = null;
     function on() { try { C = C || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); } catch (e) { return; } if (n) return;
@@ -2026,6 +2032,7 @@ const City3D = (() => {
       camLen = want2 < camLen ? want2 : camLen + (want2 - camLen) * Math.min(1, dt * 3);
       const f = camLen / len; camera.position.set(hx + (wx - hx) * f, hy + (h - hy) * f, hz + (wz - hz) * f); camera.lookAt(pos.x, driving ? 50 : 32, pos.y);
     }
+    if (window.__c3cam) { const q = window.__c3cam; camera.position.set(q[0], q[1], q[2]); camera.lookAt(q[3], q[4], q[5]); } // (pour les tests : une caméra posée)
     if (window.__c3front) { camera.position.set(pos.x + dir.x * 90, 40, pos.y + dir.y * 90); camera.lookAt(pos.x, 30, pos.y); } // (pour les tests : vue de face)
     }
     if (m) rideUI(m); if (parkedJets) parkedJets.forEach((j, i) => { j.position.y = -8 + Math.sin(t * 2.2 + i * 1.7) * 1.8; j.rotation.z = Math.sin(t * 1.6 + i) * .04; });
@@ -2066,6 +2073,7 @@ const City3D = (() => {
     }
     for (const [id, o] of people) if (!seen.has(id)) { scene.remove(o.g); if (o.rideM) scene.remove(o.rideM); if (o.car) scene.remove(o.car); if (o.pet) { scene.remove(o.pet.s); o.pet = null; } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } people.delete(id); }
     pedsStep(t, dt, m); gpsStep(t, m); marksStep(t, dt); if (XMAS()) xmasStep(t, dt); else if (snowPts) { const a = snowPts.geometry.attributes.position, p = a.array; for (let i = 0; i < p.length; i += 3) { p[i + 1] -= dt * 70; if (p[i + 1] < 0) p[i + 1] = 1200; } a.needsUpdate = true; snowPts.position.set(camera.position.x, 0, camera.position.z); } try { weatherStep(t, dt); } catch (e) { console.warn('météo 3D', e); }
+    if (plugins.length) { const c = pctx(); for (const p of plugins) try { p.step?.(t, dt, c); } catch (e) { if (!p.warned) { p.warned = 1; console.warn('3D plugin', e); } } }
     // 🏃 ce qu'on fait (marcher, courir, conduire) : ça creuse et ça donne soif
     actT.all += dt; if (driving) actT.drive += dt; else if (Math.abs(speed) > 80) actT.run += dt; else if (Math.abs(speed) > 5) actT.walk += dt;
     window.__runFactor = driving ? .8 : Math.abs(speed) > 80 ? 2.1 : Math.abs(speed) > 5 ? 1.3 : 1;
@@ -2085,6 +2093,6 @@ const City3D = (() => {
     if (!inCity && canvas && !canvas.classList.contains('hidden')) stop();
     if (inCity && mode !== 'top' && (!canvas || canvas.classList.contains('hidden')) && !starting) { starting = true; setMode(mode, true).finally(() => { starting = false; }); }
   }, 250);
-  return { ride: () => ride?.kind || '', rideToggle: () => rideToggle(), marker, gpsPoint, isDriving: () => driving, speed: () => speed, refuel: () => refuel(), fuel: () => fuelLeft(), _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
+  return { plug, ride: () => ride?.kind || '', rideToggle: () => rideToggle(), marker, gpsPoint, isDriving: () => driving, speed: () => speed, refuel: () => refuel(), fuel: () => fuelLeft(), _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
 })();
 window.City3D = City3D;

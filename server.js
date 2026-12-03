@@ -3165,6 +3165,7 @@ CityGames.routes(app, auth);
 const LaserGame = require('./lasergame')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), io, coins: Coins, track });
 // 🎳 Le Bowling en 3D (pistes à part, seul, entre amis ou contre les soldats)
 const Bowling = require('./bowling')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), io, coins: Coins, track, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t) });
+const Concert = require('./concert')({ io, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t), isStaff: u => isStaff(u) }); // 🎤 le grand concert de la plage
 // 🎰 Le Paradise Club : le complexe en 3D (bar, bowling, laser game, billards, poker)
 const Casino = require('./casino')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), onEat: (uid, name, emoji) => Needs?.consume(uid, name, emoji), io, coins: Coins, track, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t) });
 // 🎙️ Le vocal de proximité (la Ville, les maisons, le Paradise Club)
@@ -3743,6 +3744,7 @@ io.on('connection', socket => {
   CityGames.onConnection(socket, uid);
   LaserGame.onConnection(socket, uid, current);
   Bowling.onConnection(socket, uid, current);
+  Concert.onConnection(socket, uid, current);
   Casino.onConnection(socket, uid, current);
   ProxVoice.onConnection(socket, uid, current);
   TheVoice.onConnection(socket, uid, current);

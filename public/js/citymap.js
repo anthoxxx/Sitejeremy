@@ -166,7 +166,9 @@
   const DOCKS = [0, 1, 2, 3].map(k => ({ x: (15500 + k * 480) * K, y0: coastY((15500 + k * 480) * K) - 40, y1: coastY((15500 + k * 480) * K) + 650, w: 90 }));
   // 🚁 l'héliport (sur la plage, à l'ouest de la jetée) et 🌊 la location de jet-ski (à l'est) : rien n'est posé dessus
   const RIDES = { heli: { x: PIER.x - 1500, y: coastY(PIER.x - 1500) - 330, r: 240 }, jet: { x: PIER.x + 650, y: coastY(PIER.x + 650) - 70, r: 220, wx: PIER.x + 650, wy: coastY(PIER.x + 650) + 220 } };
-  const onRide = (x, y, m = 0) => Math.hypot(x - RIDES.heli.x, y - RIDES.heli.y) < RIDES.heli.r + m || Math.hypot(x - RIDES.jet.x, y - RIDES.jet.y) < RIDES.jet.r + m;
+  // 🎤 la grande scène de concert, sur la plage entre l'héliport et la grande roue (la foule danse sur le sable devant)
+  const STAGE = { x: PIER.x - 3200, y: coastY(PIER.x - 3200) - 230, cy: coastY(PIER.x - 3200) - 560, r: 780 };
+  const onRide = (x, y, m = 0) => Math.hypot(x - RIDES.heli.x, y - RIDES.heli.y) < RIDES.heli.r + m || Math.hypot(x - RIDES.jet.x, y - RIDES.jet.y) < RIDES.jet.r + m || Math.hypot(x - STAGE.x, y - STAGE.cy) < STAGE.r + m;
   const onDeck = (x, y) => (Math.abs(x - PIER.x) < PIER.w / 2 && y > PIER.y0 && y < PIER.y1) || (Math.hypot(x - PIER.x, y - PIER.y1 + 80) < 260) || DOCKS.some(d => Math.abs(x - d.x) < d.w / 2 && y > d.y0 && y < d.y1);
   const onBridge = (x, y) => BRIDGES.some(b => { const dx = x - b.x, dy = y - b.y, u = dx * Math.cos(b.ang) + dy * Math.sin(b.ang), v = -dx * Math.sin(b.ang) + dy * Math.cos(b.ang); return Math.abs(u) < b.len / 2 + 40 && Math.abs(v) < b.w / 2; });
   // l'eau : la mer (un peu après la plage), la rivière, le lac
@@ -360,6 +362,6 @@
   const closedMsg = () => `🔒 C'est fermé ! Les commerces ouvrent à ${OPEN_H} h et ferment à ${CLOSE_H} h. Reviens demain matin 🌅`;
   const xmasTree = () => ({ x: PLAZA.x, y: PLAZA.y }); // 🎄 le grand sapin de Noël : au milieu de la fontaine de la place (gelée)
   const xmasMarket = () => ({ x: PLAZA.x - 750, y: PLAZA.y + 2700 }); // 🎪 le marché de Noël : un grand espace libre près de la mer, loin des routes
-  const CityMap = { RIDES, onRide, xmasTree, xmasMarket, PAD, onPad, shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
+  const CityMap = { RIDES, STAGE, onRide, xmasTree, xmasMarket, PAD, onPad, shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
   if (typeof module !== 'undefined' && module.exports) module.exports = CityMap; else root.CityMap = CityMap;
 })(typeof window !== 'undefined' ? window : globalThis);
