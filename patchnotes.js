@@ -99,4 +99,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 150,
+    date: '2026-12-03',
+    title: 'Gendarmes et voleurs dans la Ville 🚓',
+    added: ['🚓 Un nouveau jeu de poursuite (dans 💼 Missions) : le voleur braque une banque et doit tenir 3 minutes sans se faire attraper', '👮 Les gendarmes ont un gyrophare sur la tête et voient où était le voleur toutes les 4 secondes : reste tout près de lui pour l\'arrêter', '🚔 Tout seul ? Deux voitures de police te prennent en chasse, sirène hurlante !', '💰 Voleur qui s\'échappe : 80 pièces (40 en solo) · gendarme qui arrête le voleur : 60 pièces'],
+    changed: [],
+    removed: [],
+  },
 ];

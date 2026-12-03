@@ -26,6 +26,7 @@ const Missions = (() => {
     const d = info.today, close = modal(el('h3', {}, '💼 Les missions de la Ville'),
       el('div', { class: 'ms-today' }, el('small', {}, `Aujourd'hui : ${d.done} mission${d.done > 1 ? 's' : ''} · ${d.got} / ${d.cap} 💰`), el('div', { class: 'ms-bar' }, el('i', { style: `width:${Math.min(100, d.got / d.cap * 100)}%` }))),
       cur ? el('div', { class: 'ms-card', style: 'cursor:default;margin-bottom:10px' }, el('b', {}, `En cours : ${cur.name}`), el('small', {}, objective()), el('button', { class: 'btn btn-sm btn-danger', onclick: () => { close(); cancel(); } }, '✕ Abandonner cette mission')) : null,
+      window.Cops ? el('button', { type: 'button', class: 'ms-card ms-cops', onclick: () => { close(); window.Cops.open(); } }, el('b', {}, '🚓 Gendarmes et voleurs'), el('small', {}, 'Le jeu de poursuite dans la Ville : braque la banque et échappe aux gendarmes… ou attrape le voleur ! À plusieurs, ou tout seul contre la police.'), el('em', {}, '💰 jusqu\'à 80 pièces')) : null,
       el('div', { class: 'ms-list' }, ...info.types.map(t => el('button', { type: 'button', class: 'ms-card', onclick: () => { close(); start(t); } }, el('b', {}, t.name), el('small', {}, t.desc), el('em', {}, `💰 ${t.base} à ${t.base + 60} pièces${t.car ? ' · 🚗 en voiture' : ''}`)))));
   }
   async function start(t) {

@@ -5146,3 +5146,13 @@ body.island-open .fx-layer { display: none; }
 .cc-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .cc-item { color: inherit; }
 @media (max-width: 700px) { .c3-dj { bottom: calc(204px + env(safe-area-inset-bottom)); font-size: .88rem; padding: 9px 16px; } }
+/* 🚓 Gendarmes et voleurs */
+.cp-hud { position: absolute; left: 50%; transform: translateX(-50%); top: calc(96px + env(safe-area-inset-top)); z-index: 7; min-width: 240px; max-width: min(86vw, 460px); text-align: center; padding: 8px 14px; border-radius: 16px; color: #fff; background: rgba(12,16,40,.86); border: 2px solid rgba(80,140,255,.7); box-shadow: 0 0 18px rgba(80,140,255,.45); backdrop-filter: blur(6px); display: flex; flex-direction: column; gap: 3px; }
+.cp-hud.hidden { display: none; }
+.cp-hud b { font-size: .95rem; } .cp-hud small { opacity: .85; font-size: .8rem; }
+.cp-hud.rob { border-color: rgba(255,60,60,.8); box-shadow: 0 0 18px rgba(255,40,40,.5); animation: cpFlash 1s steps(2) infinite; }
+.cp-hud.cop { animation: cpCop .5s steps(2) infinite; }
+@keyframes cpFlash { 50% { border-color: rgba(255,210,60,.9); } }
+@keyframes cpCop { 50% { border-color: rgba(255,50,50,.85); box-shadow: 0 0 18px rgba(255,50,50,.5); } }
+.cp-row { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.ms-cops { background: linear-gradient(135deg, rgba(40,80,255,.25), rgba(255,40,40,.22)) !important; border-color: rgba(120,150,255,.6) !important; }
