@@ -305,6 +305,7 @@ const City3D = (() => {
     window.Island?.set3d?.(null);
     canvas?.classList.add('hidden'); pad?.classList.add('hidden'); carBtn?.classList.add('hidden'); mini?.classList.add('hidden'); taxiBtn?.classList.add('hidden'); emoteBtn?.classList.add('hidden'); misBtn?.classList.add('hidden'); talkBtn?.classList.add('hidden'); window.Island?.root?.()?.classList.remove('view3d');
     if (driving) toggleCar();
+    endRide(true); rideBtn?.classList.add('hidden'); rideUD?.classList.add('hidden');
   }
   function fit() { if (!canvas || !R) return; const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; R.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 72 : 58; camera.updateProjectionMatrix(); }
   const tex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = R.capabilities.getMaxAnisotropy(); return t; };
@@ -580,6 +581,7 @@ const City3D = (() => {
     if (XMAS()) { snowMats(M2); const Mk = CM.xmasMarket(); BD.trees = BD.trees.filter(t => Math.hypot(t.x - Mk.x, t.y - Mk.y) > 560); }
     ground(M2); roads(M2); buildings(M2); places(M2); nature(M2); props(M2); mountains();
     if (XMAS()) try { xmasDecor(); } catch (e) { console.warn('Noël 3D', e); }
+    try { rideDecor(); } catch (e) { console.warn('héliport 3D', e); }
     // tout ce qu'on a construit devient quelques gros objets
     const MAT = k => {
       if (M2[k]) return M2[k];
@@ -1537,7 +1539,7 @@ const City3D = (() => {
     if (o.car) { o.car.position.set(o.x, 0, o.y); o.car.rotation.y = -(o.hd || 0); }
     o.g.userData.inCar = drv;
     o.g.rotation.y = mine ? Math.atan2(-Math.sin(yaw), -Math.cos(yaw)) : o.face;
-    const moving = sp > 12 || (mine && Math.abs(speed) > 5), run = mine ? Math.abs(speed) > 80 : sp > 80;
+    const moving = (sp > 12 || (mine && Math.abs(speed) > 5)) && !(mine ? ride : p.ride), run = mine ? Math.abs(speed) > 80 : sp > 80;
     if (o.mixer) { // le vrai personnage : on passe en douceur d'une animation à l'autre
       const want = p.action === 'dance' ? 'dance' : moving ? (run ? 'run' : 'walk') : 'idle';
       if (moving && EMOTES[p.action] && mine) stopEmote();
@@ -1626,6 +1628,7 @@ const City3D = (() => {
     return { on, off, update, horn, bump, mute, muted: () => muted }; })();
   addEventListener('keydown', e => { if (driving && e.key?.toLowerCase() === 'h' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) Engine.horn(); });
   function toggleCar() {
+    if (ride) return toast('🚁 Descends d\'abord de ton engin');
     driving = !driving; speed = 0;
     try { socket.emit('island_drive', driving); } catch (e) {}
     if (driving) Engine.on(); else Engine.off();
@@ -1778,7 +1781,8 @@ const City3D = (() => {
     const groups = [['🏙️ Centre-ville', ['general', 'complex', 'membres', 'cinema', 'tv', 'musique', 'karaoke', 'thevoice', '18-25', '25-40', '40-plus', 'gaming', 'arcade', 'cafe', 'suggestions', 'blindtest', 'sommet', 'paroles', 'motdor', 'douane']], ['🏖️ La plage', ['fierte', 'pool', 'roue', 'campfire', 'fortune', 'patchnote']], ['🏡 Quartiers', ['rencontres', 'amitie', 'houses']], ['🛒 Zone commerciale', ['garage', 'dealer', 'station', 'carwash', 'mall', 'hyper']]];
     const info = PLACE_INFO(), rooms = new Set((state.rooms || []).map(r => r.slug)), m = A.players.get(A.me);
     const dist = k => { const P = CM.placeOf(k); return P && m ? Math.round(Math.hypot(P.x - m.x, P.y - m.y) / 24) : 0; };
-    const body = el('div', { class: 'c3-taxi-list' }, ...groups.map(([title, keys]) => el('div', {}, el('b', {}, title), el('div', { class: 'c3-taxi-row' }, ...keys.filter(k => info[k] && (info[k].inst || rooms.has(k))).map(k => el('button', { class: 'btn btn-sm', onclick: () => { close(); gpsTo(k); } }, `${info[k].icon} ${info[k].label}`, el('small', { style: 'opacity:.6;margin-left:4px' }, `${dist(k)} m`)))))));
+    const body = el('div', { class: 'c3-taxi-list' }, ...groups.map(([title, keys]) => el('div', {}, el('b', {}, title), el('div', { class: 'c3-taxi-row' }, ...keys.filter(k => info[k] && (info[k].inst || rooms.has(k))).map(k => el('button', { class: 'btn btn-sm', onclick: () => { close(); gpsTo(k); } }, `${info[k].icon} ${info[k].label}`, el('small', { style: 'opacity:.6;margin-left:4px' }, `${dist(k)} m`)))))),
+      el('div', {}, el('b', {}, '🚁 Les engins'), el('div', { class: 'c3-taxi-row' }, ...[['heli', '🚁', 'Héliport'], ['jet', '🌊', 'Location de jet-ski']].map(([k, ic, nm]) => { const S2 = CM.RIDES[k]; return el('button', { class: 'btn btn-sm', onclick: () => { close(); gpsPoint({ x: S2.x, y: S2.y, name: nm, icon: ic }); } }, `${ic} ${nm}`, el('small', { style: 'opacity:.6;margin-left:4px' }, `${m ? Math.round(Math.hypot(S2.x - m.x, S2.y - m.y) / 24) : 0} m`)); }))));
     const close = modal(el('h3', {}, '📍 GPS Paradise'), el('p', { class: 'help' }, 'Où veux-tu aller ? Le GPS te trace le chemin le plus court par les routes.'), gps ? el('button', { class: 'btn btn-sm btn-danger', style: 'margin-bottom:8px', onclick: () => { close(); gpsStop('📍 GPS arrêté'); } }, '✕ Arrêter le GPS en cours') : null, body, el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:10px', onclick: () => close() }, 'Fermer'));
   }
   function gpsStep(t, m) {
@@ -1822,6 +1826,170 @@ const City3D = (() => {
   }
   let actT = { all: 0, run: 0, walk: 0, drive: 0 };
   // ---------- chaque image ----------
+  // ---------- 🚁 l'hélicoptère et 🌊 le jet-ski ----------
+  // l'héliport est sur la plage à l'ouest de la jetée, la location de jet-ski à l'est. Les autres voient ton hélico voler et ton jet-ski filer.
+  let ride = null, rideBtn = null, rideUD = null, rideAt = 0, parked = null;
+  const rideKeys = { up: false, down: false };
+  const RCOL = [0xd8262e, 0x1f5fd1, 0xf4f4f4, 0x111418, 0xffb000, 0x1fa65a];
+  function heliMesh(col = 0xd8262e) {
+    const g = new THREE.Group(), M = STD({ color: col, roughness: .32, metalness: .35, envMapIntensity: 1.2 }), W2 = STD({ color: 0xf2f2f2, roughness: .4 }), D = STD({ color: 0x1c1f24, roughness: .55, metalness: .5 }),
+      G = new THREE.MeshPhysicalMaterial({ color: 0x0b1a26, roughness: .05, metalness: .3, transparent: true, opacity: .78, envMapIntensity: 1.6 });
+    const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = SH; g.add(m); return m; };
+    add(new THREE.SphereGeometry(62, 24, 16), M, 0, 78, 10, 1, .92, 1.75); // la cabine
+    add(new THREE.SphereGeometry(56, 24, 16, 0, Math.PI * 2, 0, Math.PI * .62), G, 0, 84, -52, .98, .9, 1.15).rotation.x = -.5; // la verrière
+    add(new THREE.BoxGeometry(126, 10, 150), W2, 0, 64, 20); // la bande blanche
+    const boom = add(new THREE.CylinderGeometry(9, 20, 250, 12), M, 0, 96, 220); boom.rotation.x = Math.PI / 2 - .08;
+    add(new THREE.BoxGeometry(5, 70, 46), M, 0, 128, 338).rotation.x = -.35; // la dérive
+    add(new THREE.BoxGeometry(80, 4, 22), M, 0, 104, 318); // le stabilisateur
+    add(new THREE.CylinderGeometry(14, 22, 26, 12), D, 0, 136, 6); // le moteur
+    add(new THREE.CylinderGeometry(4, 4, 30, 8), D, 0, 160, 0); // le mât
+    for (const s of [-1, 1]) { // les patins
+      const sk = add(new THREE.CylinderGeometry(4, 4, 250, 8), D, s * 54, 6, 8); sk.rotation.x = Math.PI / 2;
+      for (const z of [-50, 70]) add(new THREE.CylinderGeometry(3, 3, 44, 6), D, s * 46, 26, z).rotation.z = s * .35;
+    }
+    const rotor = new THREE.Group(); rotor.position.set(0, 172, 0); g.add(rotor);
+    for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(300, 3, 18), D); b.position.x = 150; const h = new THREE.Group(); h.rotation.y = k * Math.PI / 2; h.add(b); rotor.add(h); }
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(300, 40), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); disc.rotation.x = -Math.PI / 2; disc.position.y = 172; g.add(disc);
+    const tail = new THREE.Group(); tail.position.set(9, 130, 342); g.add(tail);
+    for (let k = 0; k < 2; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(3, 64, 7), D); b.rotation.x = k * Math.PI / 2; tail.add(b); }
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); lamp.position.set(0, 168, 340); g.add(lamp);
+    g.scale.setScalar(.72); g.rotation.order = 'YXZ'; g.userData = { rotor, tail, disc, lamp }; return g;
+  }
+  function jetMesh(col = 0xffc400) {
+    const g = new THREE.Group(), M = STD({ color: col, roughness: .3, metalness: .2, envMapIntensity: 1.2 }), D = STD({ color: 0x16181c, roughness: .6 }), W2 = STD({ color: 0xf4f4f4, roughness: .35 });
+    const sh = new THREE.Shape(); sh.moveTo(0, -62); sh.quadraticCurveTo(22, -30, 22, 10); sh.lineTo(19, 44); sh.lineTo(-19, 44); sh.lineTo(-22, 10); sh.quadraticCurveTo(-22, -30, 0, -62);
+    const hull = new THREE.ExtrudeGeometry(sh, { depth: 14, bevelEnabled: true, bevelThickness: 4, bevelSize: 4, bevelSegments: 2 }); hull.rotateX(Math.PI / 2); hull.translate(0, 18, 0);
+    const h = new THREE.Mesh(hull, M); h.castShadow = SH; g.add(h);
+    const bot = new THREE.Mesh(hull.clone(), W2); bot.scale.set(.96, .5, .96); bot.position.y = -9; g.add(bot);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(18, 9, 46), D); seat.position.set(0, 22, 14); g.add(seat);
+    const col2 = new THREE.Mesh(new THREE.BoxGeometry(14, 22, 12), M); col2.position.set(0, 28, -20); col2.rotation.x = -.5; g.add(col2);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 34, 6), D); bar.rotation.z = Math.PI / 2; bar.position.set(0, 38, -24); g.add(bar);
+    const wake = new THREE.Mesh(new THREE.PlaneGeometry(50, 220), new THREE.MeshBasicMaterial({ map: wakeTex(), transparent: true, opacity: 0, depthWrite: false })); wake.rotation.x = -Math.PI / 2; wake.position.set(0, 2, 150); g.add(wake);
+    g.rotation.order = 'YXZ'; g.userData = { wake }; return g;
+  }
+  let wakeT = null;
+  function wakeTex() { if (wakeT) return wakeT; const [c, x] = cnv(64, 256); for (let i = 0; i < 900; i++) { const v = Math.random(), w = 6 + v * 50, a = (1 - v) * .5; x.fillStyle = `rgba(255,255,255,${a * Math.random()})`; x.beginPath(); x.arc(32 + (Math.random() - .5) * w, v * 256, 1 + Math.random() * 3, 0, 7); x.fill(); } return (wakeT = tex(c)); }
+  function rideDecor() {
+    const H = CM.RIDES.heli, J = CM.RIDES.jet;
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(200, 210, 10, 48), STD({ color: 0x5d6168, roughness: .85 })); pad.position.set(H.x, 5, H.y); pad.receiveShadow = true; scene.add(pad);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(160, 172, 48), new THREE.MeshBasicMaterial({ color: 0xffd400 })); ring.rotation.x = -Math.PI / 2; ring.position.set(H.x, 10.5, H.y); scene.add(ring);
+    const Wm = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (const [w, d, x, z] of [[18, 140, -40, 0], [18, 140, 40, 0], [80, 18, 0, 0]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, d), Wm); b.rotation.x = -Math.PI / 2; b.position.set(H.x + x, 10.6, H.y + z); scene.add(b); }
+    const lampM = new THREE.MeshBasicMaterial({ color: 0x40ff70 });
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, l = new THREE.Mesh(new THREE.SphereGeometry(5, 8, 6), lampM); l.position.set(H.x + Math.cos(a) * 200, 12, H.y + Math.sin(a) * 200); scene.add(l); }
+    const wsock = new THREE.Mesh(new THREE.ConeGeometry(12, 60, 10, 1, true), STD({ color: 0xff6a00, side: THREE.DoubleSide })); wsock.rotation.z = Math.PI / 2; wsock.position.set(H.x + 250, 150, H.y - 120); scene.add(wsock);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 150, 6), STD({ color: 0xcccccc })); pole.position.set(H.x + 220, 75, H.y - 120); scene.add(pole);
+    signAt('🚁 HÉLIPORT', '#ff3b30', H.x, H.y - 250, 90, Math.PI, 300, 64);
+    parked = heliMesh(); parked.position.set(H.x, 10, H.y); parked.rotation.y = .6; scene.add(parked);
+    // 🌊 le ponton du jet-ski : des planches qui partent du sable vers l'eau, et des jet-skis qui attendent
+    const wood = STD({ color: 0x9a6a3c, roughness: .8 }), y0 = CM.coastY(J.x);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(110, 8, J.wy - J.y + 60), wood); deck.position.set(J.x, 6, (J.y + J.wy) / 2 - 30); deck.castShadow = deck.receiveShadow = true; scene.add(deck);
+    for (let z = J.y; z < J.wy; z += 80) for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 40, 6), wood); p.position.set(J.x + s * 52, -10, z); scene.add(p); }
+    for (const [dx, c] of [[-120, 0xffc400], [120, 0x1f5fd1], [-210, 0xd8262e]]) { const j = jetMesh(c); j.position.set(J.x + dx, -8, y0 + 170); j.rotation.y = Math.PI; j.userData.bob = dx; scene.add(j); (parkedJets || (parkedJets = [])).push(j); }
+    signAt('🌊 JET-SKI', '#2fa8ff', J.x - 190, J.y - 60, 60, Math.PI, 200, 46);
+  }
+  let parkedJets = null;
+  // 🔊 le bruit de l'hélico : des « flap flap » de pales sur un souffle, et le sifflement de la turbine
+  const Rotor = (() => { let C = null, n = null;
+    function on() { try { C = C || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); } catch (e) { return; } if (n) return;
+      const len = C.sampleRate * 2, b = C.createBuffer(1, len, C.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < len; i++) { l = l * .9 + (Math.random() * 2 - 1) * .1; d[i] = l * 3; }
+      const src = C.createBufferSource(); src.buffer = b; src.loop = true; const bp = C.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 520; const chop = C.createGain(); chop.gain.value = .5; const out = C.createGain(); out.gain.value = 0;
+      const lfo = C.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 2; const lg = C.createGain(); lg.gain.value = .5; lfo.connect(lg).connect(chop.gain);
+      const tw = C.createOscillator(); tw.type = 'sawtooth'; tw.frequency.value = 300; const tl = C.createBiquadFilter(); tl.type = 'bandpass'; tl.frequency.value = 2400; tl.Q.value = 6; const tg = C.createGain(); tg.gain.value = .0;
+      src.connect(bp).connect(chop).connect(out); tw.connect(tl).connect(tg).connect(out); out.connect(C.destination); src.start(); lfo.start(); tw.start(); n = { src, lfo, tw, tg, out }; }
+    function update(spin, load) { if (!n) return; const t = C.currentTime, mu = Engine.muted() || document.hidden; n.lfo.frequency.setTargetAtTime(1 + spin * 16 + load * 2, t, .2); n.tw.frequency.setTargetAtTime(200 + spin * 700, t, .3); n.tg.gain.setTargetAtTime(mu ? 0 : spin * .025, t, .2); n.out.gain.setTargetAtTime(mu ? 0 : spin * (.22 + load * .08), t, .2); }
+    function off() { if (!n) return; const k = n, t = C.currentTime; n = null; k.out.gain.setTargetAtTime(0, t, .8); setTimeout(() => { try { k.src.stop(); k.lfo.stop(); k.tw.stop(); } catch (e) {} k.out.disconnect(); }, 4000); }
+    return { on, off, update }; })();
+  function near(S, m, extra = 60) { return m && Math.hypot(m.x - S.x, m.y - S.y) < S.r + extra; }
+  function rideUI(m) {
+    const root = window.Island.root(); if (!root) return;
+    if (!rideBtn) { rideBtn = el('button', { class: 'btn c3-ride hidden', onclick: e => { e.currentTarget.blur(); rideToggle(); } }); root.append(rideBtn);
+      const hold = (k, on) => e => { e.preventDefault(); e.stopPropagation(); rideKeys[k] = on; };
+      const mk = (k, txt) => { const b = el('button', { class: 'btn c3-ud' }, txt); b.addEventListener('pointerdown', hold(k, true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, hold(k, false)); return b; };
+      rideUD = el('div', { class: 'c3-udw hidden' }, mk('up', '⬆️'), mk('down', '⬇️')); root.append(rideUD); }
+    if (!root.contains(rideBtn)) root.append(rideBtn, rideUD);
+    let txt = '';
+    if (ride?.kind === 'heli') txt = ride.alt > 3 ? '🛬 Atterrir' : '🚪 Sortir de l\'hélico';
+    else if (ride?.kind === 'jet') txt = '🏖️ Revenir sur la plage';
+    else if (!driving && near(CM.RIDES.heli, m)) txt = '🚁 Piloter l\'hélicoptère';
+    else if (!driving && near(CM.RIDES.jet, m, 90)) txt = '🌊 Faire du jet-ski';
+    if (rideBtn.textContent !== txt) rideBtn.textContent = txt;
+    rideBtn.classList.toggle('hidden', !txt || canvas.classList.contains('hidden'));
+    rideUD.classList.toggle('hidden', ride?.kind !== 'heli' || canvas.classList.contains('hidden'));
+    carBtn?.classList.toggle('hidden', !!ride || canvas.classList.contains('hidden'));
+  }
+  function rideToggle() {
+    const m = A.players.get(A.me); if (!m) return;
+    if (ride) {
+      if (ride.kind === 'heli') {
+        if (ride.alt > 3 || Math.abs(speed) > 30) { ride.landing = true; toast('🛬 L\'hélico descend se poser…'); return; }
+        if (!CM.walk(m.x, m.y)) return toast('🌊 Pas ici : pose-toi sur la terre ferme');
+      } else {
+        let best = null; for (let r = 40; r <= 520 && !best; r += 40) for (let a = 0; a < 24; a++) { const x = m.x + Math.cos(a / 24 * 6.283) * r, y = m.y + Math.sin(a / 24 * 6.283) * r; if (CM.walk(x, y) && !wallAt(x, y)) { best = [x, y]; break; } }
+        if (!best) return toast('🌊 Rapproche-toi du rivage pour descendre');
+        A.moveMine(best[0], best[1], { free: true });
+      }
+      endRide(); return;
+    }
+    if (driving) return;
+    const kind = near(CM.RIDES.heli, m) ? 'heli' : near(CM.RIDES.jet, m, 90) ? 'jet' : ''; if (!kind) return;
+    stopEmote?.();
+    ride = { kind, alt: 0, vy: 0, spin: 0, mesh: kind === 'heli' ? heliMesh([0xd8262e, 0x1f5fd1, 0xffb000][hash(A.me) % 3]) : jetMesh(RCOL[4]), bank: 0, t0: performance.now() };
+    scene.add(ride.mesh); speed = 0;
+    if (kind === 'heli') { if (parked) parked.visible = false; Rotor.on(); toast('🚁 Moteur allumé ! ⬆️ Espace (ou le bouton ⬆️) pour monter, ⬇️ Maj pour descendre, et avance comme d\'habitude'); }
+    else { const J = CM.RIDES.jet; A.moveMine(J.wx, J.wy, { free: true, alt: 0 }); m.x = J.wx; m.y = J.wy; pos = { x: J.wx, y: J.wy }; yaw = 0; Engine.on(); toast('🌊 C\'est parti ! Avance pour accélérer, tourne pour faire des virages. Reste sur l\'eau 😉'); }
+    try { socket.emit('island_ride', kind); } catch (e) {}
+  }
+  function endRide(silent) {
+    if (!ride) return; scene?.remove(ride.mesh); if (ride.kind === 'heli') { Rotor.off(); if (parked) parked.visible = true; } else Engine.off();
+    ride = null; speed = 0; rideKeys.up = rideKeys.down = false; try { socket.emit('island_ride', ''); } catch (e) {}
+    if (!silent) toast('👋 Tu es descendu');
+  }
+  function rideStep(t, dt, push, turn, m) {
+    const H = ride.kind === 'heli';
+    let top;
+    if (H) {
+      top = 1250; ride.spin = Math.min(1, ride.spin + dt * .8); const ready = ride.spin > .6;
+      let want = (rideKeys.up || rideKeys.kup) ? 280 : (rideKeys.down || rideKeys.kdown) ? -260 : 0;
+      if (ride.landing) { want = ride.alt > 40 ? -320 : -90; push = 0; if (ride.alt <= 0.5 && Math.abs(speed) < 20) { ride.landing = false; if (CM.walk(m.x, m.y)) { endRide(); return; } toast('🌊 Ici c\'est de l\'eau : remonte et va te poser sur la terre ferme'); } }
+      if (!ready) want = Math.min(0, want);
+      ride.vy += (want - ride.vy) * Math.min(1, dt * 2.5);
+      const w = wallAt(m.x, m.y), floor = w ? w.h + 12 : 0;
+      ride.alt = Math.max(floor, Math.min(2600, ride.alt + ride.vy * dt));
+      const air = ride.alt > floor + 2;
+      speed += ((air ? push * top : 0) - speed) * Math.min(1, dt * (push ? .7 : 1.1)); yaw += turn * 1.25 * dt;
+      ride.bank += (turn * .22 - ride.bank) * Math.min(1, dt * 3);
+      Rotor.update(ride.spin, Math.abs(push) + Math.abs(ride.vy) / 300);
+    } else {
+      top = 820; speed += (push * (push < 0 ? 250 : top) - speed) * Math.min(1, dt * (push ? 1.1 : .6)); yaw += turn * 1.9 * dt * Math.max(.25, Math.min(1, Math.abs(speed) / 200));
+      ride.bank += (turn * Math.min(1, Math.abs(speed) / 400) * .35 - ride.bank) * Math.min(1, dt * 4);
+      Engine.update(speed, top, push);
+    }
+    const dir = { x: -Math.sin(yaw), y: -Math.cos(yaw) };
+    if (Math.abs(speed) > 2) {
+      const sp = speed * dt, nx = m.x + dir.x * sp, ny = m.y + dir.y * sp, M0 = 120;
+      const ok = H ? (x, y) => x > M0 && y > M0 && x < CM.W - M0 && y < CM.H - M0 && (() => { const w = wallAt(x, y); return !w || ride.alt > w.h + 10; })()
+        : (x, y) => CM.inWater(x, y) && x > M0 && x < CM.W - M0 && y < CM.H - M0;
+      if (ok(nx, ny)) A.moveMine(nx, ny, { free: true, alt: ride.alt }); else if (ok(nx, m.y)) A.moveMine(nx, m.y, { free: true, alt: ride.alt }); else if (ok(m.x, ny)) A.moveMine(m.x, ny, { free: true, alt: ride.alt });
+      else { if (!H && Math.abs(speed) > 200) { Engine.bump(.4); toast('🏖️ Plage en vue : demi-tour !'); } speed *= -.25; }
+      pos = { x: m.x, y: m.y };
+    } else if (H && t - rideAt > .5) { rideAt = t; A.moveMine(m.x, m.y, { free: true, alt: ride.alt }); }
+    const g = ride.mesh, v = speed / top;
+    if (H) { g.position.set(pos.x, ride.alt + 10, pos.y); g.rotation.set(-v * .16, yaw, ride.bank * (ride.alt > 5 ? 1 : 0)); const u = g.userData; u.rotor.rotation.y += dt * ride.spin * 26; u.tail.rotation.x += dt * ride.spin * 40; u.disc.material.opacity = ride.spin * .18; u.lamp.visible = Math.sin(t * 6) > 0; }
+    else { g.position.set(pos.x, -8 + Math.sin(t * 2.7) * 1.6 + Math.abs(v) * 4, pos.y); g.rotation.set(Math.abs(v) * .1 + Math.sin(t * 2.1) * .02, yaw, -ride.bank); g.userData.wake.material.opacity = Math.min(.85, Math.abs(v) * 1.4); g.userData.wake.scale.y = .4 + Math.abs(v); g.userData.wake.position.z = 40 + 110 * (.4 + Math.abs(v)); }
+    // la caméra suit de loin (en hélico, plus on monte, plus elle recule)
+    const d = H ? 520 + ride.alt * .12 : 300, hy = H ? ride.alt + 80 : 30, h = hy + (H ? 170 : 90) - pitch * (H ? 300 : 200);
+    camera.position.set(pos.x - dir.x * d, Math.max(14, h), pos.y - dir.y * d); camera.lookAt(pos.x + dir.x * 120, hy, pos.y + dir.y * 120);
+  }
+  function rideOthers(p, o) { // les autres en hélico / en jet-ski
+    const k = p.ride || ''; if ((o.rideK || '') !== k) { if (o.rideM) scene.remove(o.rideM); o.rideM = k === 'heli' ? heliMesh([0xd8262e, 0x1f5fd1, 0xffb000][hash(p.id) % 3]) : k === 'jet' ? jetMesh(RCOL[4]) : null; if (o.rideM) scene.add(o.rideM); o.rideK = k; o.ralt = p.alt || 0; }
+    if (!o.rideM) return false; const t = performance.now() / 1000; o.ralt += ((p.alt || 0) - o.ralt) * .15; const r = -(o.hd || 0) - Math.PI / 2;
+    if (k === 'heli') { o.rideM.position.set(o.x, o.ralt + 10, o.y); o.rideM.rotation.y = r; o.rideM.userData.rotor.rotation.y = t * 26; o.rideM.userData.tail.rotation.x = t * 40; o.rideM.userData.disc.material.opacity = .18; o.g.visible = false; o.tag.position.y = o.ralt + 190; }
+    else { o.rideM.position.set(o.x, -8 + Math.sin(t * 2.7) * 1.6, o.y); o.rideM.rotation.y = r; o.g.position.y = o.rideM.position.y + 30; o.tag.position.y = o.rideM.position.y + 100; }
+    return true;
+  }
+  addEventListener('keydown', e => { if (ride?.kind !== 'heli' || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'e' || k === 'pageup') { rideKeys.kup = true; e.preventDefault(); } if (k === 'shift' || k === 'c' || k === 'pagedown') { rideKeys.kdown = true; e.preventDefault(); } });
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === ' ' && ride?.kind === 'heli') e.preventDefault(); if (k === ' ' || k === 'e' || k === 'pageup') rideKeys.kup = false; if (k === 'shift' || k === 'c' || k === 'pagedown') rideKeys.kdown = false; });
   function step(t, dt) {
     if (!window.Island.isOpen() || window.Island.kind() !== 'island' || window.LaserGame?.active?.() || window.Bowling?.active?.() || window.Casino?.active?.()) return;
     const K = A.keys, fwd = K.has('ArrowUp') || K.has('z') || K.has('w'), back = K.has('ArrowDown') || K.has('s');
@@ -1830,6 +1998,7 @@ const City3D = (() => {
     let push = fwd ? 1 : back ? -.7 : 0, turn = (left ? 1 : 0) - (right ? 1 : 0);
     if (stick.on) { push = -dz(stick.y); turn = -dz(stick.x); }
     const m = A.players.get(A.me);
+    if (ride) { if (m) rideStep(t, dt, push, turn, m); } else {
     if (driving) { const target = push * topSpeed(); speed += (target - speed) * Math.min(1, dt * (push ? 1.3 : 2.5)); Engine.update(speed, topSpeed(), push); yaw += turn * 1.7 * dt * Math.max(-1, Math.min(1, speed / 220)); }
     else { yaw += turn * 2.3 * dt; const sl = window.Needs?.slow?.() || 1; speed = push * (Math.abs(push) > .85 ? 125 : 48) * sl; } // marcher ≈ 2 m/s, courir ≈ 5 m/s (24 unités = 1 m)
     const dir = { x: -Math.sin(yaw), y: -Math.cos(yaw) };
@@ -1858,6 +2027,8 @@ const City3D = (() => {
       const f = camLen / len; camera.position.set(hx + (wx - hx) * f, hy + (h - hy) * f, hz + (wz - hz) * f); camera.lookAt(pos.x, driving ? 50 : 32, pos.y);
     }
     if (window.__c3front) { camera.position.set(pos.x + dir.x * 90, 40, pos.y + dir.y * 90); camera.lookAt(pos.x, 30, pos.y); } // (pour les tests : vue de face)
+    }
+    if (m) rideUI(m); if (parkedJets) parkedJets.forEach((j, i) => { j.position.y = -8 + Math.sin(t * 2.2 + i * 1.7) * 1.8; j.rotation.z = Math.sin(t * 1.6 + i) * .04; });
     if (sun.castShadow) { sun.position.set(pos.x - 900, 1500, pos.y + 1000); sun.target.position.set(pos.x, 0, pos.y); }
     sunDisc.position.set(camera.position.x - 14000, 9000, camera.position.z + 16000);
     // 🚗 la circulation : les voitures suivent les routes (à droite), ralentissent devant les gens, font demi-tour au bout
@@ -1890,9 +2061,10 @@ const City3D = (() => {
     for (const p of A.players.values()) {
       const hide = p.id === A.me && (mode === 'first' || driving);
       const o = person(p, t, dt); o.g.visible = !hide && !o.g.userData.inCar; o.tag.visible = !hide; seen.add(p.id);
+      if (p.id === A.me) { if (ride?.kind === 'heli') o.g.visible = false; else if (ride) { o.g.position.y = ride.mesh.position.y + 30; o.tag.position.y = ride.mesh.position.y + 100; } } else rideOthers(p, o);
       petFollow(p, o, t, dt);
     }
-    for (const [id, o] of people) if (!seen.has(id)) { scene.remove(o.g); if (o.car) scene.remove(o.car); if (o.pet) { scene.remove(o.pet.s); o.pet = null; } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } people.delete(id); }
+    for (const [id, o] of people) if (!seen.has(id)) { scene.remove(o.g); if (o.rideM) scene.remove(o.rideM); if (o.car) scene.remove(o.car); if (o.pet) { scene.remove(o.pet.s); o.pet = null; } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } people.delete(id); }
     pedsStep(t, dt, m); gpsStep(t, m); marksStep(t, dt); if (XMAS()) xmasStep(t, dt); else if (snowPts) { const a = snowPts.geometry.attributes.position, p = a.array; for (let i = 0; i < p.length; i += 3) { p[i + 1] -= dt * 70; if (p[i + 1] < 0) p[i + 1] = 1200; } a.needsUpdate = true; snowPts.position.set(camera.position.x, 0, camera.position.z); } try { weatherStep(t, dt); } catch (e) { console.warn('météo 3D', e); }
     // 🏃 ce qu'on fait (marcher, courir, conduire) : ça creuse et ça donne soif
     actT.all += dt; if (driving) actT.drive += dt; else if (Math.abs(speed) > 80) actT.run += dt; else if (Math.abs(speed) > 5) actT.walk += dt;
@@ -1913,6 +2085,6 @@ const City3D = (() => {
     if (!inCity && canvas && !canvas.classList.contains('hidden')) stop();
     if (inCity && mode !== 'top' && (!canvas || canvas.classList.contains('hidden')) && !starting) { starting = true; setMode(mode, true).finally(() => { starting = false; }); }
   }, 250);
-  return { marker, gpsPoint, isDriving: () => driving, speed: () => speed, refuel: () => refuel(), fuel: () => fuelLeft(), _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
+  return { ride: () => ride?.kind || '', rideToggle: () => rideToggle(), marker, gpsPoint, isDriving: () => driving, speed: () => speed, refuel: () => refuel(), fuel: () => fuelLeft(), _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
 })();
 window.City3D = City3D;

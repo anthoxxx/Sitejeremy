@@ -83,4 +83,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 148,
+    date: '2026-12-03',
+    title: 'Hélicoptère et jet-ski dans la Ville 🚁🌊',
+    added: ['🚁 Un héliport sur la plage (à l\'ouest de la grande roue) : monte dans l\'hélico, décolle avec ⬆️ (ou Espace), survole toute la Ville et la mer, puis « 🛬 Atterrir » sur la terre ferme', '🌊 Une location de jet-ski sur un ponton à l\'est de la grande roue : file sur la mer, la rivière et le lac, avec les vagues et l\'écume derrière toi', '👀 Les autres promeneurs voient ton hélico voler et ton jet-ski passer', '📍 Le GPS t\'emmène à l\'héliport et au jet-ski (rubrique « 🚁 Les engins »)'],
+    changed: [],
+    removed: [],
+  },
 ];

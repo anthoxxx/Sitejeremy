@@ -1994,7 +1994,8 @@ const Island = (() => {
   socket.on('island_drive', ({ id, on, car }) => { const p = players.get(id); if (p) { p.driving = !!on; if (car) p.car = car; } });
   socket.on('island_pet', ({ id, pet, look, mode, outfit, deco, car }) => { const p = players.get(id); if (p) { p.pet = pet; if (outfit !== undefined) p.outfit = outfit; if (deco !== undefined) p.deco = deco; if (car !== undefined) p.car = car; if (look !== undefined) { p.look = look; p.mode = mode; } if (id === me) renderUI(); } });
   socket.on('island_left', ({ id }) => { players.delete(id); count(); });
-  socket.on('island_move', ({ id, x, y }) => { const p = players.get(id); if (p && id !== me) { p.x = x; p.y = y; } });
+  socket.on('island_move', ({ id, x, y, a }) => { const p = players.get(id); if (p && id !== me) { p.x = x; p.y = y; if (a != null) p.alt = a; } });
+  socket.on('island_ride', ({ id, ride }) => { const p = players.get(id); if (p) { p.ride = ride; p.alt = 0; if (ride) p.driving = false; } });
   // 🏁 le serveur nous place sur la ligne de départ
   socket.on('island_teleport', ({ x, y }) => { const p = players.get(me); if (!p || kind !== 'island') return; p.x = p.dx = x; p.y = p.dy = y; cam.x = x; cam.y = y; target = null; });
   socket.on('island_action', ({ id, action, x, y, item }) => {
@@ -2042,10 +2043,10 @@ const Island = (() => {
     try { fn(); } catch (e) { if (!sprite3d.warned) { sprite3d.warned = 1; console.warn('3D sprite', e); } } finally { ctx = real; }
     return c;
   }
-  function moveMine(x, y) {
-    const m = players.get(me); if (!m || !onLand(x, y)) return false;
+  function moveMine(x, y, o) { // o = { free, alt } : en hélico ou en jet-ski on n'est pas limité à la terre ferme
+    const m = players.get(me); if (!m || (!o?.free && !onLand(x, y))) return false;
     m.x = m.dx = x; m.y = m.dy = y; m.moving = true; cam.x = x; cam.y = y;
-    const n = performance.now(); if (n - lastSent > 70) { lastSent = n; socket.emit('island_move', { x, y }); }
+    const n = performance.now(); if (n - lastSent > 70) { lastSent = n; socket.emit('island_move', o?.alt != null ? { x, y, a: Math.round(o.alt) } : { x, y }); }
     return true;
   }
   const api3d = () => ({ STREETS_X, STREETS_Y, PLAZA, LAKE, BLOCK_X, BLOCK_Y, W, H, terrain, shops, PLACES, TOWERS, ARCHES, lamps, palms, FOUNTAIN, SHOP_TYPES, players, me, onLand, keys, nightLevel, sprite3d, moveMine,

@@ -164,6 +164,9 @@
   // la jetée de la grande roue, et les pontons de la marina
   const PIER = { x: 12050 * K, y0: coastY(12050 * K) - 300, y1: coastY(12050 * K) + 1250, w: 220 };
   const DOCKS = [0, 1, 2, 3].map(k => ({ x: (15500 + k * 480) * K, y0: coastY((15500 + k * 480) * K) - 40, y1: coastY((15500 + k * 480) * K) + 650, w: 90 }));
+  // 🚁 l'héliport (sur la plage, à l'ouest de la jetée) et 🌊 la location de jet-ski (à l'est) : rien n'est posé dessus
+  const RIDES = { heli: { x: PIER.x - 1500, y: coastY(PIER.x - 1500) - 330, r: 240 }, jet: { x: PIER.x + 650, y: coastY(PIER.x + 650) - 70, r: 220, wx: PIER.x + 650, wy: coastY(PIER.x + 650) + 220 } };
+  const onRide = (x, y, m = 0) => Math.hypot(x - RIDES.heli.x, y - RIDES.heli.y) < RIDES.heli.r + m || Math.hypot(x - RIDES.jet.x, y - RIDES.jet.y) < RIDES.jet.r + m;
   const onDeck = (x, y) => (Math.abs(x - PIER.x) < PIER.w / 2 && y > PIER.y0 && y < PIER.y1) || (Math.hypot(x - PIER.x, y - PIER.y1 + 80) < 260) || DOCKS.some(d => Math.abs(x - d.x) < d.w / 2 && y > d.y0 && y < d.y1);
   const onBridge = (x, y) => BRIDGES.some(b => { const dx = x - b.x, dy = y - b.y, u = dx * Math.cos(b.ang) + dy * Math.sin(b.ang), v = -dx * Math.sin(b.ang) + dy * Math.cos(b.ang); return Math.abs(u) < b.len / 2 + 40 && Math.abs(v) < b.w / 2; });
   // l'eau : la mer (un peu après la plage), la rivière, le lac
@@ -325,7 +328,7 @@
     }
     // la plage : des palmiers, des parasols, des transats, des postes de maître-nageur
     const umbrellas = [], towers = [];
-    for (let x = 600; x < W - 300; x += 170) { const cy = coastY(x); if (x > 14900 * K && x < 17500 * K) continue; for (let k = 0; k < 2; k++) { const y = cy - 120 - rnd() * 560; if (rnd() < .3 && !onDeck(x, y)) (rnd() < .45 ? trees.push({ x: x + rnd() * 60, y: cy - 650 - rnd() * 140, s: .9 + rnd() * .4, kind: 'palm' }) : umbrellas.push({ x: x + rnd() * 80, y, c: Math.floor(rnd() * 6), a: rnd() * 6.28 })); } }
+    for (let x = 600; x < W - 300; x += 170) { const cy = coastY(x); if (x > 14900 * K && x < 17500 * K) continue; for (let k = 0; k < 2; k++) { const y = cy - 120 - rnd() * 560; if (rnd() < .3 && !onDeck(x, y)) (rnd() < .45 ? onRide(x, cy - 700, 60) || trees.push({ x: x + rnd() * 60, y: cy - 650 - rnd() * 140, s: .9 + rnd() * .4, kind: 'palm' }) : onRide(x + 40, y, 80) || umbrellas.push({ x: x + rnd() * 80, y, c: Math.floor(rnd() * 6), a: rnd() * 6.28 })); } }
     for (let x = 2000; x < W - 600; x += 3000) if (!(x > 14600 * K && x < 17600 * K)) towers.push({ x, y: coastY(x) - 300 });
     // 🌳 le parc du lac et les collines : beaucoup d'arbres
     for (let i = 0; i < 4000; i++) { const x = rnd() * W, y = rnd() * H, d = district(x, y); if (!(d === 'park' || d === 'hills' || (d === 'residential' && rnd() < .25))) continue; if (d === 'hills' && rnd() < .3) continue; const n = roadNear(x, y); if (n && n.e < 60) continue; if (treeFree(x, y, 40) && walk(x, y) && offRoads(x, y, SW + 30)) trees.push({ x, y, s: .75 + rnd() * .5, kind: 'tree' }); }
@@ -357,6 +360,6 @@
   const closedMsg = () => `🔒 C'est fermé ! Les commerces ouvrent à ${OPEN_H} h et ferment à ${CLOSE_H} h. Reviens demain matin 🌅`;
   const xmasTree = () => ({ x: PLAZA.x, y: PLAZA.y }); // 🎄 le grand sapin de Noël : au milieu de la fontaine de la place (gelée)
   const xmasMarket = () => ({ x: PLAZA.x - 750, y: PLAZA.y + 2700 }); // 🎪 le marché de Noël : un grand espace libre près de la mer, loin des routes
-  const CityMap = { xmasTree, xmasMarket, PAD, onPad, shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
+  const CityMap = { RIDES, onRide, xmasTree, xmasMarket, PAD, onPad, shopsOpen, setOwner, closedMsg, parisHour, OPEN_H, CLOSE_H, W, H, SW, coastY, RIVER, LAKE, PLAZA, PIER, DOCKS, ROADS, JUNCTIONS, BRIDGES, PLACES, placeOf, at, roadNear, inWater, inSea, onBridge, onDeck, walk, district, build, spawn, toW, toL, CHECKPOINTS, zoneName, smooth };
   if (typeof module !== 'undefined' && module.exports) module.exports = CityMap; else root.CityMap = CityMap;
 })(typeof window !== 'undefined' ? window : globalThis);

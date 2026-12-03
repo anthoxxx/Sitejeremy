@@ -74,7 +74,7 @@ const ytId = s => { const m = String(s || '').match(/(?:youtu\.be\/|v=|embed\/|s
 module.exports = function setupIsland({ io, db, modScan, isStaff, getUser, notify, throttled, areFriends, search, isEmbeddable, emitToUser, isOnline, coins = null, track = () => {}, petOf = () => null, lookOf = () => ({ look: null, mode: 'look' }), onMove = () => {} }) {
   const now = () => Date.now();
   const players = new Map(); // userId -> { id, x, y, scene, action, username, color, avatar, gender, role, sockets:Set, said, saidAt }
-  const out = p => ({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), action: p.action || '', floor: p.floor || 0, pet: p.pet || null, look: p.look || null, mode: p.mode || 'look', outfit: p.outfit || '', deco: p.deco || '', car: p.car || null, driving: !!p.driving, item: p.itemAt > now() - 120000 ? p.item : '', prize: p.prize || '', username: p.username, color: p.color, avatar: p.avatar, gender: p.gender, role: p.role, said: p.saidAt > now() - 6000 ? p.said : '', saidAt: p.saidAt });
+  const out = p => ({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), action: p.action || '', floor: p.floor || 0, pet: p.pet || null, look: p.look || null, mode: p.mode || 'look', outfit: p.outfit || '', deco: p.deco || '', car: p.car || null, driving: !!p.driving, ride: p.ride || '', alt: Math.round(p.alt || 0), item: p.itemAt > now() - 120000 ? p.item : '', prize: p.prize || '', username: p.username, color: p.color, avatar: p.avatar, gender: p.gender, role: p.role, said: p.saidAt > now() - 6000 ? p.said : '', saidAt: p.saidAt });
   const roomOf = scene => 'isl:' + scene;
   // 💤 Ceux qui se déconnectent restent dans la Ville (endormis) à l'endroit où ils étaient
   db.exec('CREATE TABLE IF NOT EXISTS island_spots (user_id INTEGER PRIMARY KEY, x REAL NOT NULL, y REAL NOT NULL, at INTEGER NOT NULL)');
@@ -233,7 +233,7 @@ module.exports = function setupIsland({ io, db, modScan, isStaff, getUser, notif
       emitScene(old, 'island_left', { id: p.id });
       afterLeave(old);
     }
-    p.scene = scene; p.action = ''; p.floor = 0;
+    p.scene = scene; p.action = ''; p.floor = 0; if (p.ride) { p.ride = ''; p.alt = 0; }
     [p.x, p.y] = pos;
     for (const s of sockOf(p)) s.join(roomOf(scene));
     if (old !== scene) {
@@ -301,6 +301,8 @@ module.exports = function setupIsland({ io, db, modScan, isStaff, getUser, notif
       lastTaxi = now(); const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 30, y = P.y + Math.sin(a) * 30;
       teleport(uid, CityMap.walk(x, y) ? x : P.x, CityMap.walk(x, y) ? y : P.y); ack && ack({ ok: true });
     });
+    // 🚁 l'hélicoptère et 🌊 le jet-ski : on vole au-dessus de tout, ou on file sur l'eau
+    socket.on('island_ride', kind => { const p = players.get(uid); if (!p || p.scene !== 'island') return; p.ride = kind === 'heli' || kind === 'jet' ? kind : ''; p.alt = 0; if (p.ride) p.driving = false; emitScene('island', 'island_ride', { id: uid, ride: p.ride }); });
     socket.on('island_move', pos => {
       const p = me();
       if (!p || !pos) return;
@@ -313,12 +315,14 @@ module.exports = function setupIsland({ io, db, modScan, isStaff, getUser, notif
       x = Math.max(0, Math.min(S.W, x)); y = Math.max(0, Math.min(S.H, y));
       // pas de téléportation : 60 px au maximum entre deux mises à jour
       const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy);
-      if (d > 60) { x = p.x + dx / d * 60; y = p.y + dy / d * 60; }
-      if (!(p.scene.startsWith('house:') ? houseWalkAt(Number(p.scene.slice(6)), p.floor || 0, x, y) : S.walk(x, y))) return;
+      const rd = p.scene === 'island' ? p.ride : '', lim = rd ? 95 : 60;
+      if (d > lim) { x = p.x + dx / d * lim; y = p.y + dy / d * lim; }
+      if (rd) p.alt = Math.max(0, Math.min(3000, Number(pos.a) || 0));
+      if (rd === 'heli' ? false : rd === 'jet' ? !(CityMap.inWater(x, y) || S.walk(x, y)) : !(p.scene.startsWith('house:') ? houseWalkAt(Number(p.scene.slice(6)), p.floor || 0, x, y) : S.walk(x, y))) return;
       p.x = x; p.y = y;
       if (p.scene === 'island') { try { onMove(uid, x, y); } catch (e) {} }
       if (p.action && d > 4) { p.action = ''; emitScene(p.scene, 'island_action', { id: uid, action: '' }); }
-      socket.to(roomOf(p.scene)).emit('island_move', { id: uid, x: Math.round(x), y: Math.round(y) });
+      socket.to(roomOf(p.scene)).emit('island_move', rd ? { id: uid, x: Math.round(x), y: Math.round(y), a: Math.round(p.alt) } : { id: uid, x: Math.round(x), y: Math.round(y) });
     });
     // Bulle de chat au-dessus du personnage (filtrée par le Soldat76-Modo, rien n'est gardé)
     socket.on('island_say', (text, cb) => {
