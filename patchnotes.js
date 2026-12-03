@@ -75,4 +75,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 147,
+    date: '2026-12-03',
+    title: 'La météo en direct dans la Ville 🌩️',
+    added: ['🌧️ La Ville suit la météo du site, la même pour tout le monde : pluie, ciel gris, brouillard, vent qui fait voler les feuilles', '⚡ Les jours d\'orage : éclairs qui illuminent tout le ciel, tonnerre qui gronde et même une trombe d\'eau au large de la plage', '🌈 Un grand arc-en-ciel au-dessus de la mer quand il revient après la pluie', '🌌 La nuit par temps clair : aurores boréales et étoiles filantes'],
+    changed: [],
+    removed: [],
+  },
 ];

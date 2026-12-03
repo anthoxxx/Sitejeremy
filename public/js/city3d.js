@@ -720,6 +720,56 @@ const City3D = (() => {
   async function openGift(g, t) { giftBusy = true; try { const m = A.players.get(A.me); const r = await api('/api/xmas/open', { method: 'POST', body: { i: g.i, x: m.x, y: m.y } }); g.opening = t;
       try { window.LC?.confetti?.(['🎁', '🎄', '⭐', '❄️']); } catch (e) {} toast(r.msg); try { if (r.coins != null) { state.me.coins = r.coins; window.Shop?.counter?.(); } } catch (e) {} renderGiftHud(r); if (gps?.name === 'Un cadeau caché') gpsStop(); }
     catch (e) { g.opening = t; toast(e.message); } finally { setTimeout(() => { giftBusy = false; }, 800); } }
+  // ==================== 🌩️ LA MÉTÉO EN DIRECT : pluie, orage (éclairs et tonnerre), grand vent, brouillard, arc-en-ciel, neige,
+  // et la nuit par beau temps : aurores boréales et étoiles filantes. Parfois une trombe d'eau au large. (La même pour tout le monde.)
+  const WT = () => window.Weather?.type?.() || 'soleil';
+  let wType = '', rainPts = null, windPts = null, rainbow = null, aurora = null, spout = null, boltLine = null, flashAt = -1, nextBolt = 0, stars = [], nextStar = 0, flashEl = null;
+  function weatherLight() { if (!scene || !scene.fog) return; const t = WT(), dark = { pluie: .55, orage: .38, nuageux: .8, brouillard: .7, vent: .8, neige: .75 }[t] || 1;
+    hemi.intensity *= .6 + dark * .4; sun.intensity *= dark; if ('environmentIntensity' in scene) scene.environmentIntensity = .35 + dark * .65; R.toneMappingExposure *= .75 + dark * .25;
+    if (dark < .9) { const n = A.nightLevel(), gray = new THREE.Color(t === 'brouillard' ? '#b9c0c8' : t === 'orage' ? '#3c4350' : '#6b7480').lerp(new THREE.Color('#0b0f1c'), n); scene.background = gray; scene.fog.color.copy(gray); dome.visible = false; sunDisc.visible = false; for (const cl of clouds) cl.visible = false; }
+    if (t === 'brouillard') { scene.fog.near = 200; scene.fog.far = 3200; scene.fog.color.set('#c9ced6'); } else if (t === 'pluie' || t === 'orage') { scene.fog.near = 600; scene.fog.far = 9000; scene.fog.color.lerp(new THREE.Color('#5d6673'), .6); } }
+  function thunder(delay) { try { const C = new (window.AudioContext || window.webkitAudioContext)(), t = C.currentTime + delay, n = C.sampleRate * 3.2, b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) { v = v * .985 + (Math.random() * 2 - 1) * .015; d[i] = v * 9 * Math.pow(1 - i / n, 1.5) * (i < C.sampleRate * .15 ? 1.6 : 1); }
+    const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = .9; s.buffer = b; s.connect(f).connect(g).connect(C.destination); s.start(t); setTimeout(() => C.close(), (delay + 4) * 1000); } catch (e) {} }
+  function particles(n, size, col, op) { const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = (Math.random() - .5) * 2600; a[i * 3 + 1] = Math.random() * 1200; a[i * 3 + 2] = (Math.random() - .5) * 2600; } g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, color: col, transparent: true, opacity: op, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; }
+  function weatherBuild(t) {
+    for (const o of [rainPts, windPts, rainbow, aurora, spout]) if (o) scene.remove(o); rainPts = windPts = rainbow = aurora = spout = null;
+    if (t === 'pluie' || t === 'orage') { // la pluie : des traits qui tombent vite
+      const n = mobile() ? 1800 : 4200, g = new THREE.BufferGeometry(), a = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const x = (Math.random() - .5) * 2400, y = Math.random() * 1100, z = (Math.random() - .5) * 2400; a.set([x, y, z, x + 3, y - 26, z], i * 6); }
+      g.setAttribute('position', new THREE.BufferAttribute(a, 3)); rainPts = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xdcecff, transparent: true, opacity: t === 'orage' ? .8 : .65, fog: false })); rainPts.frustumCulled = false; scene.add(rainPts); }
+    if (t === 'vent' || t === 'orage') windPts = particles(mobile() ? 260 : 600, 7, 0xc8b890, .75); // des feuilles et de la poussière qui volent
+    if (t === 'arcenciel' || t === 'pluie') { // l'arc-en-ciel au-dessus de la mer
+      rainbow = new THREE.Group(); ['#ff2d3a', '#ff8a1f', '#ffe14d', '#2bd46a', '#2fa8ff', '#5b4dff', '#a64dff'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(5200 - i * 90, 45, 6, 80, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: t === 'pluie' ? .16 : .34, depthWrite: false, fog: false })); rainbow.add(m); });
+      rainbow.position.set(CM.W / 2, -300, CM.coastY(CM.W / 2) + 4500); scene.add(rainbow); }
+    if (t === 'orage' || t === 'vent') { // 🌪️ une trombe d'eau au large
+      spout = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(260 - i * 60, 40 + i * 10, 2600, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0x9aa7b4, transparent: true, opacity: .22 - i * .05, side: THREE.DoubleSide, depthWrite: false })); m.position.y = 1300; spout.add(m); }
+      spout.position.set(CM.W * (.3 + Math.random() * .4), 0, CM.coastY(CM.W / 2) + 3200); scene.add(spout); setTimeout(() => toast('🌪️ Une trombe d\'eau tourbillonne au large ! Regarde vers la mer'), 2500); }
+  }
+  function auroraMesh() { const g = new THREE.Group(), [c, x] = cnv(512, 128), gr = x.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, 'rgba(60,255,160,.85)'); gr.addColorStop(.45, 'rgba(60,255,200,.35)'); gr.addColorStop(1, 'rgba(160,80,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .15})`; x.fillRect(Math.random() * 512, 0, 2 + Math.random() * 6, 128); } const t = tex(c); t.wrapS = THREE.RepeatWrapping;
+    for (let k = 0; k < 3; k++) { const geo = new THREE.PlaneGeometry(26000, 3200, 60, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) / 2600 + k) * 1600); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+      m.position.set(CM.W / 2, 7000 + k * 900, CM.coastY(CM.W / 2) - 9000 - k * 1400); m.rotation.x = -.25; g.add(m); } return g; }
+  function weatherStep(t, dt) {
+    const ty = WT(); if (ty !== wType) { wType = ty; weatherBuild(ty); sky(true); }
+    const cx = camera.position.x, cz = camera.position.z;
+    if (rainPts) { const a = rainPts.geometry.attributes.position, p = a.array, sp = (wType === 'orage' ? 1500 : 1100) * dt; for (let i = 0; i < p.length; i += 6) { p[i + 1] -= sp; p[i + 4] -= sp; if (p[i + 4] < 0) { const y = 1100 + Math.random() * 100; p[i + 4] = y - 26; p[i + 1] = y; } } a.needsUpdate = true; rainPts.position.set(cx, 0, cz); }
+    if (windPts) { const a = windPts.geometry.attributes.position, p = a.array; for (let i = 0; i < p.length; i += 3) { p[i] += dt * (500 + (i % 9) * 40); p[i + 1] += Math.sin(t * 3 + i) * dt * 40 - dt * 20; if (p[i] > 1300) p[i] = -1300; if (p[i + 1] < 0) p[i + 1] = 900; } a.needsUpdate = true; windPts.position.set(cx, 0, cz); }
+    if (spout) { spout.rotation.y += dt * 1.6; spout.children.forEach((m, i) => { m.scale.x = m.scale.z = 1 + Math.sin(t * 2 + i) * .08; }); }
+    // ⚡ l'orage : un éclair, un flash, puis le tonnerre
+    if (wType === 'orage' && t > nextBolt) { nextBolt = t + 5 + Math.random() * 9; flashAt = t;
+      const x0 = cx + (Math.random() - .5) * 6000, z0 = cz - 3000 - Math.random() * 5000, pts = []; let x = x0, y = 4200; while (y > 0) { pts.push(x, y, z0); x += (Math.random() - .5) * 260; y -= 160 + Math.random() * 220; pts.push(x, Math.max(0, y), z0); }
+      if (boltLine) scene.remove(boltLine); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); boltLine = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xeaf4ff, fog: false, toneMapped: false })); scene.add(boltLine);
+      if (!flashEl) { flashEl = el('div', { class: 'c3-flash' }); window.Island.root()?.append(flashEl); } flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on'); thunder(.6 + Math.random() * 1.6); }
+    if (boltLine && t - flashAt > .25) { scene.remove(boltLine); boltLine = null; }
+    // 🌌 la nuit par beau temps : aurores boréales et étoiles filantes
+    const n = A.nightLevel(), clear = ['soleil', 'eclaircies', 'neige'].includes(wType);
+    if (n > .6 && clear) { if (!aurora) { aurora = auroraMesh(); scene.add(aurora); } aurora.children.forEach((m, i) => { m.material.map.offset.x = t * (.006 + i * .003); m.material.opacity = (.35 + Math.sin(t * .4 + i) * .2) * Math.min(1, (n - .6) * 3); }); }
+    else if (aurora) { scene.remove(aurora); aurora = null; }
+    if (n > .6 && clear && t > nextStar) { nextStar = t + 3 + Math.random() * 8; const x = cx + (Math.random() - .5) * 8000, y = 3500 + Math.random() * 2500, z = cz - 6000 - Math.random() * 6000, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, y, z, x - 500, y - 240, z], 3));
+      const L = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, fog: false, toneMapped: false })); scene.add(L); stars.push({ L, t0: t, dx: -2600, dy: -1250 }); }
+    for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i], k = (t - s.t0) / .9; if (k > 1) { scene.remove(s.L); stars.splice(i, 1); continue; } s.L.position.set(s.dx * k, s.dy * k, 0); s.L.material.opacity = 1 - k; }
+    if (wType === 'neige' && !snowPts && !XMAS()) { snowPts = particles(mobile() ? 1500 : 3200, 9, 0xffffff, .9); }
+  }
   function addWall(x, y, w, d, ang, h = 400) {
     const o = { x, y, w, d, c: Math.cos(ang), s: Math.sin(ang), h, r: Math.hypot(w, d) / 2 }; OBB.push(o);
     for (let i = Math.floor((x - o.r) / OC); i <= Math.floor((x + o.r) / OC); i++) for (let j = Math.floor((y - o.r) / OC); j <= Math.floor((y + o.r) / OC); j++) { const k = okey(i, j); if (!obbGrid.has(k)) obbGrid.set(k, []); obbGrid.get(k).push(o); }
@@ -1383,9 +1433,11 @@ const City3D = (() => {
     return g;
   }
   let shutNow = null;
-  function sky(force) {
+  let skyRan = false;
+  function sky(force) { skyRan = false; sky0(force); if (skyRan) weatherLight(); } // (la météo assombrit le ciel à chaque fois qu'il est redessiné)
+  function sky0(force) {
     const n = A.nightLevel(), bucket = Math.round(n * 10);
-    const shut = !!(window.CityMap && !CityMap.shopsOpen()); if (!force && bucket === nightNow && shut === shutNow) return; nightNow = bucket; shutNow = shut;
+    const shut = !!(window.CityMap && !CityMap.shopsOpen()); if (!force && bucket === nightNow && shut === shutNow) return; nightNow = bucket; shutNow = shut; skyRan = true;
     const top = new THREE.Color('#2f6fc0').lerp(new THREE.Color('#03071a'), n), mid = new THREE.Color('#8ec0ec').lerp(new THREE.Color('#0d1638'), n), hor = new THREE.Color('#e9f2fb').lerp(new THREE.Color('#2a2f55'), n);
     const p = skyGeo.attributes.position, c = skyGeo.attributes.color;
     for (let i = 0; i < p.count; i++) { const k = Math.max(0, p.getY(i) / 11000); const col = k < .25 ? hor.clone().lerp(mid, k / .25) : mid.clone().lerp(top, Math.min(1, (k - .25) / .75)); c.setXYZ(i, col.r, col.g, col.b); }
@@ -1841,7 +1893,7 @@ const City3D = (() => {
       petFollow(p, o, t, dt);
     }
     for (const [id, o] of people) if (!seen.has(id)) { scene.remove(o.g); if (o.car) scene.remove(o.car); if (o.pet) { scene.remove(o.pet.s); o.pet = null; } if (o.tag) { scene.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); } people.delete(id); }
-    pedsStep(t, dt, m); gpsStep(t, m); marksStep(t, dt); if (XMAS()) xmasStep(t, dt);
+    pedsStep(t, dt, m); gpsStep(t, m); marksStep(t, dt); if (XMAS()) xmasStep(t, dt); else if (snowPts) { const a = snowPts.geometry.attributes.position, p = a.array; for (let i = 0; i < p.length; i += 3) { p[i + 1] -= dt * 70; if (p[i + 1] < 0) p[i + 1] = 1200; } a.needsUpdate = true; snowPts.position.set(camera.position.x, 0, camera.position.z); } try { weatherStep(t, dt); } catch (e) { console.warn('météo 3D', e); }
     // 🏃 ce qu'on fait (marcher, courir, conduire) : ça creuse et ça donne soif
     actT.all += dt; if (driving) actT.drive += dt; else if (Math.abs(speed) > 80) actT.run += dt; else if (Math.abs(speed) > 5) actT.walk += dt;
     window.__runFactor = driving ? .8 : Math.abs(speed) > 80 ? 2.1 : Math.abs(speed) > 5 ? 1.3 : 1;

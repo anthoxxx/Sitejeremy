@@ -5124,3 +5124,7 @@ body.island-open .fx-layer { display: none; }
 .fjoy { position: absolute; z-index: 5; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: radial-gradient(circle, rgba(255,255,255,.12), rgba(255,255,255,.03) 70%); pointer-events: none; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .15s; box-shadow: 0 0 18px rgba(139,108,255,.35); }
 .fjoy.on { opacity: 1; transform: scale(1); }
 .fjoy-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c9bcff 60%, #8b6cff); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+/* ⚡ le flash de l'éclair dans la Ville */
+.c3-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: #eef6ff; opacity: 0; }
+.c3-flash.on { animation: c3Flash .7s ease-out; }
+@keyframes c3Flash { 0% { opacity: 0; } 8% { opacity: .75; } 16% { opacity: .15; } 24% { opacity: .55; } 100% { opacity: 0; } }
