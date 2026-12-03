@@ -107,4 +107,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 151,
+    date: '2026-12-03',
+    title: 'Les mariages 💍',
+    added: ['💍 Sur le profil de quelqu\'un : « Demander en mariage », avec une bague en argent, en or ou en diamant et un petit mot doux', '💞 S\'il dit oui, vous êtes fiancés : retrouvez-vous à la chapelle de la plage (dans la Ville, 📍 GPS → La chapelle) et appuyez sur « 💒 Épouser… »', '🔔 La cérémonie : les cloches sonnent, une pluie de riz et de pétales, tout le monde est prévenu, et 100 pièces de cadeau pour chacun', '💕 Pendant 30 minutes, un panneau « JUST MARRIED » flotte au-dessus des jeunes mariés (même en voiture)', '💒 Le profil affiche « Marié(e) à … » (on peut aussi rompre ou divorcer)'],
+    changed: [],
+    removed: [],
+  },
 ];
