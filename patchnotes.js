@@ -131,4 +131,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 154,
+    date: '2026-12-04',
+    title: 'Le basket rapporte des pièces 💰',
+    added: ['🏀 Chaque panier marqué sur l\'écran rapporte 2 pièces, et 3 pour un « SWISH ! » (sans toucher le cercle)', '📅 Jusqu\'à 50 paniers payés par jour : après, on peut continuer à jouer pour le record'],
+    changed: [],
+    removed: [],
+  },
 ];

@@ -3171,6 +3171,15 @@ const LaserGame = require('./lasergame')({ outfitOf: id => Outfits.of(id), decoO
 const Bowling = require('./bowling')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), io, coins: Coins, track, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t) });
 const Concert = require('./concert')({ io, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t), isStaff: u => isStaff(u) }); // 🎤 le grand concert de la plage
 const Cops = require('./cops')({ io, coins: Coins, island: Island, getUser: id => getUser(id) }); // 🚓 Gendarmes et voleurs dans la Ville
+// 🏀 le panier de basket de l'écran : chaque panier rapporte des pièces (2, ou 3 pour un « swish »), au plus 50 paniers payés par jour
+const hoopLast = new Map();
+app.post('/api/hoop/score', auth, (req, res) => {
+  const u = req.user; if (u.is_guest) return res.json({ ok: true, gain: 0, why: 'guest' });
+  const t = Date.now(); if (t - (hoopLast.get(u.id) || 0) < 1500) return res.json({ ok: true, gain: 0 }); hoopLast.set(u.id, t);
+  if (hoopLast.size > 20000) hoopLast.clear();
+  const gain = Coins.earnCapped(u.id, 'hoop', req.body?.swish ? 3 : 2, req.body?.swish ? '🏀 Panier de basket : swish !' : '🏀 Panier de basket', 50);
+  res.json({ ok: true, gain, capped: !gain });
+});
 var MarriageRef = require('./marriage')({ app, auth, db, io, coins: Coins, island: Island, getUser: id => getUser(id), notify: (...a) => notify(...a), emitToUser: (...a) => emitToUser(...a), isBlocked: (a, b) => isBlocked(a, b), refresh: id => { const u = getUser(id); if (u) refreshOnline(u); } }); // 💍 les mariages
 // 🎰 Le Paradise Club : le complexe en 3D (bar, bowling, laser game, billards, poker)
 const Casino = require('./casino')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), onEat: (uid, name, emoji) => Needs?.consume(uid, name, emoji), io, coins: Coins, track, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t) });

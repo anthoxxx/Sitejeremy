@@ -79,8 +79,15 @@ const Fx = (() => {
     if (b.py != null && b.py < h.rimY && b.y >= h.rimY && b.vy > 0 && b.x > h.rimL + 3 && b.x < h.rimR - 3 && !b.scored) {
       b.scored = true; score++; netK = 1; const sw = !b.touched; if (score > best) { best = score; lsSet('lc_hoop_best', String(best)); }
       flash = { t: performance.now(), txt: sw ? 'SWISH ! 🔥' : score % 5 === 0 ? `${score} PANIERS ! 🎉` : 'PANIER ! 🏀' }; swishSound(); b.vx *= .4; }
+    if (b.scored && netK === 1) pay(b.touched !== true);
     if (b.y > h.rimY + 60) b.scored = false;
     b.py = b.y;
+  }
+  // 💰 chaque panier rapporte des pièces (2, ou 3 pour un swish ; 50 paniers payés par jour)
+  let capToast = false;
+  function pay(sw) {
+    if (typeof state === 'undefined' || !state.me || state.me.isGuest || typeof api !== 'function') return;
+    api('/api/hoop/score', { method: 'POST', body: { swish: sw } }).then(r => { if (r.gain && flash) flash.txt += `  +${r.gain} 💰`; else if (r.capped && !capToast) { capToast = true; toast('🏀 Tu as gagné toutes les pièces du basket pour aujourd\'hui : reviens demain !'); } }).catch(() => {});
   }
   function swishSound() { const C = ac(); if (!C) return; const t = C.currentTime, s2 = C.createBufferSource(), f = C.createBiquadFilter(), v = C.createGain(); s2.buffer = noise(C, .35); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = .8; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.3, t + .04); v.gain.exponentialRampToValueAtTime(.0001, t + .33); s2.connect(f).connect(v).connect(C.destination); s2.start(t); }
   function drawBoard() {
