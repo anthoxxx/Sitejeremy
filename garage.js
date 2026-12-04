@@ -55,7 +55,7 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
   }
   const save = (uid, c) => db.prepare('UPDATE users SET car3d = ? WHERE id = ?').run(JSON.stringify(c), uid);
   const valid = (part, id) => ({ paint: PAINT, neon: NEON, rims: RIMS, finish: FINISH, tint: TINT, spoiler: SPOILER, lower: LOWER }[part] || {})[id];
-  const out = (model, f = {}) => ({ model, paint: valid('paint', f.paint) ? f.paint : '', neon: valid('neon', f.neon) ? f.neon : '', rims: valid('rims', f.rims) ? f.rims : '', finish: valid('finish', f.finish) ? f.finish : '', tint: valid('tint', f.tint) ? f.tint : '', spoiler: valid('spoiler', f.spoiler) ? f.spoiler : '', lower: valid('lower', f.lower) ? f.lower : '', plate: cleanPlate(f.plate), fuel: Math.round(Number.isFinite(f.fuel) ? f.fuel : 100), fuelType: FUELS[f.fuelType] ? f.fuelType : '', engine: engineOf(model),
+  const out = (model, f = {}) => ({ model, paint: valid('paint', f.paint) ? f.paint : '', neon: valid('neon', f.neon) ? f.neon : '', rims: valid('rims', f.rims) ? f.rims : '', finish: valid('finish', f.finish) ? f.finish : '', tint: valid('tint', f.tint) ? f.tint : '', spoiler: valid('spoiler', f.spoiler) ? f.spoiler : '', lower: valid('lower', f.lower) ? f.lower : '', plate: cleanPlate(f.plate), fuel: Math.round(Number.isFinite(f.fuel) ? f.fuel : 100), fuelType: FUELS[f.fuelType] ? f.fuelType : '', engine: engineOf(model), cans: Array.isArray(f.cans) ? f.cans.filter(k => FUELS[k]) : [],
     paintHex: PAINT[f.paint]?.hex || '', neonHex: NEON[f.neon] || '', rimsHex: RIMS[f.rims]?.hex || '' });
   const active = uid => { const c = load(uid); return out(c.active, c.cfg[c.active]); };
   const cost = (part, id) => !id ? 0 : PRICE[part] ?? valid(part, id)?.price ?? 0;
@@ -103,7 +103,25 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
     f.fuel = Math.min(100, cur + liters / tank * 100); f.fuelType = fuel; save(uid, c);
     return { ok: true, price, liters: Math.round(liters * 100) / 100, fuel, fuelName: F.name, eur: F.eur, full: f.fuel >= 99.9, car: changed(uid), coins: coins ? coins.balance(uid) : null };
   }
-  const pumpInfo = uid => { const c = load(uid), f = c.cfg[c.active]; return { model: c.active, engine: engineOf(c.active), tank: tankOf(c.active), fuel: Number.isFinite(f.fuel) ? f.fuel : 100, fuelType: f.fuelType || '', fuels: FUELS }; };
+  // 🛢️ les bidons de secours : 5 L (ou une batterie d'appoint de 5 kWh pour l'électrique), rangés dans le coffre (2 au maximum)
+  const CAN_L = 5, CAN_MAX = 2, CAN_BOX = 6, TOW = 35;
+  const canPrice = fuel => Math.ceil(CAN_L * FUELS[fuel].price) + CAN_BOX;
+  function buyCan(uid, fuel) {
+    const c = load(uid), f = c.cfg[c.active], eng = engineOf(c.active); if (!FUELS[fuel]) fuel = ({ essence: 'sp95', diesel: 'gazole', electrique: 'elec' })[eng];
+    if (FUELS[fuel].for !== eng || (c.active === 'f1' && fuel !== 'sp98')) return { error: '🚫 Ce bidon ne va pas avec ta voiture' };
+    f.cans = Array.isArray(f.cans) ? f.cans.filter(k => FUELS[k]) : []; if (f.cans.length >= CAN_MAX) return { error: `🛢️ Ton coffre est plein (${CAN_MAX} bidons au maximum)` };
+    const price = canPrice(fuel), F = FUELS[fuel]; if (coins && !coins.spend(uid, price, `🛢️ Station-service : ${fuel === 'elec' ? 'batterie d\'appoint' : 'bidon de ' + F.name}`)) return { error: `Il te faut ${price} pièces 💰` };
+    f.cans.push(fuel); save(uid, c); return { ok: true, price, cans: f.cans, car: changed(uid), coins: coins ? coins.balance(uid) : null };
+  }
+  function useCan(uid) {
+    const c = load(uid), f = c.cfg[c.active], eng = engineOf(c.active), tank = tankOf(c.active); f.cans = Array.isArray(f.cans) ? f.cans : [];
+    const i = f.cans.findIndex(k => FUELS[k]?.for === eng && (c.active !== 'f1' || k === 'sp98')); if (i < 0) return { error: f.cans.length ? '🚫 Ces bidons ne vont pas dans cette voiture' : '🛢️ Tu n\'as pas de bidon dans le coffre (on en achète à la station-service)' };
+    const cur = Number.isFinite(f.fuel) ? f.fuel : 100; if (cur > 97) return { error: 'Ton réservoir est déjà plein ⛽' };
+    const k = f.cans.splice(i, 1)[0]; f.fuel = Math.min(100, cur + CAN_L / tank * 100); f.fuelType = k; save(uid, c);
+    return { ok: true, fuel: f.fuel, used: k, name: FUELS[k].name, cans: f.cans, car: changed(uid) };
+  }
+  function tow(uid) { if (coins && !coins.spend(uid, TOW, '🚨 La dépanneuse')) return { error: `Il te faut ${TOW} pièces 💰 pour la dépanneuse` }; return { ok: true, price: TOW, coins: coins ? coins.balance(uid) : null }; }
+  const pumpInfo = uid => { const c = load(uid), f = c.cfg[c.active]; return { model: c.active, engine: engineOf(c.active), tank: tankOf(c.active), fuel: Number.isFinite(f.fuel) ? f.fuel : 100, fuelType: f.fuelType || '', fuels: FUELS, cans: Array.isArray(f.cans) ? f.cans : [], canMax: CAN_MAX, canL: CAN_L, canPrices: Object.fromEntries(Object.keys(FUELS).map(k => [k, canPrice(k)])), tow: TOW }; };
   const info = uid => { const c = load(uid); return { car: active(uid), owned: c.owned, active: c.active, fuelPrice: FUEL_PRICE, models: MODELS, paint: PAINT, neon: NEON, rims: RIMS, finish: FINISH, tint: TINT, spoiler: SPOILER, lower: LOWER, price: PRICE }; };
   return {
     get: uid => active(uid),
@@ -113,6 +131,9 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
       app.get('/api/garage', auth, (req, res) => res.json(info(req.user.id)));
       app.post('/api/garage', auth, (req, res) => { if (guest(req, res) || shut(res, req)) return; reply(res, set(req.user.id, String(req.body?.part || ''), req.body?.id)); });
       app.post('/api/garage/fuel', auth, (req, res) => reply(res, useFuel(req.user.id, req.body?.use)));
+      app.post('/api/garage/can/buy', auth, (req, res) => { if (guest(req, res)) return; reply(res, buyCan(req.user.id, String(req.body?.fuel || ''))); });
+      app.post('/api/garage/can/use', auth, (req, res) => reply(res, useCan(req.user.id)));
+      app.post('/api/garage/tow', auth, (req, res) => { if (guest(req, res)) return; reply(res, tow(req.user.id)); });
       app.get('/api/garage/pump', auth, (req, res) => res.json(pumpInfo(req.user.id)));
       app.post('/api/garage/refuel', auth, (req, res) => { if (guest(req, res)) return; reply(res, refuel(req.user.id, String(req.body?.fuel || ''), req.body?.budget)); });
       app.post('/api/garage/buy', auth, (req, res) => { if (guest(req, res) || shut(res, req)) return; reply(res, buy(req.user.id, String(req.body?.model || ''))); });

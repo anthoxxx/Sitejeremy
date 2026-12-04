@@ -1991,10 +1991,13 @@ const Island = (() => {
   });
   socket.on('island_joined', p => { if (!open) return; offline.delete(p.id); players.set(p.id, p); count(); });
   socket.on('island_offline', p => { if (open && kind === 'island' && !players.has(p.id)) offline.set(p.id, { ...p, dx: p.x, dy: p.y }); });
-  socket.on('island_drive', ({ id, on, car }) => { const p = players.get(id); if (p) { p.driving = !!on; if (car) p.car = car; } });
+  socket.on('island_drive', ({ id, on, car }) => { const p = players.get(id); if (p) { p.driving = !!on; if (!on) { p.panne = false; p.pushing = false; } if (car) p.car = car; } });
+  // 🚗👥 passagers et pousseurs : ils suivent la voiture du conducteur
+  socket.on('island_seat', ({ id, seat, x, y }) => { const p = players.get(id); if (!p) return; p.seat = seat || null; if (seat && x != null) { p.x = x; p.y = y; if (id === me) { p.dx = x; p.dy = y; cam.x = x; cam.y = y; } } });
+  socket.on('island_panne', ({ id, panne, pushing }) => { const p = players.get(id); if (p) { p.panne = !!panne; p.pushing = !!pushing; } });
   socket.on('island_pet', ({ id, pet, look, mode, outfit, deco, car }) => { const p = players.get(id); if (p) { p.pet = pet; if (outfit !== undefined) p.outfit = outfit; if (deco !== undefined) p.deco = deco; if (car !== undefined) p.car = car; if (look !== undefined) { p.look = look; p.mode = mode; } if (id === me) renderUI(); } });
   socket.on('island_left', ({ id }) => { players.delete(id); count(); });
-  socket.on('island_move', ({ id, x, y, a }) => { const p = players.get(id); if (p && id !== me) { p.x = x; p.y = y; if (a != null) p.alt = a; } });
+  socket.on('island_move', ({ id, x, y, a }) => { const p = players.get(id); if (p && id !== me) { p.x = x; p.y = y; if (a != null) p.alt = a; const m = players.get(me); if (m?.seat?.d === id) { m.x = m.dx = x; m.y = m.dy = y; cam.x = x; cam.y = y; } } });
   socket.on('island_ride', ({ id, ride }) => { const p = players.get(id); if (p) { p.ride = ride; p.alt = 0; if (ride) p.driving = false; } });
   // 🏁 le serveur nous place sur la ligne de départ
   socket.on('island_teleport', ({ x, y }) => { const p = players.get(me); if (!p || kind !== 'island') return; p.x = p.dx = x; p.y = p.dy = y; cam.x = x; cam.y = y; target = null; });
@@ -2044,7 +2047,7 @@ const Island = (() => {
     return c;
   }
   function moveMine(x, y, o) { // o = { free, alt } : en hélico ou en jet-ski on n'est pas limité à la terre ferme
-    const m = players.get(me); if (!m || (!o?.free && !onLand(x, y))) return false;
+    const m = players.get(me); if (!m || m.seat || (!o?.free && !onLand(x, y))) return false; // (assis dans la voiture d'un pote : c'est lui qui conduit)
     m.x = m.dx = x; m.y = m.dy = y; m.moving = true; cam.x = x; cam.y = y;
     const n = performance.now(); if (n - lastSent > 70) { lastSent = n; socket.emit('island_move', o?.alt != null ? { x, y, a: Math.round(o.alt) } : { x, y }); }
     return true;

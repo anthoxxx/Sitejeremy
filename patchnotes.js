@@ -163,4 +163,18 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 157,
+    date: '2026-12-04',
+    title: 'En voiture avec les potes, la panne et les bidons 🛢️',
+    added: [
+      '🚗👥 Monter avec un pote : approche-toi de sa voiture et touche « Monter avec… ». Il reçoit la demande et dit oui ou non. Jusqu\'à 3 passagers, qui suivent la voiture partout (même en dépanneuse) et peuvent descendre quand ils veulent',
+      '⛽ La vraie panne sèche : le moteur tousse et s\'arrête, et le démarreur tourne dans le vide si on insiste',
+      '🤲 Pousser la voiture en panne : le conducteur pousse par sa portière, et les potes peuvent venir aider (« Aider à pousser ») : à plusieurs, ça va plus vite !',
+      '🛢️ Les bidons de secours : achète un bidon de 5 L (ou une batterie d\'appoint pour l\'électrique) à la pompe, il reste dans ton coffre (2 maximum). En panne, verse-le et repars jusqu\'à la station',
+      '🚨 La dépanneuse (35 pièces) : elle arrive avec sa sirène et t\'emmène à la station-service, avec tes passagers',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];

@@ -1375,7 +1375,30 @@ const City3D = (() => {
   // une voiture prête à rouler (avec sa personnalisation)
   async function buildCar(cfg) { const tpl = await carTemplate(cfg?.model || 'italia'); const g = tpl.clone(true); g.userData = { ...tpl.userData }; return styleCar(g, cfg || {}); }
   const SPEED = { italia: 5, citadine: 2, van: 2, berline: 3, pickup: 3, suv: 3, jeep: 3, cabrio: 4, muscle: 4, limo: 3, gt: 5, concept: 5, f1: 5, electrique: 5 };
-  const topSpeed = () => fuelLeft() <= 0 ? 90 : (600 + 60 * (SPEED[myCarCfg?.model] || 4)) * (myCarCfg?.fuelType === 'sp98' ? 1.05 : 1); // ⛽ le SP98 rend le moteur plus nerveux
+  const topSpeed = () => fuelLeft() <= 0 ? pushTop() : (600 + 60 * (SPEED[myCarCfg?.model] || 4)) * (myCarCfg?.fuelType === 'sp98' ? 1.05 : 1); // ⛽ le SP98 rend le moteur plus nerveux
+  // 🤲 en panne : la voiture n'avance plus toute seule. On la pousse (moi, et les potes qui viennent aider)
+  let pushMe = false, panneState = false, crankAt = -9, towing = false;
+  const pushers = () => { let n = 0; if (A) for (const q of A.players.values()) if (q.seat?.d === A.me && q.seat.kind === 'push') n++; return n; };
+  const pushTop = () => Math.min(140, (pushMe ? 42 : 0) + pushers() * 36); // ≈ 1,7 m/s tout seul, plus vite à plusieurs
+  const sendPanne = () => { try { socket.emit('island_panne', { panne: panneState, pushing: pushMe }); } catch (e) {} };
+  function panneTick(t, push) {
+    const pn = fuelLeft() <= 0;
+    if (pn !== panneState) { panneState = pn; if (pn) { pushMe = false; Engine.stall(); toast('⛽ Panne sèche ! Le moteur s\'arrête. 🤲 Pousse la voiture, 🛢️ verse un bidon, ou 🚨 appelle la dépanneuse'); } else { pushMe = false; Engine.on(); } sendPanne(); }
+    if (pn && push > .1 && !pushMe && !pushers() && t - crankAt > 3.5) { crankAt = t; Engine.crank(); toast('🔑 Rrr… rrr… Le moteur ne démarre pas : il n\'y a plus d\'essence !'); }
+  }
+  function setPush(on) { if (!panneState) return; pushMe = !!on; sendPanne(); toast(pushMe ? '🤲 Tu pousses la voiture : avance doucement (des potes peuvent venir t\'aider)' : '✋ Tu ne pousses plus'); }
+  // 🛢️ un bidon du coffre dans le réservoir
+  async function useCan() {
+    try { if (fuelPending > .05) { await api('/api/garage/fuel', { method: 'POST', body: { use: Math.min(5, fuelPending) } }).catch(() => {}); fuelPending = 0; }
+      const r = await api('/api/garage/can/use', { method: 'POST' }); if (r.car) myCarCfg = r.car; fuelLocal = r.fuel; fuelWarned = false; pumpSound(2.4, r.used === 'elec');
+      toast(r.used === 'elec' ? '🔋 Tu branches la batterie d\'appoint : +5 kWh, tu peux repartir !' : `🛢️ Tu verses le bidon de ${r.name} : +5 L, tu peux repartir jusqu'à la station !`); return true; } catch (e) { toast(e.message); return false; }
+  }
+  // 🚨 la dépanneuse t'emmène à la station-service (avec tes passagers)
+  async function towCar() {
+    if (towing) return; let r; try { r = await api('/api/garage/tow', { method: 'POST' }); } catch (e) { return toast(e.message); }
+    if (r.coins != null) { state.me.coins = r.coins; window.Shop?.counter?.(); } towing = true; toast(`🚨 La dépanneuse arrive (${r.price} 💰)… ne bouge pas !`); Engine.siren?.();
+    setTimeout(() => { try { socket.emit('island_taxi', 'station', a => { towing = false; if (a?.error) toast(a.error); else toast('🚨 La dépanneuse t\'a déposé à la station-service ⛽ : fais le plein !'); }); } catch (e) { towing = false; } }, 5000);
+  }
   // ⛽ l'essence : un plein fait environ 8 km (les sportives boivent plus, les citadines moins)
   const THIRST = { citadine: .7, van: .9, berline: .9, cabrio: 1, suv: 1.2, jeep: 1.2, pickup: 1.3, muscle: 1.6, limo: 1.4, italia: 1.5, gt: 1.7, concept: 1.5, f1: 2, electrique: .35 };
   let fuelLocal = null, fuelPending = 0, fuelAt = 0, fuelWarned = false;
@@ -1439,6 +1462,13 @@ const City3D = (() => {
     const done = () => { pumpOpen = false; close(); };
     new MutationObserver((_, o) => { if (!box.isConnected) { pumpOpen = false; o.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
     const lcd = el('div', { class: 'pmp-lcd' }), nozzles = el('div', { class: 'pmp-noz' }), modes = el('div', { class: 'pmp-modes' }), go = el('button', { class: 'btn pmp-go' }), note = el('div', { class: 'pmp-note' });
+    // 🛢️ un bidon de secours pour le coffre (en cas de panne)
+    const cansBox = el('div', { class: 'pmp-cans' }), elecCar = info.engine === 'electrique';
+    const drawCans = () => { const n = info.cans.length, k = ok(pick) ? pick : Object.keys(F).find(ok), price = info.canPrices[k];
+      cansBox.replaceChildren(el('h4', {}, elecCar ? `🔋 Batterie d'appoint (coffre : ${n}/${info.canMax})` : `🛢️ Bidon de secours (coffre : ${n}/${info.canMax})`),
+        el('small', {}, elecCar ? `${info.canL} kWh à brancher si la batterie est vide` : `${info.canL} L de ${F[k].name} à verser dans le réservoir si tu tombes en panne`),
+        el('button', { class: 'btn btn-sm pmp-can', disabled: busy || n >= info.canMax, onclick: async () => { try { const r = await api('/api/garage/can/buy', { method: 'POST', body: { fuel: k } }); info.cans = r.cans; if (r.car) myCarCfg = r.car; if (r.coins != null) { state.me.coins = r.coins; window.Shop?.counter?.(); } toast(elecCar ? `🔋 Batterie d'appoint rangée dans le coffre (${r.price} 💰)` : `🛢️ Bidon de ${F[k].name} rangé dans le coffre (${r.price} 💰)`); drawCans(); } catch (e) { toast(e.message); } } },
+          n >= info.canMax ? '🧳 Coffre plein' : `${elecCar ? '🔋' : '🛢️'} Acheter (${price} 💰)`)); };
     const est = () => { const f = F[pick], L = budget ? Math.min(room, budget / f.price) : room; return { L, coins: Math.max(1, Math.ceil(L * f.price - 1e-9)), eur: L * f.eur }; };
     const screen = (L, eur, c, head) => lcd.replaceChildren(el('small', {}, head || (F[pick].name + ' · ' + fr(F[pick].eur) + ' €/' + unit)),
       el('div', { class: 'pmp-row' }, el('span', {}, 'MONTANT'), el('b', {}, fr(eur) + ' €')), el('div', { class: 'pmp-row' }, el('span', {}, 'VOLUME'), el('b', {}, fr(L) + ' ' + unit)), el('div', { class: 'pmp-row pmp-c' }, el('span', {}, 'PIÈCES'), el('b', {}, c + ' 💰')));
@@ -1446,7 +1476,7 @@ const City3D = (() => {
       nozzles.replaceChildren(...Object.entries(F).map(([k, f]) => el('button', { class: 'pmp-n' + (k === pick ? ' on' : '') + (ok(k) ? '' : ' no'), style: `--c:${f.color}`, disabled: busy, onclick: () => { if (!ok(k)) { toast(info.engine === 'electrique' ? '⚡ Ta voiture est électrique : prends la borne' : info.engine === 'diesel' ? '🚫 Ta voiture roule au Gazole' : k === 'gazole' ? '🚫 Le pistolet Gazole ne rentre pas dans un réservoir essence' : '🏆 La monoplace ne roule qu\'au SP98'); return; } pick = k; draw(); } },
         el('i', {}, k === 'elec' ? '🔌' : '⛽'), el('b', {}, f.short), el('span', {}, fr(f.eur) + ' €'), el('small', {}, f.price + ' 💰/' + (f.unit || 'L')))));
       modes.replaceChildren(...[[0, '🔝 Le plein'], [10, '10 💰'], [20, '20 💰'], [40, '40 💰']].map(([v, t]) => el('button', { class: 'btn btn-sm' + (budget === v ? ' btn-primary' : ''), disabled: busy, onclick: () => { budget = v; draw(); } }, t)));
-      const e = est(); screen(0, 0, 0, `${F[pick].name} · ${fr(F[pick].eur)} €/${unit}`);
+      drawCans(); const e = est(); screen(0, 0, 0, `${F[pick].name} · ${fr(F[pick].eur)} €/${unit}`);
       note.textContent = `${F[pick].info} · ${budget ? 'environ' : 'le plein :'} ${fr(e.L)} ${unit} = ${e.coins} 💰`;
       go.textContent = busy ? (info.engine === 'electrique' ? '🔌 Charge en cours…' : '⛽ Ça coule… (ne raccroche pas !)') : info.engine === 'electrique' ? '🔌 Brancher et charger' : '⛽ Décrocher le pistolet'; go.disabled = busy || room < .5;
     };
@@ -1466,7 +1496,7 @@ const City3D = (() => {
       requestAnimationFrame(tick);
     };
     box.append(el('div', { class: 'pmp-head' }, el('b', {}, '⛽ PARADISE ÉNERGIES'), el('small', {}, `${ENG} · ${info.tank} ${unit} · ${Math.round(info.fuel)} %`)),
-      el('div', { class: 'pmp-gauge' }, el('i', { style: `width:${info.fuel}%` })), lcd, el('h4', {}, info.engine === 'electrique' ? 'La borne' : 'Choisis ton carburant'), nozzles, el('h4', {}, 'Combien ?'), modes, note, go,
+      el('div', { class: 'pmp-gauge' }, el('i', { style: `width:${info.fuel}%` })), lcd, el('h4', {}, info.engine === 'electrique' ? 'La borne' : 'Choisis ton carburant'), nozzles, el('h4', {}, 'Combien ?'), modes, note, go, cansBox,
       el('button', { class: 'btn btn-ghost pmp-x', onclick: done }, 'Fermer'));
     draw(); return true;
   }
@@ -1603,7 +1633,7 @@ const City3D = (() => {
     const drv = !mine && p.driving, ck = drv ? JSON.stringify(p.car || {}) : '';
     if (drv && o.carKey !== ck) { o.carKey = ck; const k = (o.carLoad = (o.carLoad || 0) + 1); buildCar(p.car || {}).then(g => { if (o.carLoad !== k || !scene) return; if (o.car) scene.remove(o.car); o.car = g; scene.add(g); }).catch(() => {}); }
     if (!drv && o.car) { scene.remove(o.car); o.car = null; o.carKey = ''; }
-    if (o.car) { o.car.position.set(o.x, 0, o.y); o.car.rotation.y = -(o.hd || 0); }
+    if (o.car) { o.car.position.set(o.x, 0, o.y); o.car.rotation.y = -(o.hd || 0); } o.carMoving = sp > 8;
     o.g.userData.inCar = drv;
     o.g.rotation.y = mine ? Math.atan2(-Math.sin(yaw), -Math.cos(yaw)) : o.face;
     const moving = (sp > 12 || (mine && Math.abs(speed) > 5)) && !(mine ? ride : p.ride), run = mine ? Math.abs(speed) > 80 : sp > 80;
@@ -1655,7 +1685,7 @@ const City3D = (() => {
   let myCar = null;
   // 🔧 la voiture réglée au Garage : on la charge, et on la refait quand on la change
   const loadCarCfg = () => api('/api/garage').then(r => { myCarCfg = r.car; }).catch(() => {});
-  if (typeof socket !== 'undefined') { socket.on('garage_car', c => { const look = o => JSON.stringify({ ...o, fuel: 0, fuelType: 0 }), same = myCarCfg && look(myCarCfg) === look(c); myCarCfg = c; fuelLocal = null; if (same) return; /* ⛽ juste le plein : on ne reconstruit pas la voiture */ if (myCar && scene) { scene.remove(myCar); myCar = null; if (driving) spawnMyCar(); } }); socket.on('connect', loadCarCfg); }
+  if (typeof socket !== 'undefined') { socket.on('garage_car', c => { const look = o => JSON.stringify({ ...o, fuel: 0, fuelType: 0, cans: 0 }), same = myCarCfg && look(myCarCfg) === look(c); myCarCfg = c; fuelLocal = null; if (same) return; /* ⛽ juste le plein : on ne reconstruit pas la voiture */ if (myCar && scene) { scene.remove(myCar); myCar = null; if (driving) spawnMyCar(); } }); socket.on('connect', loadCarCfg); }
   setTimeout(loadCarCfg, 3000);
   let carLoading = 0;
   function spawnMyCar() { const k = ++carLoading; buildCar(myCarCfg || {}).then(g => { if (k !== carLoading || !scene) return; if (myCar) scene.remove(myCar); myCar = g; scene.add(g); g.visible = driving; }).catch(e => console.warn('voiture', e)); }
@@ -1724,13 +1754,18 @@ const City3D = (() => {
     // l'état de la boîte de vitesses
     const st = { gear: 1, rpm: 800, shift: 0, load: 0, crack: 0, lastLoad: 0, boost: 0 };
     let want = false;
-    async function on() { const C = ctx(); if (!C || nodes) return; want = true;
+    async function on(opt = {}) { const C = ctx(); if (!C || nodes) return; want = true;
       const P = ENG_PROF[ride?.kind === 'jet' ? 'jet' : ENG_OF[myCarCfg?.model] || 'v8flat'];
+      if (opt.crank && P.ev) return; // (une électrique ne « démarre » pas)
       if (!P.ev) { try { await loadWorklet(C); } catch (e) { return; } }
       if (!want || nodes) return;
       if (!comp) { comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2; comp.connect(C.destination); }
       try { nodes = engineGraph(C, P, comp); } catch (e) { console.warn('moteur', e); return; }
-      const t = C.currentTime; Object.assign(st, { gear: 1, rpm: P.idle, shift: 0, load: 0, crack: 0 });
+      const t = C.currentTime; Object.assign(st, { gear: 1, rpm: P.idle, shift: 0, load: 0, crack: 0, dead: false });
+      if (opt.crank) { // 🔑 le démarreur tourne… mais le moteur ne prend pas (plus d'essence)
+        const R = nodes.src.parameters.get('rpm'), L = nodes.src.parameters.get('load'); st.dead = true; L.setValueAtTime(.1, t);
+        for (let i = 0; i <= 8; i++) R.linearRampToValueAtTime(P.idle * (i % 2 ? .3 : .19), t + i * .15); nodes.out.gain.setValueAtTime(muted ? 0 : .35 * P.vol, t);
+        setTimeout(() => off(), 1300); return; }
       // 🔑 le démarreur : le moteur tourne lentement, puis il prend et monte un peu avant de se caler au ralenti
       if (nodes.src) { const R = nodes.src.parameters.get('rpm'), L = nodes.src.parameters.get('load'); R.setValueAtTime(P.idle * .25, t); R.linearRampToValueAtTime(P.idle * .3, t + .5); R.linearRampToValueAtTime(P.idle * 1.9, t + .8); R.setTargetAtTime(P.idle, t + .85, .25); L.setValueAtTime(.2, t); L.setValueAtTime(.9, t + .55); L.setTargetAtTime(.1, t + .9, .2); st.start = t + 1.5; }
       else st.start = t;
@@ -1740,7 +1775,7 @@ const City3D = (() => {
       n.out.gain.setTargetAtTime(0, t + .2, .2); setTimeout(() => { try { n.src?.port.postMessage('stop'); n.noise.stop(); n.w1?.stop(); n.w2?.stop(); n.tb?.stop(); } catch (e) {} n.out.disconnect(); }, 1600); }
     // à chaque image : vitesse de la voiture → vitesse engagée → régime du moteur
     function update(sp, top, push) {
-      if (!nodes || AC.currentTime - last < .03) return; const t = AC.currentTime, dt = Math.min(.1, t - last); last = t;
+      if (!nodes || st.dead || AC.currentTime - last < .03) return; const t = AC.currentTime, dt = Math.min(.1, t - last); last = t;
       const P = nodes.P, v = Math.min(1.1, Math.abs(sp) / Math.max(1, top)), hidden = muted || document.hidden;
       const accel = push > .1 && Math.abs(sp) < Math.abs(push * top) - 10, cruise = push > .1 && !accel;
       let load = accel ? 1 : cruise ? .35 : 0;
@@ -1766,6 +1801,15 @@ const City3D = (() => {
       nodes.out.gain.setTargetAtTime(hidden ? 0 : (.38 + k * .55 + load * .18) * P.vol, t, .08); // plus fort dans les tours
       if (nodes.tb) { nodes.tb.frequency.setTargetAtTime(1800 + st.boost * 4500, t, .1); nodes.tg.gain.setTargetAtTime(hidden ? 0 : st.boost * st.boost * .012, t, .1); }
     }
+    // ⛽ la panne sèche : le moteur tousse, hoquette, puis s'arrête
+    function stall() { want = false; if (!nodes) return; st.dead = true; const n = nodes, t = AC.currentTime;
+      if (n.src) { const R = n.src.parameters.get('rpm'), L = n.src.parameters.get('load'), I = n.P.idle; R.cancelScheduledValues(t); L.cancelScheduledValues(t); R.setValueAtTime(Math.max(I, st.rpm), t);
+        [[.25, .9, .1], [.35, 1.3, .8], [.6, .55, 0], [.7, .8, .6], [.95, .45, 0], [1.4, .1, 0]].forEach(([dt, k, l]) => { R.linearRampToValueAtTime(I * k, t + dt); L.setValueAtTime(l, t + dt); }); }
+      setTimeout(() => { if (nodes === n) off(); }, 1300); }
+    function crank() { if (!nodes) on({ crank: true }); }
+    // 🚨 la sirène de la dépanneuse, qui arrive de loin
+    function siren() { const C = ctx(); if (!C) return; const t = C.currentTime, o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + 3.5); g.gain.linearRampToValueAtTime(0, t + 5);
+      for (let i = 0; i < 10; i++) { o.frequency.setValueAtTime(i % 2 ? 660 : 880, t + i * .5); } o.connect(g).connect(C.destination); o.start(t); o.stop(t + 5.1); }
     // 💥 une pétarade dans l'échappement
     function pop(k) { const C = AC; if (!C || !nodes || muted) return; const t = C.currentTime + Math.random() * .03, n = Math.round(C.sampleRate * .045), b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * .18));
       const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 700 + Math.random() * 1500; f.Q.value = 1.2; g.gain.value = .9 * k; s.connect(f).connect(g).connect(nodes.out); s.start(t); }
@@ -1780,11 +1824,12 @@ const City3D = (() => {
     function horn() { const C = ctx(); if (!C) return; const t = C.currentTime, g = C.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .03); g.gain.setValueAtTime(.07, t + .4); g.gain.linearRampToValueAtTime(0, t + .55); const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; g.connect(lp).connect(C.destination);
       for (const f of [392, 494]) { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + .6); } }
     function bump(k) { const C = ctx(); if (!C) return; const t = C.currentTime, n = C.sampleRate * .3, b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = Math.min(.5, .1 + k * .4); s.buffer = b; s.connect(f).connect(g).connect(C.destination); s.start(t); }
-    return { on, off, update, horn, bump, scrape, mute, muted: () => muted, _st: () => ({ ...st, on: !!nodes }) }; })();
+    return { on, off, update, horn, bump, scrape, stall, crank, siren, mute, muted: () => muted, _st: () => ({ ...st, on: !!nodes }) }; })();
   addEventListener('keydown', e => { if (driving && e.key?.toLowerCase() === 'h' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) Engine.horn(); });
   function toggleCar() {
     if (ride) return toast('🚁 Descends d\'abord de ton engin');
-    driving = !driving; speed = 0;
+    if (!driving && A?.players.get(A.me)?.seat) return toast('🚗 Tu es dans la voiture d\'un pote : descends d\'abord');
+    driving = !driving; speed = 0; panneState = false; pushMe = false;
     try { socket.emit('island_drive', driving); } catch (e) {}
     if (driving) Engine.on(); else Engine.off();
     if (driving) { if (!myCar) spawnMyCar(); else myCar.visible = true; toast('🚗 Tu conduis ! Pousse le joystick (ou ▲) pour accélérer, tourne à gauche ou à droite · H pour klaxonner'); }
@@ -2156,6 +2201,43 @@ const City3D = (() => {
     for (const [f, r] of (driving ? CAR_PTS : WALK_PTS)) if (wallAt(x + fx * f + rx * r, y + fy * f + ry * r)) n++; return n; }
   function unstick(m) { for (let r = 20; r <= 900; r += 20) for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r; if (A.onLand(x, y) && !bodyHits(x, y, yaw)) { A.moveMine(x, y, { free: true }); pos = { x, y }; return true; } } return false; }
   let shake = 0;
+  // 🤲 les pousseurs : derrière la voiture (le conducteur pousse par sa portière ouverte)
+  const pushPoseOn = p => (p.driving && (p.id === A.me ? pushMe && panneState : p.pushing)) || p.seat?.kind === 'push';
+  function pushPose(p, o) {
+    if (!pushPoseOn(p)) return; let car = null, hd = 0, back = 82, side = 0;
+    const carOf = id => id === A.me ? (driving ? { x: pos.x, y: pos.y, hd: -yaw - Math.PI / 2 } : null) : (() => { const d = people.get(id); return d ? { x: d.x, y: d.y, hd: d.hd || 0 } : null; })();
+    if (p.driving) { car = carOf(p.id); back = 6; side = 40; }
+    else { car = carOf(p.seat.d); const list = [...A.players.values()].filter(q => q.seat?.d === p.seat.d && q.seat.kind === 'push').map(q => q.id).sort((a, b) => a - b); side = [0, -24, 24, -46, 46][Math.max(0, list.indexOf(p.id)) % 5]; }
+    if (!car) return; hd = car.hd; const fx = Math.cos(hd), fy = Math.sin(hd), rx = -fy, ry = fx, x = car.x - fx * back + rx * side, y = car.y - fy * back + ry * side;
+    o.g.position.set(x, 0, y); o.g.rotation.y = Math.atan2(fx, fy); o.g.visible = !(p.id === A.me && mode === 'first'); o.tag.position.set(x, 60, y);
+  }
+  // 🚗👥 les boutons : monter avec un pote, descendre, pousser, verser un bidon, appeler la dépanneuse
+  let carx = null, carxKey = '', carxAt = 0; const seatAsks = [];
+  const seatAsk = (d, kind) => { try { socket.emit('island_seat_ask', { d, kind }, r => { if (r?.error) toast(r.error); else if (r?.asked) toast('📨 Demande envoyée : on attend la réponse du conducteur…'); }); } catch (e) {} };
+  function carxUI(m, t) {
+    if (t - carxAt < .25) return; carxAt = t; const root = window.Island.root(); if (!root) return;
+    const B = [], seat = m.seat, dname = id => A.players.get(id)?.username || 'ton pote';
+    for (let i = seatAsks.length - 1; i >= 0; i--) if (t - seatAsks[i].t > 25 || !driving) seatAsks.splice(i, 1);
+    if (seat?.kind === 'in') { B.push(['out', '🚪 Descendre de la voiture', () => socket.emit('island_seat_leave')]); if (A.players.get(seat.d)?.panne) B.push(['pushin', '🤲 Descendre pour pousser', () => seatAsk(seat.d, 'push')]); }
+    else if (seat?.kind === 'push') B.push(['stop', '✋ Arrêter de pousser', () => socket.emit('island_seat_leave')], ['back', '🚗 Remonter dans la voiture', () => seatAsk(seat.d, 'in')]);
+    else if (driving && !ride) {
+      if (panneState) { B.push(['push' + pushMe, pushMe ? '✋ Arrêter de pousser' : '🤲 Pousser la voiture', () => setPush(!pushMe)]); B.push(['tow', '🚨 Dépanneuse (35 💰)', () => towCar()]); }
+      const n = (myCarCfg?.cans || []).length; if (n && (panneState || fuelLeft() < 25)) B.push(['can' + n, `🛢️ Verser un bidon (${n})`, () => useCan()]);
+    } else if (!ride) { let best = null, bd = 260; for (const q of A.players.values()) if (q.id !== A.me && q.driving && !q.ride) { const d = Math.hypot(q.x - m.x, q.y - m.y); if (d < bd) { bd = d; best = q; } }
+      if (best) { if (best.panne) B.push(['help' + best.id, `🤲 Aider ${dname(best.id)} à pousser`, () => seatAsk(best.id, 'push')]); B.push(['ask' + best.id, `🚗 Monter avec ${dname(best.id)}`, () => seatAsk(best.id, 'in')]); } }
+    const key = B.map(b => b[0]).join('|') + '#' + seatAsks.map(a => a.id).join(',');
+    if (!carx || !root.contains(carx)) { carx = el('div', { class: 'c3-carx' }); root.append(carx); carxKey = '?'; }
+    if (key === carxKey) return; carxKey = key;
+    carx.replaceChildren(...seatAsks.map(a => el('div', { class: 'c3-ask' }, el('span', {}, `👋 ${a.name} veut monter dans ta voiture`),
+      el('button', { class: 'btn btn-sm btn-primary', onclick: () => { socket.emit('island_seat_answer', { id: a.id, yes: true }); seatAsks.splice(seatAsks.indexOf(a), 1); carxKey = '?'; } }, '✅ Oui'),
+      el('button', { class: 'btn btn-sm', onclick: () => { socket.emit('island_seat_answer', { id: a.id, yes: false }); seatAsks.splice(seatAsks.indexOf(a), 1); carxKey = '?'; } }, '❌ Non'))),
+      ...B.map(([, label, fn]) => el('button', { class: 'btn c3-carx-b', onclick: e => { e.currentTarget.blur(); fn(); } }, label)));
+  }
+  if (typeof socket !== 'undefined') {
+    socket.on('island_seat_ask', ({ id, name }) => { if (!driving) return socket.emit('island_seat_answer', { id, yes: false }); if (!seatAsks.some(a => a.id === id)) seatAsks.push({ id, name, t: performance.now() / 1000 }); carxKey = '?'; carxAt = 0; Engine.horn?.(); });
+    socket.on('island_seat_note', ({ msg }) => toast(msg));
+    socket.on('island_seat', ({ id, seat }) => { if (A && id === A.me) { carxKey = '?'; if (seat?.kind === 'in' && driving) toggleCar(); } });
+  }
   function step(t, dt) {
     if (!window.Island.isOpen() || window.Island.kind() !== 'island' || window.LaserGame?.active?.() || window.Bowling?.active?.() || window.Casino?.active?.()) return;
     const K = A.keys, fwd = K.has('ArrowUp') || K.has('z') || K.has('w'), back = K.has('ArrowDown') || K.has('s');
@@ -2164,8 +2246,12 @@ const City3D = (() => {
     let push = fwd ? 1 : back ? -.7 : 0, turn = (left ? 1 : 0) - (right ? 1 : 0);
     if (stick.on) { push = -dz(stick.y); turn = -dz(stick.x); }
     const m = A.players.get(A.me);
+    // 🚗👥 assis dans la voiture d'un pote (ou derrière, à la pousser) : c'est lui qui conduit, on suit sa voiture
+    const seat = m?.seat, seatD = seat ? A.players.get(seat.d) : null;
+    if (seatD) { push = 0; turn = 0; m.x = m.dx = seatD.x; m.y = m.dy = seatD.y; const od = people.get(seat.d); if (od?.hd != null && od.carMoving) { let d = -od.hd - Math.PI / 2 - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3); } }
+    const carView = driving || seat?.kind === 'in';
     if (ride) { if (m) rideStep(t, dt, push, turn, m); } else {
-    if (driving) { const target = push * topSpeed(); speed += (target - speed) * Math.min(1, dt * (push ? 1.3 : 2.5)); Engine.update(speed, topSpeed(), push);
+    if (driving) { const target = push * topSpeed(); speed += (target - speed) * Math.min(1, dt * (push ? 1.3 : 2.5)); Engine.update(speed, topSpeed(), push); if (!ride) panneTick(t, push);
       // la voiture tourne… sauf si son coin rentrerait dans un mur
       const ny2 = yaw + turn * 1.7 * dt * Math.max(-1, Math.min(1, speed / 220)); if (!m || ny2 === yaw || bodyHits(m.x, m.y, ny2) <= bodyHits(m.x, m.y, yaw)) yaw = ny2; }
     else { yaw += turn * 2.3 * dt; const sl = window.Needs?.slow?.() || 1; speed = push * (Math.abs(push) > .85 ? 125 : 48) * sl; } // marcher ≈ 2 m/s, courir ≈ 5 m/s (24 unités = 1 m)
@@ -2191,19 +2277,19 @@ const City3D = (() => {
     } else if (m) { pos.x += (m.x - pos.x) * .3; pos.y += (m.y - pos.y) * .3; m.moving = false; }
     if (driving && myCar) { myCar.position.set(pos.x, 0, pos.y); myCar.rotation.y = yaw + Math.PI / 2; }
     if (driving) burn(Math.abs(speed) * dt, t);
-    carplay(driving, m);
+    carplay(driving, m); if (m) carxUI(m, t);
     // la caméra
-    if (mode === 'first' && !driving) {
+    if (mode === 'first' && !carView) {
       const eye = 40 + (Math.abs(speed) > 5 ? Math.sin(bob) * 1.4 : 0);
       camera.position.set(pos.x, eye, pos.y); camera.lookAt(pos.x + dir.x * 100, eye + Math.tan(pitch) * 100, pos.y + dir.y * 100);
     } else {
-      const d = driving ? 300 : 130, h = Math.max(22, (driving ? 120 : 62) - pitch * (driving ? 240 : 140)), hx = pos.x, hz = pos.y, hy = driving ? 60 : 38;
+      const d = carView ? 300 : 130, h = Math.max(22, (carView ? 120 : 62) - pitch * (carView ? 240 : 140)), hx = pos.x, hz = pos.y, hy = carView ? 60 : 38;
       const wx = pos.x - dir.x * d, wz = pos.y - dir.y * d, len = Math.hypot(d, h - hy);
       // un bâtiment gêne : la caméra se rapproche de moi tout de suite (elle ne passe jamais derrière un mur), puis repart doucement
       let want2 = len;
-      for (let k = 1; k <= 24; k++) { const f = k / 24, x = hx + (wx - hx) * f, z = hz + (wz - hz) * f, y = hy + (h - hy) * f, o = wallAt(x, z); if (o && y < o.h) { want2 = Math.max(driving ? 150 : 85, len * (k - 1) / 24 - 6); break; } } // (vus de l'intérieur, les murs sont transparents : on garde le personnage bien en vue)
+      for (let k = 1; k <= 24; k++) { const f = k / 24, x = hx + (wx - hx) * f, z = hz + (wz - hz) * f, y = hy + (h - hy) * f, o = wallAt(x, z); if (o && y < o.h) { want2 = Math.max(carView ? 150 : 85, len * (k - 1) / 24 - 6); break; } } // (vus de l'intérieur, les murs sont transparents : on garde le personnage bien en vue)
       camLen = want2 < camLen ? want2 : camLen + (want2 - camLen) * Math.min(1, dt * 3);
-      const f = camLen / len; camera.position.set(hx + (wx - hx) * f, hy + (h - hy) * f, hz + (wz - hz) * f); camera.lookAt(pos.x, driving ? 50 : 32, pos.y);
+      const f = camLen / len; camera.position.set(hx + (wx - hx) * f, hy + (h - hy) * f, hz + (wz - hz) * f); camera.lookAt(pos.x, carView ? 50 : 32, pos.y);
       if (shake > .01) { camera.position.x += (Math.random() - .5) * shake * 14; camera.position.y += (Math.random() - .5) * shake * 10; shake *= Math.pow(.02, dt); } // 💥 la caméra tremble au choc
     }
     if (window.__c3cam) { const q = window.__c3cam; camera.position.set(q[0], q[1], q[2]); camera.lookAt(q[3], q[4], q[5]); } // (pour les tests : une caméra posée)
@@ -2240,8 +2326,10 @@ const City3D = (() => {
     // les promeneurs (et moi)
     const seen = new Set();
     for (const p of A.players.values()) {
-      const hide = p.id === A.me && (mode === 'first' || driving);
-      const o = person(p, t, dt); o.g.visible = !hide && !o.g.userData.inCar; o.tag.visible = !hide; seen.add(p.id);
+      const sIn = p.seat?.kind === 'in', hide = p.id === A.me && ((mode === 'first' && !pushPoseOn(p)) || (driving && !pushMe) || sIn);
+      const o = person(p, t, dt); o.g.visible = !hide && !o.g.userData.inCar && !sIn; o.tag.visible = !hide; seen.add(p.id);
+      if (sIn) o.tag.position.y += 26 * (1 + (p.id % 3)); // les passagers : leur nom au-dessus de la voiture
+      pushPose(p, o);
       if (p.id === A.me) { if (ride?.kind === 'heli') o.g.visible = false; else if (ride) { o.g.position.y = ride.mesh.position.y + 30; o.tag.position.y = ride.mesh.position.y + 100; } } else rideOthers(p, o);
       petFollow(p, o, t, dt);
     }
