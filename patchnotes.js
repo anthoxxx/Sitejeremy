@@ -177,4 +177,18 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 158,
+    date: '2026-12-04',
+    title: 'Les vrais bruits de moteur 🎙️',
+    added: [
+      '🎙️ Les voitures sonnent comme de vraies voitures : chaque moteur est enregistré à plusieurs régimes (1 000, 2 000, 3 000 tr/min…), et le jeu passe de l\'un à l\'autre en douceur quand tu accélères',
+      '🏎️ Chaque voiture a son moteur : petit 4 cylindres pour la citadine, 6 en ligne pour la berline, V8 qui gronde pour la muscle car, V8 hurlant pour l\'italienne, V12 pour la concept, moteur de course pour la F1 et gros diesel pour les vans et les SUV',
+      '🦶 Pied levé, le moteur devient sourd et « retient » la voiture ; pied au plancher, il s\'ouvre et rugit. Au démarrage, il y a le petit coup de gaz avant le ralenti',
+    ],
+    changed: [
+      '🙏 Sons des moteurs : CryHam / Stunt Rally 3, enregistrés avec engine-sim, licence CC-BY 4.0',
+    ],
+    removed: [],
+  },
 ];

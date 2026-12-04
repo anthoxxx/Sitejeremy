@@ -1724,7 +1724,7 @@ const City3D = (() => {
       return this.on; } }
     registerProcessor('paradise-engine', E);`;
   // le son d'un moteur, branché sur n'importe quel contexte audio (aussi utilisé pour les tests, hors ligne)
-  function engineGraph(C, P, dest) {
+  function engineGraph(C, P, dest, S) {
     const out = C.createGain(); out.gain.value = 0; out.connect(dest); const N = { out, P };
     const noise = (() => { const n = C.sampleRate * 2, b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * .98 + (Math.random() * 2 - 1) * .02; d[i] = l * 7; } const s = C.createBufferSource(); s.buffer = b; s.loop = true; s.start(); return s; })();
     // le roulement des pneus et le vent : ils montent avec la vitesse
@@ -1734,6 +1734,21 @@ const City3D = (() => {
     if (P.ev) { // ⚡ l'électrique : le sifflement du moteur et de l'onduleur
       N.w1 = C.createOscillator(); N.w1.type = 'sine'; N.w2 = C.createOscillator(); N.w2.type = 'triangle'; N.wg = C.createGain(); N.wg.gain.value = 0; const g2 = C.createGain(); g2.gain.value = .35;
       N.w1.connect(N.wg); N.w2.connect(g2).connect(N.wg); N.wg.connect(out); N.w1.start(); N.w2.start(); return N; }
+    if (S) { // 🎙️ les vrais enregistrements : une boucle par régime (1000, 2000, 3000 tr/min…), on passe de l'une à l'autre en douceur
+      const mix = C.createGain(); N.lp = C.createBiquadFilter(); N.lp.type = 'lowpass'; N.lp.frequency.value = 16000; N.lp.Q.value = .5; mix.connect(N.lp).connect(out);
+      N.voices = S.map(x => { const src = C.createBufferSource(); src.buffer = x.b; src.loop = true; src.loopStart = .3; src.loopEnd = .3 + x.dur; const g = C.createGain(); g.gain.value = 0; src.connect(g).connect(mix); src.start(C.currentTime, .3 + Math.random() * x.dur); return { rpm: x.rpm, src, g }; });
+      N.set = (rpm, load, k, hidden, t, tc = .04) => {
+        const V = N.voices; let i = 0; while (i < V.length - 2 && rpm > V[i + 1].rpm) i++;
+        const a = V[i], b = V[i + 1] || a, f = b === a ? 0 : Math.max(0, Math.min(1, (rpm - a.rpm) / (b.rpm - a.rpm)));
+        V.forEach((v, j) => { const w = j === i ? Math.cos(f * Math.PI / 2) : j === i + 1 ? Math.sin(f * Math.PI / 2) : 0; v.g.gain.setTargetAtTime(w, t, tc); v.src.playbackRate.setTargetAtTime(Math.max(.25, Math.min(3, rpm / v.rpm)), t, tc); });
+        // pied levé : le son devient sourd et plus bas (le moteur « retient »), pied au plancher : il s'ouvre
+        N.lp.frequency.setTargetAtTime(load > .5 ? 16000 : load > .2 ? 6500 : 2200, t, .08);
+        N.out.gain.setTargetAtTime(hidden ? 0 : (.6 + k * .3 + load * .25) * P.vol * (load > .2 ? 1 : .72), t, .07);
+      };
+      N.stopAll = () => N.voices.forEach(v => { try { v.src.stop(); } catch (e) {} });
+      if (P.turbo) { N.tb = C.createOscillator(); N.tb.type = 'sine'; N.tb.frequency.value = 2000; N.tg = C.createGain(); N.tg.gain.value = 0; N.tb.connect(N.tg).connect(out); N.tb.start(); }
+      return N;
+    }
     const src = new AudioWorkletNode(C, 'paradise-engine', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { fire: P.fire, amp: P.amp, diesel: P.diesel } }); N.src = src;
     // l'échappement : un tuyau qui résonne (un écho très court qui se répète)
     const dly = C.createDelay(.05); dly.delayTime.value = P.pipe; const fb = C.createGain(); fb.gain.value = .45; const fl = C.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 1500;
@@ -1745,7 +1760,20 @@ const City3D = (() => {
     N.lp = C.createBiquadFilter(); N.lp.type = 'lowpass'; N.lp.frequency.value = P.lp; N.lp.Q.value = .6; const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 30;
     N.eg = C.createGain(); N.eg.gain.value = 1; sum.connect(sh).connect(N.lp).connect(hp).connect(N.eg).connect(out);
     if (P.turbo) { N.tb = C.createOscillator(); N.tb.type = 'sine'; N.tb.frequency.value = 2000; N.tg = C.createGain(); N.tg.gain.value = 0; N.tb.connect(N.tg).connect(out); N.tb.start(); }
+    N.set = (rpm, load, k, hidden, t) => { src.parameters.get('rpm').setTargetAtTime(rpm, t, .025); src.parameters.get('load').setTargetAtTime(load, t, .04); N.lp.frequency.setTargetAtTime(P.lp * (.7 + k * 1.6 + load * .9), t, .06); N.out.gain.setTargetAtTime(hidden ? 0 : (.38 + k * .55 + load * .18) * P.vol, t, .08); };
     return N;
+  }
+  // 🎙️ quel enregistrement pour quelle voiture : [moteur, ralenti, zone rouge, nombre de vitesses]
+  // (moteurs enregistrés dans engine-sim par CryHam pour le jeu libre Stunt Rally, licence CC-BY 4.0)
+  const ENG_SET = { citadine: ['su-oe', 900, 6500, 5], berline: ['b-i6r', 800, 7000, 6], cabrio: ['su-mid', 850, 7500, 6], limo: ['tsu', 700, 5800, 6], van: ['dsl', 650, 2350, 6], suv: ['dsl', 650, 2350, 6],
+    pickup: ['gv8', 750, 5500, 6], jeep: ['gv8', 750, 5500, 5], muscle: ['b-v8', 750, 6500, 6], italia: ['v8f', 1000, 9000, 7], gt: ['ct-v8', 1000, 7000, 7], concept: ['v12d', 1000, 9500, 7], f1: ['tsp', 3000, 10000, 7], jet: ['su-sz', 1400, 7500, 1] };
+  const SND = { man: null, sets: {} };
+  function loadSet(C, name) {
+    return SND.sets[name] || (SND.sets[name] = (async () => {
+      if (!SND.man) SND.man = await fetch('/snd/engines/engines.json').then(r => r.json());
+      const list = SND.man[name]; if (!list) throw new Error('moteur inconnu');
+      return Promise.all(list.map(([rpm, f, dur]) => fetch('/snd/engines/' + f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(a => new Promise((ok, ko) => C.decodeAudioData(a, ok, ko))).then(b => ({ rpm, b, dur }))));
+    })().catch(e => { delete SND.sets[name]; throw e; }));
   }
   const Engine = (() => { let AC = null, nodes = null, last = 0, ready = null, comp = null;
     const ctx = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} return AC; };
@@ -1755,24 +1783,29 @@ const City3D = (() => {
     const st = { gear: 1, rpm: 800, shift: 0, load: 0, crack: 0, lastLoad: 0, boost: 0 };
     let want = false;
     async function on(opt = {}) { const C = ctx(); if (!C || nodes) return; want = true;
-      const P = ENG_PROF[ride?.kind === 'jet' ? 'jet' : ENG_OF[myCarCfg?.model] || 'v8flat'];
+      const key = ride?.kind === 'jet' ? 'jet' : myCarCfg?.model || 'italia', ES = ENG_SET[key];
+      let P = ENG_PROF[key === 'jet' ? 'jet' : ENG_OF[key] || 'v8flat'], S = null;
       if (opt.crank && P.ev) return; // (une électrique ne « démarre » pas)
-      if (!P.ev) { try { await loadWorklet(C); } catch (e) { return; } }
+      if (ES && !P.ev && !opt.crank) { try { S = await Promise.race([loadSet(C, ES[0]), new Promise((_, ko) => setTimeout(() => ko(new Error('lent')), 6000))]); P = { ...P, idle: ES[1], red: ES[2], gears: ES[3], vol: 1 }; } catch (e) { S = null; } }
+      if (!P.ev && !S) { try { await loadWorklet(C); } catch (e) { return; } }
       if (!want || nodes) return;
       if (!comp) { comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2; comp.connect(C.destination); }
-      try { nodes = engineGraph(C, P, comp); } catch (e) { console.warn('moteur', e); return; }
+      try { nodes = engineGraph(C, P, comp, S); } catch (e) { console.warn('moteur', e); return; }
       const t = C.currentTime; Object.assign(st, { gear: 1, rpm: P.idle, shift: 0, load: 0, crack: 0, dead: false });
       if (opt.crank) { // 🔑 le démarreur tourne… mais le moteur ne prend pas (plus d'essence)
         const R = nodes.src.parameters.get('rpm'), L = nodes.src.parameters.get('load'); st.dead = true; L.setValueAtTime(.1, t);
         for (let i = 0; i <= 8; i++) R.linearRampToValueAtTime(P.idle * (i % 2 ? .3 : .19), t + i * .15); nodes.out.gain.setValueAtTime(muted ? 0 : .35 * P.vol, t);
         setTimeout(() => off(), 1300); return; }
       // 🔑 le démarreur : le moteur tourne lentement, puis il prend et monte un peu avant de se caler au ralenti
-      if (nodes.src) { const R = nodes.src.parameters.get('rpm'), L = nodes.src.parameters.get('load'); R.setValueAtTime(P.idle * .25, t); R.linearRampToValueAtTime(P.idle * .3, t + .5); R.linearRampToValueAtTime(P.idle * 1.9, t + .8); R.setTargetAtTime(P.idle, t + .85, .25); L.setValueAtTime(.2, t); L.setValueAtTime(.9, t + .55); L.setTargetAtTime(.1, t + .9, .2); st.start = t + 1.5; }
+      if (nodes.voices) { // 🔑 le démarreur, puis le moteur prend : un petit coup de gaz, et il se cale au ralenti
+        const n = nodes, I = P.idle; [[0, .3, 0], [180, .35, 0], [420, 1.6, 1], [700, 1.25, .3], [1000, 1, 0]].forEach(([ms, k, l]) => setTimeout(() => { if (nodes === n) n.set(I * k, l, 0, muted || document.hidden, AC.currentTime, ms ? .08 : .01); }, ms)); st.start = t + 1.1; }
+      else if (nodes.src) { const R = nodes.src.parameters.get('rpm'), L = nodes.src.parameters.get('load'); R.setValueAtTime(P.idle * .25, t); R.linearRampToValueAtTime(P.idle * .3, t + .5); R.linearRampToValueAtTime(P.idle * 1.9, t + .8); R.setTargetAtTime(P.idle, t + .85, .25); L.setValueAtTime(.2, t); L.setValueAtTime(.9, t + .55); L.setTargetAtTime(.1, t + .9, .2); st.start = t + 1.5; }
       else st.start = t;
-      nodes.out.gain.setValueAtTime(0, t); nodes.out.gain.linearRampToValueAtTime(muted ? 0 : .5 * P.vol, t + .25); }
+      if (!nodes.voices) { nodes.out.gain.setValueAtTime(0, t); nodes.out.gain.linearRampToValueAtTime(muted ? 0 : .5 * P.vol, t + .25); } }
     function off() { want = false; if (!nodes) return; const n = nodes, t = AC.currentTime; nodes = null; n.out.gain.cancelScheduledValues(t);
       if (n.src) { const R = n.src.parameters.get('rpm'); R.cancelScheduledValues(t); R.setTargetAtTime(n.P.idle * .3, t, .25); }
-      n.out.gain.setTargetAtTime(0, t + .2, .2); setTimeout(() => { try { n.src?.port.postMessage('stop'); n.noise.stop(); n.w1?.stop(); n.w2?.stop(); n.tb?.stop(); } catch (e) {} n.out.disconnect(); }, 1600); }
+      if (n.voices) n.voices.forEach(v => { v.src.playbackRate.cancelScheduledValues(t); v.src.playbackRate.setTargetAtTime(.3, t, .3); }); // le moteur ralentit en s'arrêtant
+      n.out.gain.setTargetAtTime(0, t + .2, .2); setTimeout(() => { try { n.src?.port.postMessage('stop'); n.stopAll?.(); n.noise.stop(); n.w1?.stop(); n.w2?.stop(); n.tb?.stop(); } catch (e) {} n.out.disconnect(); }, 1600); }
     // à chaque image : vitesse de la voiture → vitesse engagée → régime du moteur
     function update(sp, top, push) {
       if (!nodes || st.dead || AC.currentTime - last < .03) return; const t = AC.currentTime, dt = Math.min(.1, t - last); last = t;
@@ -1795,16 +1828,14 @@ const City3D = (() => {
       if (st.lastLoad > .5 && load === 0 && st.rpm > red * .5) { st.crack = .9; if (P.turbo && st.boost > .4) blowoff(); }
       if (st.crack > 0) { st.crack -= dt; if (P.crackle && Math.random() < P.crackle * .35) pop(Math.random() * .7 + .3); }
       st.boost += ((load > .5 ? st.rpm / red : 0) - st.boost) * Math.min(1, dt * (load > .5 ? 1.5 : 4)); st.lastLoad = load;
-      const R = nodes.src.parameters.get('rpm'), L = nodes.src.parameters.get('load'); R.setTargetAtTime(st.rpm, t, .025); L.setTargetAtTime(load, t, .04);
-      const k = (st.rpm - P.idle) / (red - P.idle);
-      nodes.lp.frequency.setTargetAtTime(P.lp * (.7 + k * 1.6 + load * .9), t, .06);
-      nodes.out.gain.setTargetAtTime(hidden ? 0 : (.38 + k * .55 + load * .18) * P.vol, t, .08); // plus fort dans les tours
+      const k = (st.rpm - P.idle) / (red - P.idle); nodes.set(st.rpm, load, k, hidden, t); // plus fort dans les tours
       if (nodes.tb) { nodes.tb.frequency.setTargetAtTime(1800 + st.boost * 4500, t, .1); nodes.tg.gain.setTargetAtTime(hidden ? 0 : st.boost * st.boost * .012, t, .1); }
     }
     // ⛽ la panne sèche : le moteur tousse, hoquette, puis s'arrête
     function stall() { want = false; if (!nodes) return; st.dead = true; const n = nodes, t = AC.currentTime;
       if (n.src) { const R = n.src.parameters.get('rpm'), L = n.src.parameters.get('load'), I = n.P.idle; R.cancelScheduledValues(t); L.cancelScheduledValues(t); R.setValueAtTime(Math.max(I, st.rpm), t);
         [[.25, .9, .1], [.35, 1.3, .8], [.6, .55, 0], [.7, .8, .6], [.95, .45, 0], [1.4, .1, 0]].forEach(([dt, k, l]) => { R.linearRampToValueAtTime(I * k, t + dt); L.setValueAtTime(l, t + dt); }); }
+      if (n.voices) { const I = n.P.idle; [[0, .9, 0], [250, 1.3, 1], [450, .6, 0], [650, .85, 1], [900, .45, 0], [1150, .25, 0]].forEach(([ms, k, l]) => setTimeout(() => { if (nodes === n) n.set(I * k, l, 0, muted || document.hidden, AC.currentTime, .06); }, ms)); }
       setTimeout(() => { if (nodes === n) off(); }, 1300); }
     function crank() { if (!nodes) on({ crank: true }); }
     // 🚨 la sirène de la dépanneuse, qui arrive de loin

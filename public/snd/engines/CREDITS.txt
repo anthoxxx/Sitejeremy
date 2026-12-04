@@ -1,0 +1,1 @@
+public/snd/engines: Engine sounds from Stunt Rally 3 (author CryHam), recorded with engine-sim. License: CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://github.com/stuntrally/stuntrally3 (data/sounds/engines). Modified: cut into seamless loops, normalized, re-encoded to MP3.
