@@ -63,6 +63,7 @@ const Concert3D = (() => {
     const sticks = new THREE.MeshBasicMaterial({ color: 0xffd23f }); neon.push(sticks);
     for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; add(new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 60, 6), sticks), S.x + Math.cos(a) * 620, 30, S.cy + Math.sin(a) * 300 - 60); }
     c.addWall?.(S.x, S.y, 1240, 400, 0, 620); // on ne traverse pas la scène
+    for (const sd of [-1, 1]) c.addWall?.(S.x + sd * 670, S.y - 60, 160, 140, 0, 300); // ni les grosses enceintes
     built = true; drawScreen(0);
   }
   function speakerMat(c) {

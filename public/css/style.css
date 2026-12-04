@@ -5196,3 +5196,24 @@ body.island-open .season-fx { display: none; }
 .main::after { will-change: opacity, transform; }
 /* ⚡ en 3D, un flou derrière un bouton oblige la carte graphique à re-flouter la Ville à chaque image : on garde juste le fond sombre */
 .island.view3d .c3-emo, .island.view3d .tk-btn, .island.view3d .cl-bar, .island.view3d .cl-sound { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* ⛽ la pompe à essence (comme une vraie) */
+.pmp { width: min(440px, 92vw); background: linear-gradient(180deg, #f4f5f7, #dfe2e7); color: #111; border-radius: 18px; padding: 14px; box-shadow: inset 0 0 0 3px #2bff88; }
+.pmp-head { display: flex; flex-direction: column; align-items: center; background: #0c1a12; color: #2bff88; border-radius: 12px; padding: 8px; }
+.pmp-head b { font: 900 1.15rem Outfit, Inter, sans-serif; letter-spacing: .06em; } .pmp-head small { color: #cfe; opacity: .85; }
+.pmp-gauge { height: 8px; background: #bfc4cc; border-radius: 99px; margin: 8px 2px; overflow: hidden; } .pmp-gauge i { display: block; height: 100%; background: linear-gradient(90deg, #ff4d4d, #ffd23f 30%, #2bff88 60%); }
+.pmp-lcd { --k: 0; position: relative; background: #0a1f12; border: 4px solid #2a2f37; border-radius: 10px; padding: 8px 12px; font-family: 'Courier New', monospace; color: #9dffc8; text-shadow: 0 0 6px rgba(43,255,136,.6); overflow: hidden; }
+.pmp-lcd::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--k) * 100%); background: #2bff88; }
+.pmp-lcd small { display: block; color: #2bff88; font: 700 .8rem Outfit, Inter, sans-serif; margin-bottom: 4px; }
+.pmp-row { display: flex; justify-content: space-between; align-items: baseline; } .pmp-row span { font-size: .75rem; opacity: .7; } .pmp-row b { font-size: 1.6rem; letter-spacing: .04em; }
+.pmp-row.pmp-c b { font-size: 1.1rem; color: #ffd23f; text-shadow: 0 0 6px rgba(255,210,63,.5); }
+.pmp h4 { margin: 10px 2px 6px; font-size: .85rem; color: #333; }
+.pmp-noz { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pmp-n { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px; border-radius: 10px; border: 2px solid #c6cad1; background: #fff; color: #111; cursor: pointer; font-family: inherit; }
+.pmp-n i { font-style: normal; font-size: 1.3rem; filter: drop-shadow(0 0 0 var(--c)); } .pmp-n b { font-size: .8rem; color: #000; border-bottom: 4px solid var(--c); padding: 0 4px; }
+.pmp-n span { font: 700 .78rem 'Courier New', monospace; } .pmp-n small { font-size: .62rem; opacity: .7; }
+.pmp-n.on { border-color: var(--c); box-shadow: 0 0 0 3px var(--c); transform: translateY(-2px); } .pmp-n.no { opacity: .35; filter: grayscale(1); }
+.pmp-modes { display: flex; gap: 6px; flex-wrap: wrap; } .pmp-modes .btn { flex: 1; }
+.pmp-note { margin: 10px 2px; font-size: .82rem; color: #333; min-height: 2.2em; }
+.pmp-go { width: 100%; background: #12a150; color: #fff; font-weight: 900; font-size: 1rem; padding: 12px; } .pmp-go:disabled { opacity: .55; }
+.pmp-x { width: 100%; margin-top: 6px; color: #333; }
+@media (max-width: 420px) { .pmp-noz { grid-template-columns: repeat(3, 1fr); } }

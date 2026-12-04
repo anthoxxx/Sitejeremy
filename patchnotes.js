@@ -147,4 +147,20 @@ module.exports = [
     changed: ['🌨️ La pluie et la neige sur le site se dessinent deux fois plus vite, et ne font plus recalculer toute la page à chaque image', '🏙️ Quand tu es dans la Ville, le chat caché derrière se met en pause (ses néons et ses animations ne tournent plus pour rien)', '🌧️ En 3D, la météo n\'est plus dessinée en double par-dessus la Ville'],
     removed: [],
   },
+  {
+    id: 156,
+    date: '2026-12-04',
+    title: 'Des murs solides, une vraie pompe à essence et de vrais bruits de moteur 🚗',
+    added: [
+      '⛽ La pompe à essence comme une vraie : on choisit son carburant (SP95-E10, SP98, E85 Superéthanol, Gazole ou la borne ⚡), chacun avec son prix, puis le plein ou un montant (10, 20, 40 pièces). Le compteur défile (euros, litres, pièces) et on reçoit son ticket',
+      '🛢️ Chaque voiture a son moteur : les vans, pick-up, SUV et 4x4 roulent au Gazole, l\'Électrique se recharge à la borne, la Formule 1 ne prend que du SP98. Pas d\'essence dans un diesel !',
+      '🏎️ Le SP98 rend le moteur plus nerveux (+5 % de vitesse) ; l\'E85 est le moins cher, mais la voiture en consomme 25 % de plus',
+      '🔊 De vrais bruits de moteur, différents pour chaque voiture : petit 3 cylindres, 4 cylindres, V6, diesel qui claque (avec son turbo), gros V8 américain qui gronde, V8, V10 et V12 italiens qui hurlent, la Formule 1, l\'électrique qui siffle et le jet-ski. Une boîte automatique passe les vitesses, et les sportives pétaradent quand on lâche l\'accélérateur',
+    ],
+    changed: [
+      '🧱 On ne traverse plus les bâtiments : toute la voiture (ou tout le personnage) se cogne contre les murs, même à pleine vitesse, en marche arrière ou en tournant. Au choc, la caméra tremble et la voiture rebondit ; quand on frotte un mur, ça crisse et ça ralentit',
+      '🎤 Les grosses enceintes de la scène de concert sont solides elles aussi',
+    ],
+    removed: [],
+  },
 ];

@@ -74,9 +74,8 @@ const City = (() => {
       return [el('div', { class: 'st-pump' },
         el('div', { class: 'st-car' }, el('span', {}, M?.icon || '🚗'), el('b', {}, M?.name || car.model || 'Ta voiture')),
         el('div', { class: 'st-gauge' + (f < 15 ? ' low' : '') }, el('i', { style: `width:${f}%` }), el('em', {}, `Réservoir : ${Math.round(f)} %`)),
-        el('div', { class: 'st-price' }, f > 98 ? '✅ Ton réservoir est plein' : `Le plein : ${100 - Math.round(f)} litres → ${price} 💰`),
-        el('button', { class: 'city-big st-go', disabled: f > 98, onclick: async e => { e.currentTarget.disabled = true; const ok = window.City3D?.refuel && window.City3D.fuel() <= 98 ? await window.City3D.refuel() : await api('/api/garage/refuel', { method: 'POST' }).then(r => { setCoins(r.coins); toast(`⛽ Le plein est fait (${r.price} 💰) : bonne route !`); return true; }).catch(er => toast(er.message));
-          setCoins(state.me?.coins); if (ok !== false) setTimeout(() => close && close(), 1600); } }, el('span', {}, '⛽'), el('b', {}, 'Faire le plein'), el('small', {}, 'Kevin remplit le réservoir à fond'))),
+        el('div', { class: 'st-price' }, f > 98 ? '✅ Ton réservoir est plein' : `⛽ SP95 · SP98 · E85 · Gazole · ⚡ Recharge : choisis à la pompe`),
+        el('button', { class: 'city-big st-go', disabled: f > 98, onclick: async () => { if (window.City3D?.refuel) { close && close(); setTimeout(() => window.City3D.refuel(), 120); return; } try { const r = await api('/api/garage/refuel', { method: 'POST', body: {} }); setCoins(r.coins); toast(`⛽ Le plein est fait (${r.price} 💰) : bonne route !`); close && close(); } catch (er) { toast(er.message); } } }, el('span', {}, '⛽'), el('b', {}, 'Aller à la pompe'), el('small', {}, 'Choisis ton carburant, le plein ou un montant'))),
         el('p', { class: 'help' }, '💡 Tu peux aussi faire le plein sans descendre : gare-toi près de la pompe et touche « Plein » sur le CarPlay.')];
     }
     // 💊 la pharmacie soigne aussi ton personnage (toux, grippe, indigestion…) ; 🩺 l'hôpital remet en pleine forme

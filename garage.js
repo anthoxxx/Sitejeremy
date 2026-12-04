@@ -17,6 +17,16 @@ const MODELS = {
   electrique: { name: 'Électrique Model 3', kind: 'Berline électrique', price: 2000, icon: '⚡', speed: 5, desc: 'La berline 100 % électrique : silencieuse, très rapide, et presque pas de recharge à faire' },
   f1: { name: 'Formule Classique', kind: 'Monoplace', price: 3500, icon: '🏆', speed: 5, desc: 'Une monoplace de course : la plus rapide de la Ville' },
 };
+const FUELS = {
+  sp95: { name: 'SP95-E10', short: 'SP95', eur: 1.79, price: .9, color: '#2bff88', for: 'essence', info: 'Le sans-plomb de tous les jours' },
+  sp98: { name: 'SP98', short: 'SP98', eur: 1.89, price: 1.05, color: '#1fa65a', for: 'essence', info: 'Le super : le moteur est plus nerveux (+5 % de vitesse)' },
+  e85: { name: 'E85 Superéthanol', short: 'E85', eur: .89, price: .5, color: '#38b6ff', for: 'essence', info: 'Le moins cher, mais la voiture consomme 25 % de plus' },
+  gazole: { name: 'Gazole', short: 'Gazole', eur: 1.69, price: .85, color: '#ffd23f', for: 'diesel', info: 'Pour les moteurs diesel' },
+  elec: { name: 'Recharge rapide', short: '⚡ kWh', eur: .39, price: .4, color: '#38e8ff', for: 'electrique', info: 'La borne de recharge : 100 % électrique', unit: 'kWh' },
+};
+const ENGINE = { van: 'diesel', pickup: 'diesel', suv: 'diesel', jeep: 'diesel', electrique: 'electrique' }; // les autres roulent à l'essence
+const TANK = { citadine: 40, van: 70, berline: 55, pickup: 80, suv: 65, jeep: 75, cabrio: 50, muscle: 70, limo: 80, italia: 86, gt: 90, concept: 80, f1: 110, electrique: 60 };
+const engineOf = model => ENGINE[model] || 'essence', tankOf = model => TANK[model] || 55;
 const PAINT = {
   rouge: { name: 'Rouge Ferrari', hex: '#c0161c' }, noir: { name: 'Noir brillant', hex: '#0d0e12' }, blanc: { name: 'Blanc nacré', hex: '#f2f2f0' },
   gris: { name: 'Gris métal', hex: '#7a8088' }, bleu: { name: 'Bleu électrique', hex: '#1d4fd8' }, cyan: { name: 'Bleu lagon', hex: '#16b3c9' },
@@ -45,7 +55,7 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
   }
   const save = (uid, c) => db.prepare('UPDATE users SET car3d = ? WHERE id = ?').run(JSON.stringify(c), uid);
   const valid = (part, id) => ({ paint: PAINT, neon: NEON, rims: RIMS, finish: FINISH, tint: TINT, spoiler: SPOILER, lower: LOWER }[part] || {})[id];
-  const out = (model, f = {}) => ({ model, paint: valid('paint', f.paint) ? f.paint : '', neon: valid('neon', f.neon) ? f.neon : '', rims: valid('rims', f.rims) ? f.rims : '', finish: valid('finish', f.finish) ? f.finish : '', tint: valid('tint', f.tint) ? f.tint : '', spoiler: valid('spoiler', f.spoiler) ? f.spoiler : '', lower: valid('lower', f.lower) ? f.lower : '', plate: cleanPlate(f.plate), fuel: Math.round(Number.isFinite(f.fuel) ? f.fuel : 100),
+  const out = (model, f = {}) => ({ model, paint: valid('paint', f.paint) ? f.paint : '', neon: valid('neon', f.neon) ? f.neon : '', rims: valid('rims', f.rims) ? f.rims : '', finish: valid('finish', f.finish) ? f.finish : '', tint: valid('tint', f.tint) ? f.tint : '', spoiler: valid('spoiler', f.spoiler) ? f.spoiler : '', lower: valid('lower', f.lower) ? f.lower : '', plate: cleanPlate(f.plate), fuel: Math.round(Number.isFinite(f.fuel) ? f.fuel : 100), fuelType: FUELS[f.fuelType] ? f.fuelType : '', engine: engineOf(model),
     paintHex: PAINT[f.paint]?.hex || '', neonHex: NEON[f.neon] || '', rimsHex: RIMS[f.rims]?.hex || '' });
   const active = uid => { const c = load(uid); return out(c.active, c.cfg[c.active]); };
   const cost = (part, id) => !id ? 0 : PRICE[part] ?? valid(part, id)?.price ?? 0;
@@ -72,13 +82,28 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
     c.active = model; save(uid, c); return { ok: true, car: changed(uid), owned: c.owned };
   }
   // ⛽ l'essence : elle baisse quand on roule (le navigateur dit combien), on fait le plein à la station-service (ouverte jour et nuit)
-  const FUEL_PRICE = .6; // pièces par % du réservoir (le plein complet = 60 pièces)
+  // ⛽ une vraie station : on choisit son carburant (chacun son prix au litre) et on fait le plein ou on met un montant.
+  // Chaque voiture a son moteur : essence, diesel ou électrique, et la taille de son réservoir (ou de sa batterie).
+  const FUEL_PRICE = .6; // (ancien prix, gardé pour les vieux écrans)
   function useFuel(uid, amt) { amt = Math.max(0, Math.min(5, Number(amt) || 0)); if (!amt) return { ok: true }; const c = load(uid), f = c.cfg[c.active]; f.fuel = Math.max(0, (Number.isFinite(f.fuel) ? f.fuel : 100) - amt); save(uid, c); return { ok: true, fuel: Math.round(f.fuel * 10) / 10 }; }
-  function refuel(uid) {
-    const c = load(uid), f = c.cfg[c.active], cur = Number.isFinite(f.fuel) ? f.fuel : 100, need = 100 - cur; if (need < 1) return { error: 'Ton réservoir est déjà plein ⛽' };
-    const price = Math.ceil(need * FUEL_PRICE); if (coins && !coins.spend(uid, price, '⛽ Station-service : le plein')) return { error: `Il te faut ${price} pièces 💰 pour faire le plein` };
-    f.fuel = 100; save(uid, c); return { ok: true, price, car: changed(uid), coins: coins ? coins.balance(uid) : null };
+  // fuel : le carburant choisi · budget : un montant en pièces (sinon, le plein)
+  function refuel(uid, fuel, budget) {
+    const c = load(uid), f = c.cfg[c.active], eng = engineOf(c.active), tank = tankOf(c.active);
+    fuel = FUELS[fuel] ? fuel : ({ essence: 'sp95', diesel: 'gazole', electrique: 'elec' })[eng];
+    const F = FUELS[fuel];
+    if (F.for !== eng) return { error: eng === 'electrique' ? '⚡ Ta voiture est électrique : prends la borne de recharge' : eng === 'diesel' ? '🚫 Ta voiture roule au Gazole : pas d\'essence dans un moteur diesel !' : fuel === 'gazole' ? '🚫 Le pistolet Gazole ne rentre pas dans un réservoir essence' : '🚫 Ce n\'est pas le bon carburant pour ta voiture' };
+    if (c.active === 'f1' && fuel !== 'sp98') return { error: '🏆 La monoplace ne roule qu\'au SP98' };
+    const cur = Number.isFinite(f.fuel) ? f.fuel : 100, room = (100 - cur) / 100 * tank; // les litres qui manquent
+    if (room < .5) return { error: eng === 'electrique' ? '⚡ Ta batterie est déjà pleine' : 'Ton réservoir est déjà plein ⛽' };
+    let liters = room; const b = Math.floor(Number(budget) || 0);
+    if (b > 0) liters = Math.min(room, b / F.price);
+    if (liters < .5) return { error: 'Ce montant est trop petit pour remplir un litre' };
+    const price = Math.max(1, Math.ceil(liters * F.price - 1e-9));
+    if (coins && !coins.spend(uid, price, `⛽ Station-service : ${liters.toFixed(1).replace('.', ',')} ${F.unit || 'L'} de ${F.name}`)) return { error: `Il te faut ${price} pièces 💰` };
+    f.fuel = Math.min(100, cur + liters / tank * 100); f.fuelType = fuel; save(uid, c);
+    return { ok: true, price, liters: Math.round(liters * 100) / 100, fuel, fuelName: F.name, eur: F.eur, full: f.fuel >= 99.9, car: changed(uid), coins: coins ? coins.balance(uid) : null };
   }
+  const pumpInfo = uid => { const c = load(uid), f = c.cfg[c.active]; return { model: c.active, engine: engineOf(c.active), tank: tankOf(c.active), fuel: Number.isFinite(f.fuel) ? f.fuel : 100, fuelType: f.fuelType || '', fuels: FUELS }; };
   const info = uid => { const c = load(uid); return { car: active(uid), owned: c.owned, active: c.active, fuelPrice: FUEL_PRICE, models: MODELS, paint: PAINT, neon: NEON, rims: RIMS, finish: FINISH, tint: TINT, spoiler: SPOILER, lower: LOWER, price: PRICE }; };
   return {
     get: uid => active(uid),
@@ -88,7 +113,8 @@ module.exports = function setupGarage({ db, coins = null, emitToUser = () => {},
       app.get('/api/garage', auth, (req, res) => res.json(info(req.user.id)));
       app.post('/api/garage', auth, (req, res) => { if (guest(req, res) || shut(res, req)) return; reply(res, set(req.user.id, String(req.body?.part || ''), req.body?.id)); });
       app.post('/api/garage/fuel', auth, (req, res) => reply(res, useFuel(req.user.id, req.body?.use)));
-      app.post('/api/garage/refuel', auth, (req, res) => { if (guest(req, res)) return; reply(res, refuel(req.user.id)); });
+      app.get('/api/garage/pump', auth, (req, res) => res.json(pumpInfo(req.user.id)));
+      app.post('/api/garage/refuel', auth, (req, res) => { if (guest(req, res)) return; reply(res, refuel(req.user.id, String(req.body?.fuel || ''), req.body?.budget)); });
       app.post('/api/garage/buy', auth, (req, res) => { if (guest(req, res) || shut(res, req)) return; reply(res, buy(req.user.id, String(req.body?.model || ''))); });
       app.post('/api/garage/select', auth, (req, res) => { if (guest(req, res)) return; reply(res, select(req.user.id, String(req.body?.model || ''))); });
     },
