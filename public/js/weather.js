@@ -9,6 +9,11 @@ const Weather = (() => {
   const type = () => now()?.type || 'soleil';
   // dans un lieu fermé de la Ville (maison, cinéma, club…), il ne pleut pas !
   const indoors = () => window.Island?.isOpen?.() && window.Island.kind?.() !== 'island';
+  // ⚡ dans la Ville en 3D, la pluie et la neige tombent déjà en 3D : pas besoin de redessiner tout l'écran par-dessus
+  const in3d = () => window.Island?.isOpen?.() && !!window.Island.root?.()?.classList.contains('view3d');
+  let wxAttr = null, cvShown = null;
+  const setWx = v => { if (v !== wxAttr) { wxAttr = v; document.body.dataset.wx = v; } }; // on ne touche à la page que si ça change (sinon tout le site se recalcule à chaque image)
+  const showCv = v => { if (v !== cvShown) { cvShown = v; cv.style.display = v ? '' : 'none'; } };
   const on = () => pref('fx', '1') === '1' && !reduce();
   const level = () => +pref('lvl', '60') / 100;
 
@@ -26,7 +31,7 @@ const Weather = (() => {
   function ensureCanvas() {
     if (cv) return;
     cv = document.createElement('canvas'); cv.className = 'wx-canvas'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv); g = cv.getContext('2d');
-    const fit = () => { const d = Math.min(devicePixelRatio || 1, 1.5); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
+    const fit = () => { const d = 1; /* ⚡ des gouttes et des flocons n'ont pas besoin de la haute définition : 2 fois moins de pixels à redessiner */ cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
     addEventListener('resize', fit); fit();
   }
   const spawn = (n, mk) => { while (parts.length < n) parts.push(mk(true)); if (parts.length > n) parts.length = n; };
@@ -34,20 +39,20 @@ const Weather = (() => {
   function step(ts) {
     const W = innerWidth, H = innerHeight, t = type(), k = level(), lite = !!window.LC_LITE?.();
     // ⚡ soleil, brouillard, arc-en-ciel, beau temps : rien ne bouge, on dessine une seule fois (puis on vérifie de temps en temps)
-    const moving = on() && !indoors() && (['pluie', 'orage', 'neige', 'vent', 'nuageux', 'eclaircies'].includes(t) || flash > 0 || bolts.length > 0);
+    const moving = on() && !indoors() && !in3d() && (['pluie', 'orage', 'neige', 'vent', 'nuageux', 'eclaircies'].includes(t) || flash > 0 || bolts.length > 0);
     if (!moving) {
       raf = 0; if (!waitT) waitT = setTimeout(() => { waitT = 0; if (!raf) raf = requestAnimationFrame(loop); }, 1500);
-      const key = [t, k, W, H, on(), indoors(), now()?.night].join('|'); if (key === staticKey) return; staticKey = key;
+      const key = [t, k, W, H, on(), indoors(), in3d(), now()?.night].join('|'); if (key === staticKey) return; staticKey = key;
     } else {
       staticKey = ''; raf = requestAnimationFrame(loop);
       if (lite && ts - last < 31) return; // appareil lent : 30 images par seconde suffisent pour la pluie et la neige
     }
     const dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts;
     const q = k * (lite ? .5 : 1); // et deux fois moins de gouttes ou de flocons
-    cv.style.display = on() ? '' : 'none'; if (!on()) return;
+    showCv(on() && !in3d()); if (!on()) return;
     g.clearRect(0, 0, W, H);
-    if (indoors()) { document.body.dataset.wx = ''; return; }
-    document.body.dataset.wx = t;
+    if (indoors()) { setWx(''); return; }
+    setWx(t); if (in3d()) return;
     const wind = (now()?.wind || 10) / 30;
     // 🌧️ pluie et ⛈️ orage
     if (t === 'pluie' || t === 'orage') {
@@ -97,7 +102,7 @@ const Weather = (() => {
   const bolts = [];
   function drawBolts() { for (const b of bolts) { g.strokeStyle = `rgba(255,255,230,${b.a})`; g.lineWidth = 3; g.shadowColor = '#fff'; g.shadowBlur = 18; g.beginPath(); b.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.shadowBlur = 0; b.a -= .06; } for (let i = bolts.length - 1; i >= 0; i--) if (bolts[i].a <= 0) bolts.splice(i, 1); }
   const _step = step; // les éclairs se dessinent par-dessus
-  function loop(ts) { _step(ts); if (on() && !indoors() && bolts.length && !document.querySelector('.island.view3d:not(.hidden)')) drawBolts(); } // en 3D, pas de trait d'éclair dessiné par-dessus (juste le flash)
+  function loop(ts) { _step(ts); if (on() && !indoors() && bolts.length && !in3d()) drawBolts(); } // en 3D, pas de trait d'éclair dessiné par-dessus (juste le flash)
   // 🔊 le tonnerre (si on l'a allumé)
   function thunder() { try { const A = new (window.AudioContext || window.webkitAudioContext)(), len = 2.5, b = A.createBuffer(1, A.sampleRate * len, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); const s = A.createBufferSource(), f = A.createBiquadFilter(), gn = A.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 280; gn.gain.value = .5; s.connect(f).connect(gn).connect(A.destination); s.start(A.currentTime + .4); } catch (e) {} }
 

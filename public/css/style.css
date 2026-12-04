@@ -5185,3 +5185,14 @@ body.island-open .fx-layer { display: none; }
 .ag-d { width: 54px; height: 64px; text-align: center; font-size: 2rem; font-weight: 900; border-radius: 14px; border: 2px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; }
 .ag-d:focus { outline: none; border-color: #ff4f8b; box-shadow: 0 0 12px rgba(255,79,139,.5); }
 .ag-err { display: block; color: #ff6b6b; margin-top: 8px; min-height: 1em; }
+
+/* ⚡ Fluidité : quand la Ville est ouverte, elle couvre tout l'écran. Le chat caché derrière arrête de se dessiner et de s'animer
+   (des dizaines de néons, de dégradés et d'icônes qui bougeaient pour rien pendant qu'on se promène en 3D). */
+body.island-open .app { visibility: hidden; }
+body.island-open .app *, body.island-open .app *::before, body.island-open .app *::after { animation-play-state: paused !important; }
+body.island-open .season-fx { display: none; }
+/* les gros dégradés animés et les flocons ont leur propre couche (la carte graphique les déplace sans tout repeindre) */
+.season-fx span, .season-fx .flake { will-change: transform; }
+.main::after { will-change: opacity, transform; }
+/* ⚡ en 3D, un flou derrière un bouton oblige la carte graphique à re-flouter la Ville à chaque image : on garde juste le fond sombre */
+.island.view3d .c3-emo, .island.view3d .tk-btn, .island.view3d .cl-bar, .island.view3d .cl-sound { -webkit-backdrop-filter: none; backdrop-filter: none; }

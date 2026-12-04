@@ -262,6 +262,22 @@ const City3D = (() => {
     try { THREE = await loadThree(); } catch (e) { toast('😕 La 3D ne marche pas sur cet appareil : on affiche le plan'); mode = 'top'; no3d = true; window.Island?.root?.()?.classList.remove('load3d'); return ensureButton(); }
     start();
   }
+  // ---------- ⚡ résolution automatique ----------
+  // Si l'ordinateur (ou le téléphone) n'arrive pas à afficher la Ville de façon fluide, on dessine un peu moins de pixels
+  // (ça ne se voit presque pas) ; dès que ça redevient fluide, on remonte la qualité. Mesuré toutes les 2 secondes.
+  const res = { now: 1, acc: 0, n: 0, last: 0, good: 0,
+    max: () => Math.min(devicePixelRatio || 1, mobile() ? 1.5 : 1.75), min: () => Math.min(devicePixelRatio || 1, .75), f: 0,
+    tick() {
+      const ts = performance.now(), d = ts - this.last; this.last = ts;
+      if (!R || document.hidden || d > 1500 || d <= 0) return; // onglet en arrière-plan ou pause : on ne compte pas
+      this.acc += d; this.n++; if (this.acc < 2000) return;
+      const avg = this.acc / this.n; this.acc = 0; this.n = 0;
+      let v = this.now;
+      if (avg > 24) { v = Math.max(this.min(), +(this.now - .25).toFixed(2)); this.good = 0; } // moins de 40 images/s : on allège
+      else if (avg < 17.5 && this.now < this.max()) { if (++this.good >= 3) { v = Math.min(this.max(), +(this.now + .25).toFixed(2)); this.good = 0; } } // fluide depuis 6 s : on remonte
+      else this.good = 0;
+      if (v !== this.now) { this.now = v; R.setPixelRatio(v); fit(); }
+    } };
   // ---------- démarrage ----------
   function start() {
     if (!LIB) return;
@@ -270,7 +286,7 @@ const City3D = (() => {
     if (!canvas) {
       canvas = el('canvas', { class: 'isl-3d' }); root.insertBefore(canvas, root.querySelector('canvas').nextSibling);
       R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      R.setPixelRatio(Math.min(devicePixelRatio || 1, mobile() ? 1.5 : 1.75));
+      R.setPixelRatio(res.now = res.max());
       R.outputColorSpace = THREE.SRGBColorSpace;
       R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; // la lumière d'un appareil photo
       if (SH) { R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; }
@@ -2081,7 +2097,9 @@ const City3D = (() => {
     if (t - lastSky > 15) { lastSky = t; sky(); }
     if (t - miniAt > .12) { miniAt = t; drawMini(m); }
     if (window.Outfits?.isOpen?.() || window.Garage?.isOpen?.()) return; /* 👗 la cabine d'essayage est ouverte par-dessus : on ne dessine pas la Ville en même temps */
-    R.render(scene, camera);
+    // ⚡ si l'appareil peine, les ombres sont recalculées une image sur deux (c'est un 2e dessin complet de la Ville)
+    if (SH && R.shadowMap.enabled) { const lite = res.now < res.max(); R.shadowMap.autoUpdate = !lite; if (lite && (res.f = (res.f + 1) % 2) === 0) R.shadowMap.needsUpdate = true; }
+    R.render(scene, camera); res.tick();
   }
   // on ajoute le bouton quand la Ville s'ouvre, et on relance la 3D si c'était la vue choisie
   setInterval(() => {
@@ -2093,6 +2111,6 @@ const City3D = (() => {
     if (!inCity && canvas && !canvas.classList.contains('hidden')) stop();
     if (inCity && mode !== 'top' && (!canvas || canvas.classList.contains('hidden')) && !starting) { starting = true; setMode(mode, true).finally(() => { starting = false; }); }
   }, 250);
-  return { plug, ride: () => ride?.kind || '', rideToggle: () => rideToggle(), marker, gpsPoint, isDriving: () => driving, speed: () => speed, refuel: () => refuel(), fuel: () => fuelLeft(), _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
+  return { _res: () => ({ now: res.now, sh: R?.shadowMap.autoUpdate }), plug, ride: () => ride?.kind || '', rideToggle: () => rideToggle(), marker, gpsPoint, isDriving: () => driving, speed: () => speed, refuel: () => refuel(), fuel: () => fuelLeft(), _scene: () => scene, _cam: () => camera, _render: () => R.render(scene, camera), kit, setMode, mode: () => mode, yaw: () => yaw, face: a => { yaw = a; }, drive: () => toggleCar(), debug: () => ({ m: (() => { const m = A?.players.get(A.me); return m ? [Math.round(m.x), Math.round(m.y), Math.round(m.dx), Math.round(m.dy)] : null; })(), pos: [Math.round(pos.x), Math.round(pos.y)], people: people.size, me: A?.me, players: A ? [...A.players.keys()] : [], vis: [...people.values()].map(o => [o.g.visible, Math.round(o.g.position.x), Math.round(o.g.position.y), Math.round(o.g.position.z)]), cam: camera ? camera.position.toArray().map(Math.round) : null, calls: R?.info.render.calls, tris: R?.info.render.triangles, geos: R?.info.memory.geometries, texs: R?.info.memory.textures, car: cars[0] ? (() => { const g = cars[0].car; const b = new THREE.Box3().setFromObject(g); return [g.children.length, g.children[0]?.children.map(m => m.geometry?.attributes.position.count), b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]; })() : null }) };
 })();
 window.City3D = City3D;

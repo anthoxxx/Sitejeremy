@@ -139,4 +139,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 155,
+    date: '2026-12-04',
+    title: 'Le site plus fluide sur PC ⚡',
+    added: ['🎮 La Ville en 3D règle toute seule sa qualité : si ton ordinateur rame, elle dessine un peu moins de pixels (et les ombres une image sur deux), puis remonte la qualité dès que ça redevient fluide'],
+    changed: ['🌨️ La pluie et la neige sur le site se dessinent deux fois plus vite, et ne font plus recalculer toute la page à chaque image', '🏙️ Quand tu es dans la Ville, le chat caché derrière se met en pause (ses néons et ses animations ne tournent plus pour rien)', '🌧️ En 3D, la météo n\'est plus dessinée en double par-dessus la Ville'],
+    removed: [],
+  },
 ];
