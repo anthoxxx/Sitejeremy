@@ -123,4 +123,12 @@ module.exports = [
     changed: ['📧 Si tu changes ton adresse e-mail, il faudra la vérifier à nouveau'],
     removed: [],
   },
+  {
+    id: 153,
+    date: '2026-12-04',
+    title: 'Un panier de basket sur l\'écran 🏀',
+    added: ['🏀 Dans le menu → 💥 Effets de l\'écran : « Panier de basket ». Un panier s\'accroche à droite de l\'écran avec un ballon', '👆 Attrape le ballon et lance-le d\'un glissé du doigt (ou de la souris), ou touche-le simplement pour un tir automatique', '🔥 Les paniers sont comptés, avec ton record, et un « SWISH ! » quand le ballon rentre sans toucher le cercle', '⚙️ On l\'enlève quand on veut en décochant la case'],
+    changed: [],
+    removed: [],
+  },
 ];
