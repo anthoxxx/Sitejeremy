@@ -406,7 +406,7 @@ function openMyProfile(target) {
   const tabBar = el('div', { class: 'tabs' });
   const show = i => {
     tabBar.querySelectorAll('button').forEach((b, j) => b.classList.toggle('active', i === j));
-    body.replaceChildren(tabs[i][1]);
+    body.replaceChildren(tabs[i][1]); body.scrollTop = 0; // chaque onglet repart en haut
   };
   tabs.forEach(([label], i) => tabBar.append(el('button', { type: 'button', onclick: () => show(i) }, label)));
   goAccount = () => { show(3); setTimeout(() => body.querySelector('.delete-zone')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); };

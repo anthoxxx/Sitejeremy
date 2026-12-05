@@ -5229,3 +5229,19 @@ body.island-open .season-fx { display: none; }
 .ban-flash b { display: block; color: #ff5b6b; font-size: 1.05rem; margin-bottom: 4px; letter-spacing: .5px; }
 .ban-flash .ban-why { margin-top: 6px; opacity: .85; font-size: .9rem; word-break: break-word; }
 @keyframes banIn { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* 🖥️ Sur PC : l'éditeur de profil ne fait plus une page immense.
+   L'aperçu reste fixe à gauche, les onglets et le bouton Enregistrer restent visibles,
+   et seuls les réglages défilent, avec une vraie barre de défilement. */
+@media (min-width: 761px) {
+  .modal.editor-modal { height: min(860px, calc(100vh - 40px)); max-height: none; overflow: hidden; display: flex; }
+  .modal.editor-modal > .editor { flex: 1; height: 100%; min-height: 0; }
+  .editor-modal .editor-preview { overflow-y: auto; min-height: 0; }
+  .editor-modal .editor-form { display: flex; flex-direction: column; min-height: 0; height: 100%; padding-bottom: 16px; }
+  .editor-modal .editor-form > .tabs { flex: none; }
+  .editor-modal .editor-body { flex: 1; min-height: 0; overflow-y: auto; margin-right: -12px; padding: 4px 12px 8px 0; overscroll-behavior: contain; }
+  .editor-modal .editor-save { position: static; flex: none; margin-top: 10px; }
+}
+.modal, .editor-preview, .editor-body { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--rose, #ff5fa2) 55%, transparent) transparent; }
+.modal::-webkit-scrollbar, .editor-preview::-webkit-scrollbar, .editor-body::-webkit-scrollbar { width: 8px; }
+.modal::-webkit-scrollbar-thumb, .editor-preview::-webkit-scrollbar-thumb, .editor-body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rose, #ff5fa2) 55%, transparent); border-radius: 8px; }
+.modal::-webkit-scrollbar-track, .editor-preview::-webkit-scrollbar-track, .editor-body::-webkit-scrollbar-track { background: transparent; }

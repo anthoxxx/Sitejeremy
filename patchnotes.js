@@ -201,4 +201,14 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 160,
+    date: '2026-12-05',
+    title: 'Le profil plus pratique sur PC 🖥️',
+    added: [],
+    changed: [
+      '🖥️ Sur PC, la fenêtre « Personnaliser mon profil » ne fait plus une page interminable : l\'aperçu reste fixe à gauche, les onglets en haut et le bouton Enregistrer en bas, et seuls les réglages défilent à la molette, avec une barre de défilement bien visible. Chaque onglet repart en haut',
+    ],
+    removed: [],
+  },
 ];
