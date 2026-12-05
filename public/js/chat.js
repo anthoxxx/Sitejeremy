@@ -1094,6 +1094,16 @@ socket.on('broadcast', ({ text, from }) => {
   toast(`📢 ${from} : ${text}`);
   if (state.view?.type === 'room') addSys(`📢 Annonce de ${from} : ${text}`, 'broadcast');
 });
+// ⛔ Quelqu'un vient de se faire bannir par le staff : tout le monde le voit
+socket.on('user_banned', ({ username, reason, dur }) => {
+  if (username === state.me?.username) return;
+  const text = `⛔ ${username} vient de se faire bannir${dur ? ' pour ' + dur : ''} pour le motif : ${reason || 'non précisé'}`;
+  ding();
+  document.querySelector('.ban-flash')?.remove();
+  const box = el('div', { class: 'ban-flash', role: 'alert', onclick: () => box.remove() }, el('b', {}, '⛔ Bannissement'), el('div', {}, `${username} vient de se faire bannir${dur ? ' pour ' + dur : ''}`), el('div', { class: 'ban-why' }, `Motif : ${reason || 'non précisé'}`));
+  document.body.append(box); setTimeout(() => box.remove(), 9000);
+  if (state.view?.type === 'room') addSys(text, 'broadcast');
+});
 socket.on('staff_alert', ({ text, slug, url }) => { ding(); toast((slug ? '' : '🛡️ ') + text, () => (slug ? joinRoom(slug) : (location.href = url || '/admin#reports'))); });
 // Mon compte a changé côté serveur (ex. photo vérifiée par le staff)
 socket.on('me_updated', u => { if (u && state.me && u.id === state.me.id) { Object.assign(state.me, u); renderMe(); } });

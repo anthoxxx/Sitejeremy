@@ -2609,6 +2609,8 @@ admin.post('/users/:id/sanction', (req, res) => {
   notify(target.id, { type: type === 'ban' ? 'ban' : 'kick', icon, title: `Tu as été ${word} ${minutes ? 'pour ' + dur : dur}`, text: `${reasonText(reason)}${until ? ' Tu pourras revenir le ' + new Date(until).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' }) + '.' : ''}`, important: true });
   db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id);
   disconnectUser(target.id, type === 'ban' ? 'banned' : 'kicked', banBlock(getUser(target.id)) || `Tu as été ${word}`);
+  // 📣 tout le monde voit qui vient d'être banni, et pourquoi
+  if (type === 'ban') io.emit('user_banned', { username: target.username, reason, dur: minutes ? dur : '' });
   emitToStaff('staff_alert', { text: `${icon} ${target.username} ${word} ${dur} par ${displayName(req.user)}` + (everywhere ? ` · 🔗 ${everywhere.devices} appareil(s), ${everywhere.ips} connexion(s)${everywhere.accounts.length ? ', + ' + everywhere.accounts.join(', ') : ''}` : '') });
   res.json({ ok: true, minutes, everywhere });
 });

@@ -191,4 +191,14 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 159,
+    date: '2026-12-05',
+    title: 'Les bannissements sont annoncés ⛔',
+    added: [
+      '⛔ Quand le staff bannit quelqu\'un, tout le monde est prévenu : un bandeau rouge s\'affiche en haut de l\'écran « Pseudo vient de se faire bannir », avec la durée et le motif, et le message reste dans le salon',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];
