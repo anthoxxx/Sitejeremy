@@ -5245,3 +5245,7 @@ body.island-open .season-fx { display: none; }
 .modal::-webkit-scrollbar, .editor-preview::-webkit-scrollbar, .editor-body::-webkit-scrollbar { width: 8px; }
 .modal::-webkit-scrollbar-thumb, .editor-preview::-webkit-scrollbar-thumb, .editor-body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rose, #ff5fa2) 55%, transparent); border-radius: 8px; }
 .modal::-webkit-scrollbar-track, .editor-preview::-webkit-scrollbar-track, .editor-body::-webkit-scrollbar-track { background: transparent; }
+/* 🖥️ Le menu de mon avatar (en haut à droite) ne dépasse plus de l'écran : il défile à la molette */
+.user-menu { width: 290px; max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--rose, #ff5fa2) 55%, transparent) transparent; }
+.user-menu::-webkit-scrollbar { width: 7px; }
+.user-menu::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rose, #ff5fa2) 55%, transparent); border-radius: 8px; }

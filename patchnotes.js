@@ -208,6 +208,7 @@ module.exports = [
     added: [],
     changed: [
       '🖥️ Sur PC, la fenêtre « Personnaliser mon profil » ne fait plus une page interminable : l\'aperçu reste fixe à gauche, les onglets en haut et le bouton Enregistrer en bas, et seuls les réglages défilent à la molette, avec une barre de défilement bien visible. Chaque onglet repart en haut',
+      '📋 Le menu de ton avatar (en haut à droite) ne dépasse plus de l\'écran sur PC : il défile à la molette, avec sa barre de défilement, jusqu\'à « Se déconnecter »',
     ],
     removed: [],
   },
