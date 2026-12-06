@@ -255,6 +255,7 @@ module.exports = [
       '✨ La barre du bas est en verre transparent, avec un néon de couleur sur le dessus, des icônes qui brillent (l\'icône choisie s\'allume en doré) et, à Noël, une guirlande d\'ampoules qui scintille',
       '🧹 Sur téléphone, plus de doublons : les connectés (👥) et ta photo ne sont plus en haut, et « Messages privés » n\'est plus dans le menu ☰, puisqu\'ils sont dans la barre du bas',
       '🧹 Les boutons du bas du menu ☰ (Mini-jeux, Histoire, Règlement, Effets, Accessibilité, Thèmes, Son, Déconnexion) sont maintenant tous dans le menu de ton profil : on y a ajouté le son des notifications, les effets de fête, notre histoire et le règlement',
+      '👥 Dans la barre du bas, la loupe devient « Communauté » : les personnes connectées (avec la recherche et les filtres H / F / Ici) et tes amis (avec les demandes d\'amis, signalées par une pastille). Les amis ne sont plus dans le menu ☰',
     ],
     changed: [],
     removed: [],
