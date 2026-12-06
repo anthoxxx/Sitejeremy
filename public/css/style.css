@@ -5523,3 +5523,8 @@ body.island-open .ch-layer, body.island-open .ch-dock { display: none; }
   .xm-on .bnav::before { height: 1.5px; background: #1f5a37; box-shadow: 0 0 10px rgba(255, 196, 58, .35); animation: none; }
   .xm-still .bnav::after, .lite .bnav::after { animation: none; }
 }
+/* 📱 avec la barre du bas, plus de doublons : les connectés (👥), ma photo et les messages privés sont dans la barre */
+@media (max-width: 760px) {
+  body.has-bnav #toggleRight, body.has-bnav #meChip { display: none !important; }
+  body.has-bnav .side-title:has(+ #pmList), body.has-bnav #pmList { display: none !important; }
+}

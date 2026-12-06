@@ -253,6 +253,7 @@ module.exports = [
       '🫧 De vraies bulles : les tiennes à droite en couleur, les siennes à gauche avec sa photo, les emojis seuls en grand, « … » quand l\'autre écrit, et « Vu » quand il a lu ton message. Sans rien écrire, le bouton envoie un ❤️',
       '📱 Sur téléphone, une nouvelle barre en bas comme sur Instagram : 🏠 les salons, ▶️ Explorer (la Ville, les mini-jeux, la boutique, le téléphone…), ✈️ tes messages privés (avec les personnes en ligne en ronds, comme les stories), 🔍 chercher un membre, et ta photo pour ton profil et ton menu',
       '✨ La barre du bas est en verre transparent, avec un néon de couleur sur le dessus, des icônes qui brillent (l\'icône choisie s\'allume en doré) et, à Noël, une guirlande d\'ampoules qui scintille',
+      '🧹 Sur téléphone, plus de doublons : les connectés (👥) et ta photo ne sont plus en haut, et « Messages privés » n\'est plus dans le menu ☰, puisqu\'ils sont dans la barre du bas',
     ],
     changed: [],
     removed: [],
