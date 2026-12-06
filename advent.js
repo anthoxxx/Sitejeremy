@@ -15,9 +15,10 @@ const GIFTS = [
 module.exports = function setupAdvent({ db, coins, notify, track = () => {}, getUser }) {
   db.exec('CREATE TABLE IF NOT EXISTS advent_opened (year INTEGER NOT NULL, user_id INTEGER NOT NULL, day INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (year, user_id, day))');
   const today = () => { const t = parisDate(), force = parseInt(process.env.ADVENT_DAY, 10); return force >= 1 && force <= 31 ? { y: t.y, m: 12, d: force } : t; };
+  // une case oubliée (« late ») n'est pas perdue : on peut la rattraper jusqu'au 31 décembre
   function state(uid) {
     const t = today(), live = t.m === 12, opened = new Set(db.prepare('SELECT day FROM advent_opened WHERE year=? AND user_id=?').all(t.y, uid).map(r => r.day));
-    return { live, year: t.y, today: live ? t.d : 0, days: GIFTS.map((g, i) => ({ day: i + 1, opened: opened.has(i + 1), gift: opened.has(i + 1) ? { name: g[2], icon: g[3] } : null, missed: live && i + 1 < t.d && !opened.has(i + 1) })) };
+    return { live, year: t.y, today: live ? t.d : 0, days: GIFTS.map((g, i) => ({ day: i + 1, opened: opened.has(i + 1), gift: opened.has(i + 1) ? { name: g[2], icon: g[3] } : null, late: live && i + 1 < t.d && !opened.has(i + 1) })) };
   }
   function open(uid, day) {
     const u = getUser(uid); if (!u || u.is_guest) return { error: 'Inscris-toi pour ouvrir le calendrier 🎄' };
@@ -25,8 +26,7 @@ module.exports = function setupAdvent({ db, coins, notify, track = () => {}, get
     if (t.m !== 12) return { error: '🎄 Le calendrier s\'ouvre le 1er décembre : patience !' };
     if (!(day >= 1 && day <= 24)) return { error: 'Case inconnue' };
     if (day > t.d) return { error: `⏳ Pas si vite ! Cette case s'ouvre le ${day} décembre` };
-    if (day < t.d) return { error: '😢 Trop tard pour cette case : il fallait l\'ouvrir le jour même. Reviens chaque jour !' };
-    if (db.prepare('SELECT 1 FROM advent_opened WHERE year=? AND user_id=? AND day=?').get(t.y, uid, day)) return { error: 'Tu as déjà ouvert la case d\'aujourd\'hui 🎁 Reviens demain !' };
+    if (db.prepare('SELECT 1 FROM advent_opened WHERE year=? AND user_id=? AND day=?').get(t.y, uid, day)) return { error: day === t.d ? 'Tu as déjà ouvert la case d\'aujourd\'hui 🎁 Reviens demain !' : 'Tu as déjà ouvert cette case 🎁' };
     db.prepare('INSERT INTO advent_opened (year,user_id,day,at) VALUES (?,?,?,?)').run(t.y, uid, day, Date.now());
     const [type, val, name, icon] = GIFTS[day - 1];
     const give = item => db.prepare('INSERT OR IGNORE INTO inventory (user_id,item,created_at) VALUES (?,?,?)').run(uid, item, Date.now());

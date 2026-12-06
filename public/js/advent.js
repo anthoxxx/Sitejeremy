@@ -15,18 +15,18 @@ const Advent = (() => {
   function render(box, d) {
     const now = new Date(), dec1 = new Date(now.getFullYear(), 11, 1), days = Math.ceil((dec1 - now) / 86400000);
     box.replaceChildren(
-      el('div', { class: 'adv-head' }, el('h3', {}, '🎄 Le Calendrier de l\'Avent'), el('small', {}, d.live ? `Nous sommes le ${d.today} décembre : ouvre ta case du jour ! 🎁` : `Il s'ouvre le 1er décembre : encore ${days} jour${days > 1 ? 's' : ''} ⏳`), el('button', { class: 'btn btn-sm adv-x', onclick: () => close && close() }, '✕')),
+      el('div', { class: 'adv-head' }, el('h3', {}, '🎄 Le Calendrier de l\'Avent'), el('small', {}, d.live ? (() => { const late = d.days.filter(x => x.late).length; return `Nous sommes le ${d.today} décembre : ouvre ta case du jour ! 🎁` + (late ? ` Et ${late} case${late > 1 ? 's' : ''} oubliée${late > 1 ? 's' : ''} à rattraper ⏰` : ''); })() : `Il s'ouvre le 1er décembre : encore ${days} jour${days > 1 ? 's' : ''} ⏳`), el('button', { class: 'btn btn-sm adv-x', onclick: () => close && close() }, '✕')),
       el('div', { class: 'adv-grid' }, ...ORDER.map(n => {
         const c = d.days[n - 1], isToday = d.live && n === d.today, locked = !d.live || n > d.today;
-        return el('button', { class: 'adv-door' + (c.opened ? ' open' : '') + (isToday && !c.opened ? ' today' : '') + (c.missed ? ' missed' : '') + (n === 24 ? ' big' : ''), disabled: c.opened || locked || c.missed, title: c.opened ? c.gift.name : c.missed ? 'Case ratée 😢' : locked ? `S'ouvre le ${n} décembre` : 'Ouvre-moi !',
+        return el('button', { class: 'adv-door' + (c.opened ? ' open' : '') + (isToday && !c.opened ? ' today' : '') + (c.late ? ' late' : '') + (n === 24 ? ' big' : ''), disabled: c.opened || locked, title: c.opened ? c.gift.name : c.late ? 'Tu l\'avais oubliée : ouvre-la maintenant ! 🎁' : locked ? `S'ouvre le ${n} décembre` : 'Ouvre-moi !',
           onclick: async e => {
             const b = e.currentTarget; b.classList.add('opening');
             try { const r = await api('/api/advent/open', { method: 'POST', body: { day: n } }); setTimeout(() => { reveal(r.gift, n); api('/api/advent').then(nd => render(box, nd)).catch(() => {}); }, 650); }
             catch (er) { b.classList.remove('opening'); toast(er.message); }
           } },
-          el('span', { class: 'adv-num' }, n), c.opened ? el('span', { class: 'adv-gift' }, c.gift.icon) : c.missed ? el('span', { class: 'adv-gift' }, '😢') : locked ? null : el('span', { class: 'adv-shine' }, '✨'));
+          el('span', { class: 'adv-num' }, n), c.opened ? el('span', { class: 'adv-gift' }, c.gift.icon) : c.late ? el('span', { class: 'adv-late' }, '⏰ à ouvrir') : locked ? null : el('span', { class: 'adv-shine' }, '✨'));
       })),
-      el('p', { class: 'help', style: 'text-align:center' }, '🎁 Une case par jour, à ouvrir le jour même : pièces, sapin et bonhomme de neige pour ta maison, bonnet de Père Noël… et un énorme cadeau le 24 !'));
+      el('p', { class: 'help', style: 'text-align:center' }, '🎁 Une nouvelle case chaque jour : pièces, sapin et bonhomme de neige pour ta maison, bonnet de Père Noël… et un énorme cadeau le 24 ! Tu as oublié un jour ? Pas grave : les cases oubliées (⏰) s\'ouvrent jusqu\'au 31 décembre.'));
   }
   function reveal(g, n) {
     LC.confetti(['🎁', '🎄', '⭐', '❄️', g.icon]);
@@ -38,7 +38,8 @@ const Advent = (() => {
   // 🎁 en décembre, on rappelle la case du jour à l'arrivée sur le site
   document.addEventListener('site', e => {
     const s = e.detail; if (!s?.xmas || state.me?.isGuest || window.__advTold) return; window.__advTold = true;
-    setTimeout(() => api('/api/advent').then(d => { if (d.live && !d.days[d.today - 1]?.opened && d.today <= 24) toast(`🎄 Ta case du ${d.today} décembre t'attend dans le Calendrier de l'Avent !`, () => open()); }).catch(() => {}), 3500);
+    setTimeout(() => api('/api/advent').then(d => { if (!d.live) return; const todo = d.days.filter(x => !x.opened && x.day <= d.today).length; if (!todo) return;
+      toast(d.today <= 24 && !d.days[d.today - 1]?.opened ? `🎄 Ta case du ${d.today} décembre t'attend dans le Calendrier de l'Avent !${todo > 1 ? ` (+ ${todo - 1} oubliée${todo > 2 ? 's' : ''} à rattraper)` : ''}` : `🎄 Tu as ${todo} case${todo > 1 ? 's' : ''} oubliée${todo > 1 ? 's' : ''} dans le Calendrier de l'Avent : il est encore temps !`, () => open()); }).catch(() => {}), 3500);
   });
   return { open };
 })();

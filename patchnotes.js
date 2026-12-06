@@ -260,4 +260,15 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 164,
+    date: '2026-12-07',
+    title: 'Calendrier de l\'Avent : plus de case ratée ⏰',
+    added: [],
+    changed: [
+      '⏰ Tu as oublié d\'ouvrir une case ? Pas grave : les cases des jours passés restent ouvrables (marquées « ⏰ à ouvrir ») jusqu\'au 31 décembre, même si tu en as oublié plusieurs. Tu gagnes quand même tous les cadeaux',
+      '🔔 En arrivant sur le site, un petit message te rappelle ta case du jour et combien de cases oubliées tu peux encore rattraper',
+    ],
+    removed: [],
+  },
 ];

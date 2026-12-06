@@ -3225,7 +3225,8 @@ body.a11y-flash::after { content: ''; position: fixed; inset: 0; z-index: 5000; 
 .adv-door.today { border: 3px solid #ffd34d; box-shadow: 0 0 22px #ffd34d, inset 0 0 12px rgba(255,211,77,.5); animation: advGlow 1.2s ease-in-out infinite; }
 @keyframes advGlow { 50% { box-shadow: 0 0 36px #ffd34d, inset 0 0 18px rgba(255,211,77,.8); } }
 .adv-door.open { background: #f7f1e3 !important; color: #8a6a10; border-style: solid; border-color: #c9a227; }
-.adv-door.missed { opacity: .45; }
+.adv-door.late { border: 2px solid #ffd34d; filter: saturate(.85); } .adv-late { position: absolute; bottom: 5px; left: 0; right: 0; font-size: .62rem; font-weight: 700; letter-spacing: .2px; color: #ffe9a8; }
+.adv-door.big .adv-late { font-size: .85rem; }
 .adv-door.opening { animation: advOpen .65s ease-in both; }
 @keyframes advOpen { to { transform: rotateY(-100deg) scale(1.05); opacity: .3; } }
 .adv-num { position: absolute; top: 4px; left: 8px; font-size: .9rem; opacity: .9; } .adv-door.big .adv-num { font-size: 1.3rem; }
