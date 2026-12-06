@@ -5342,3 +5342,14 @@ html.a11y-calm .xm-snow, html.a11y-contrast .xm-snow { display: none; }
 .sn-xmas small { display: block; opacity: .85; margin-top: 2px; }
 .sn-xmas-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .sn-xmas-btns .btn.on { border-color: #2fd17a; }
+
+/* 🎄 la guirlande sur toutes les cartes de l'accueil (vitrine, pastilles, cartes du bas, membres en ligne, mémoire de Jérôme) */
+.xm-on .landing :is(.feature, .sc-chips > span, .hl-u, .tribute) { position: relative; }
+.xm-on .landing :is(.feature, .sc-card, .sc-chips > span, .hl-u, .tribute)::before, .xm-on .landing :is(.feature, .sc-card, .sc-chips > span, .hl-u, .tribute)::after { content: ''; position: absolute; inset: -7px; pointer-events: none; z-index: 3; border-radius: inherit; }
+.xm-on .landing :is(.feature, .sc-card, .sc-chips > span, .hl-u, .tribute)::before { background: var(--xmA); animation: xmBlinkA 1.8s ease-in-out infinite; }
+.xm-on .landing :is(.feature, .sc-card, .sc-chips > span, .hl-u, .tribute)::after { background: var(--xmB); animation: xmBlinkB 1.8s ease-in-out infinite; }
+.xm-on .landing .sc-card::before, .xm-on .landing .sc-card::after { inset: 0; } /* (la carte coupe ce qui dépasse : les ampoules sont posées sur son bord) */
+.xm-on .landing :is(.feature, .sc-card) { border-color: rgba(47, 209, 122, .4); }
+.xm-on .landing .sc-chips > span { border-color: rgba(47, 209, 122, .45); }
+.xm-on .landing :is(.sc-chips > span, .hl-u)::before, .xm-on .landing :is(.sc-chips > span, .hl-u)::after { inset: -6px -5px; }
+.xm-still .landing :is(.feature, .sc-card, .sc-chips > span, .hl-u, .tribute)::before, .xm-still .landing :is(.feature, .sc-card, .sc-chips > span, .hl-u, .tribute)::after { animation: none; }
