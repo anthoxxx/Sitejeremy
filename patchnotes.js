@@ -227,4 +227,18 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 162,
+    date: '2026-12-06',
+    title: 'Le mode guirlande de Noël 🎄💡',
+    added: [
+      '🎄 Chaque message des salons est entouré d\'une guirlande de petites ampoules qui scintillent (rouge, or, vert, bleu), comme un néon de Noël. Elle s\'allume toute seule pendant Noël',
+      '💡 Dans « Néons » (menu de ton avatar) : un bouton « 🎄 Tout en guirlande » met la guirlande autour des messages, tout autour du site et autour de « Message » d\'un coup. Tu peux aussi n\'en garder qu\'une partie, ou tout enlever',
+      '🎁 La carte pour s\'inscrire sur l\'accueil a sa guirlande elle aussi',
+    ],
+    changed: [
+      '💾 Tes réglages (néons, téléphone, thème…) sont maintenant bien gardés sur ton compte : même si tu fermes la page juste après un changement, il est enregistré, et une vieille version ne peut plus l\'écraser. Sur un autre appareil, tes néons reviennent tout de suite, sans recharger',
+    ],
+    removed: [],
+  },
 ];

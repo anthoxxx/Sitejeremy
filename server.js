@@ -919,9 +919,9 @@ app.put('/api/me/prefs', auth, (req, res) => {
   if (req.user.is_guest) return res.json({ ok: true });
   let p = {}; try { p = JSON.parse(getUser(req.user.id)?.prefs || '{}'); } catch (e) {}
   const set = req.body?.set && typeof req.body.set === 'object' ? req.body.set : {}, del = Array.isArray(req.body?.del) ? req.body.del : [];
-  for (const [k, v] of Object.entries(set).slice(0, 80)) if (PREF_KEY.test(k) && !PREF_SKIP.test(k) && typeof v === 'string' && v.length <= 12000) p[k] = v;
-  for (const k of del.slice(0, 80)) if (typeof k === 'string') delete p[k];
-  let out = JSON.stringify(p); while (out.length > 120000) { const k = Object.keys(p).sort((a, b) => p[b].length - p[a].length)[0]; delete p[k]; out = JSON.stringify(p); } // (on garde le plus utile si c'est trop gros)
+  for (const [k, v] of Object.entries(set).slice(0, 200)) if (PREF_KEY.test(k) && !PREF_SKIP.test(k) && typeof v === 'string' && v.length <= 12000) p[k] = v;
+  for (const k of del.slice(0, 200)) if (typeof k === 'string') delete p[k];
+  let out = JSON.stringify(p); while (out.length > 300000) { const k = Object.keys(p).sort((a, b) => p[b].length - p[a].length)[0]; delete p[k]; out = JSON.stringify(p); } // (on garde le plus utile si c'est trop gros)
   db.prepare('UPDATE users SET prefs=? WHERE id=?').run(out, req.user.id); res.json({ ok: true });
 });
 app.post('/api/me/msgneon', auth, (req, res) => {

@@ -5280,3 +5280,65 @@ html.a11y-calm .xm-snow, html.a11y-contrast .xm-snow { display: none; }
 @media print { .xm-snow, .xm-garland-wrap, .xm-forest-wrap, .xm-cap { display: none !important; } }
 .xm-on .hv-scroll { color: #fff; opacity: .9; text-shadow: 0 1px 3px rgba(0, 20, 50, .9), 0 0 12px rgba(0, 20, 50, .7); }
 .xm-on .hv-memory { box-shadow: 0 8px 26px rgba(0, 10, 30, .45); }
+
+/* ================= 🎄 Le mode guirlande de Noël (messages, cartes de l'accueil, néon du site et de « Message ») ================= */
+:root { --xmA: radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 0px 0/88px 14px repeat-x,
+    radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 11px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 0 7px/14px 88px repeat-y,
+    radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 100% 14px/14px 88px repeat-y,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 22px 0/88px 14px repeat-x,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 33px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 0 29px/14px 88px repeat-y,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 100% 36px/14px 88px repeat-y,
+    radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 44px 0/88px 14px repeat-x,
+    radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 55px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 0 51px/14px 88px repeat-y,
+    radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 100% 58px/14px 88px repeat-y,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 66px 0/88px 14px repeat-x,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 77px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 0 73px/14px 88px repeat-y,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 100% 80px/14px 88px repeat-y;
+  --xmB: radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 11px 0/88px 14px repeat-x,
+    radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 22px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 0 18px/14px 88px repeat-y,
+    radial-gradient(circle,#2fd17a 0 2.3px,rgba(47,209,122,0.5) 3.3px,transparent 6.5px) 100% 25px/14px 88px repeat-y,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 33px 0/88px 14px repeat-x,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 44px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 0 40px/14px 88px repeat-y,
+    radial-gradient(circle,#3f9bff 0 2.3px,rgba(63,155,255,0.5) 3.3px,transparent 6.5px) 100% 47px/14px 88px repeat-y,
+    radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 55px 0/88px 14px repeat-x,
+    radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 66px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 0 62px/14px 88px repeat-y,
+    radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.5) 3.3px,transparent 6.5px) 100% 69px/14px 88px repeat-y,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 77px 0/88px 14px repeat-x,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 88px 100%/88px 14px repeat-x,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 0 84px/14px 88px repeat-y,
+    radial-gradient(circle,#ffc43a 0 2.3px,rgba(255,196,58,0.5) 3.3px,transparent 6.5px) 100% 91px/14px 88px repeat-y; }
+/* le fil vert de la guirlande + les ampoules qui scintillent en alternance */
+.xm-msgs #messages > .msg:not(.sys), .xm-on .landing .card { position: relative; }
+.xm-msgs #messages > .msg:not(.sys) { margin: 7px 4px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid #1f5a37; background: linear-gradient(180deg, rgba(31, 90, 55, .16), rgba(10, 30, 20, .1)); box-shadow: 0 0 0 1px rgba(255, 210, 110, .08), 0 6px 18px -10px rgba(0, 0, 0, .6); }
+.xm-msgs #messages > .msg:not(.sys)::before, .xm-msgs #messages > .msg:not(.sys)::after,
+.xm-on .landing .card::before, .xm-on .landing .card::after,
+.site-neon[data-style="guirlande"]::before, .site-neon[data-style="guirlande"]::after { content: ''; position: absolute; inset: -7px; pointer-events: none; z-index: 1; border-radius: inherit; }
+.xm-msgs #messages > .msg:not(.sys)::before, .xm-on .landing .card::before, .site-neon[data-style="guirlande"]::before { background: var(--xmA); }
+.xm-msgs #messages > .msg:not(.sys)::after, .xm-on .landing .card::after, .site-neon[data-style="guirlande"]::after { background: var(--xmB); }
+/* le scintillement : seulement sur les derniers messages (pour garder le site fluide) */
+.xm-msgs #messages > .msg:not(.sys):nth-last-child(-n+14)::before, .xm-on .landing .card::before, .site-neon[data-style="guirlande"]::before { animation: xmBlinkA 1.8s ease-in-out infinite; }
+.xm-msgs #messages > .msg:not(.sys):nth-last-child(-n+14)::after, .xm-on .landing .card::after, .site-neon[data-style="guirlande"]::after { animation: xmBlinkB 1.8s ease-in-out infinite; }
+@keyframes xmBlinkA { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@keyframes xmBlinkB { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+.lite .xm-msgs #messages > .msg::before, .lite .xm-msgs #messages > .msg::after, .xm-still .landing .card::before, .xm-still .landing .card::after { animation: none !important; }
+.xm-msgs #messages > .msg.msg-neon { border-color: var(--neon); }
+.xm-on .landing .card { border-color: rgba(47, 209, 122, .35); }
+/* tout autour du site */
+.site-neon[data-style="guirlande"]::before, .site-neon[data-style="guirlande"]::after { inset: 1px; border-radius: 0; }
+.site-neon[data-style="guirlande"] { box-shadow: inset 0 0 0 2px #1f5a37, inset 0 0 22px rgba(255, 196, 58, .18); }
+/* autour de la zone « Message » */
+.composer #input.inn-guirlande { border: 2px solid #1f5a37 !important; background: var(--xmA), linear-gradient(var(--inbg), var(--inbg)) !important; box-shadow: 0 0 14px rgba(255, 196, 58, .25) !important; animation: none !important; }
+:root[data-theme="light"] .xm-msgs #messages > .msg:not(.sys) { background: linear-gradient(180deg, rgba(47, 209, 122, .1), rgba(255, 255, 255, .4)); }
+@media (prefers-reduced-motion: reduce) { .xm-msgs #messages > .msg::before, .xm-msgs #messages > .msg::after { animation: none !important; } }
+.sn-xmas { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; padding: 12px 14px; border-radius: 14px; background: radial-gradient(120% 160% at 0% 0%, #1f6b46 0%, #0f3d29 60%, #0a2b1d 100%); border: 1px solid rgba(255, 207, 90, .45); color: #fff; }
+.sn-xmas b { color: #ffe39a; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 1.05rem; }
+.sn-xmas small { display: block; opacity: .85; margin-top: 2px; }
+.sn-xmas-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.sn-xmas-btns .btn.on { border-color: #2fd17a; }
