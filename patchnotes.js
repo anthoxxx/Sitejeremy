@@ -271,4 +271,14 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 165,
+    date: '2026-12-07',
+    title: 'Le logo se met en mode Noël 🎅',
+    added: [],
+    changed: [
+      '🎅 Pendant les fêtes, le logo de The Paradise met son bonnet de Père Noël : de la neige sur la bulle et sur les lettres, une guirlande lumineuse dans le palmier, du houx et des flocons. On le voit partout : page d\'accueil, en haut du site et dans les salons officiels',
+    ],
+    removed: [],
+  },
 ];

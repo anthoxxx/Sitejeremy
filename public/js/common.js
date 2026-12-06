@@ -196,6 +196,15 @@ window.LC = {
   },
   // les effets (feuilles, neige…) : coupés si le téléphone demande moins d'animations, SAUF si on les a rallumés avec le bouton « ✨ Effets »
   fxEnabled() { try { const v = localStorage.getItem('lc_fx'); return v === '1' || (v !== '0' && !matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; } },
+  // 🎅 À Noël, le logo met son bonnet : on remplace toutes les images du logo (même celles ajoutées plus tard)
+  logoSwap(on) {
+    const RX = /\/img\/logo(-mark)?(?:-noel)?\.(webp|png)/;
+    const fix = n => { for (const a of ['src', 'srcset']) { const v = n.getAttribute?.(a); if (v && RX.test(v)) { const w = v.replace(RX, (m, k, ext) => `/img/logo${k || ''}${on ? '-noel' : ''}.${ext}`); if (w !== v) n.setAttribute(a, w); } } };
+    const scan = root => { if (root.nodeType !== 1) return; if (root.matches('img,source')) fix(root); else if (root.firstElementChild) root.querySelectorAll('img[src*="/img/logo"],source[srcset*="/img/logo"]').forEach(fix); };
+    scan(document.documentElement);
+    LC._logoObs?.disconnect(); LC._logoObs = null;
+    if (on) { LC._logoObs = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) scan(n); }); LC._logoObs.observe(document.documentElement, { childList: true, subtree: true }); }
+  },
   applySeason(key) {
     const s = LC.SEASONS[key];
     document.documentElement.dataset.season = s ? key : '';
@@ -204,6 +213,7 @@ window.LC = {
       if (s) l.append(LC.el('span', { class: 'season-badge', title: s.label }, s.icon));
     });
     document.querySelectorAll('[data-season-greeting]').forEach(e => { e.textContent = LC.greeting(key); e.classList.toggle('hidden', !s); });
+    LC.logoSwap(key === 'noel');
     let box = document.getElementById('seasonFx');
     if (box) box.remove();
     if (!s || !LC.fxEnabled() || !document.body) return;
