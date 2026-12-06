@@ -5583,3 +5583,22 @@ html.xm-on .rs-b.here .rs-ring { background: repeating-linear-gradient(135deg, #
 .rs-b.big .rs-emo { font-size: 1.8rem; }
 .rs-b.big .rs-n { top: 44px; }
 .rs-b.big small { max-width: 78px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; }
+/* les bulles gardent les couleurs néon des salons */
+.rs-b.rs-gold { --neon: #ffc94d; --neon-sub: #ffe9a8; }
+.rs-b.rs-duo { --neon: #5fd8ff; --neon-sub: #9fefff; }
+.rs-b.rs-neon { background: none; --c2: color-mix(in srgb, var(--neon) 35%, #fff); }
+.rs-b.rs-neon .rs-ring { background: var(--neon); animation: rsNeon 2.6s ease-in-out infinite; }
+.rs-b.rs-neon .rs-in { box-shadow: inset 0 0 10px color-mix(in srgb, var(--neon-glow, var(--neon)) 45%, transparent); }
+.rs-b.rs-neon small { color: var(--neon-sub, var(--neon)); font-weight: 800; text-shadow: 0 0 4px var(--neon-glow, var(--neon)), 0 0 10px color-mix(in srgb, var(--neon-glow, var(--neon)) 70%, transparent); }
+.rs-b.neon-black small { color: #f2f2f8; }
+.rs-b.rs-neon.live .rs-ring { background: conic-gradient(from var(--rsA), var(--neon), var(--c2), var(--neon), var(--c2), var(--neon)); animation: rsSpin 3.5s linear infinite, rsNeon 2.6s ease-in-out infinite; }
+.rs-b.rs-vip .rs-ring, .rs-b.rs-vip.live .rs-ring { background: conic-gradient(from var(--rsA), #ff2d55, #ff9500, #ffe600, #34ff6a, #00e5ff, #4d6bff, #c64dff, #ff2d55); animation: rsSpin 3s linear infinite, rsRainbow 3s linear infinite; }
+.rs-b.rs-pride .rs-ring, .rs-b.rs-pride.live .rs-ring { background: conic-gradient(from var(--rsA), #ff2d55, #ff9500, #ffe600, #34ff6a, #2fa8ff, #c64dff, #5bcefa, #f5a9b8, #fff, #ff2d55); animation: rsSpin 4s linear infinite, rsRainbow 4s linear infinite; }
+.rs-b.rs-vip small, .rs-b.rs-pride small { background: linear-gradient(90deg, #ff2d55, #ff9500, #ffe600, #34ff6a, #00e5ff, #4d6bff, #c64dff, #ff2d55); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: vipRainbow 3s linear infinite; }
+.rs-b.rs-neon.here .rs-ring { box-shadow: 0 0 0 2px #fff, 0 0 12px var(--neon-glow, var(--neon)), 0 0 22px var(--neon-glow, var(--neon)); }
+html.xm-on .rs-b.here.rs-neon .rs-ring { background: var(--neon); }
+html.xm-on .rs-b.here.rs-vip .rs-ring, html.xm-on .rs-b.here.rs-pride .rs-ring { background: conic-gradient(from var(--rsA), #ff2d55, #ff9500, #ffe600, #34ff6a, #00e5ff, #4d6bff, #c64dff, #ff2d55); }
+@keyframes rsNeon { 0%, 100% { box-shadow: 0 0 5px var(--neon-glow, var(--neon)), 0 0 10px color-mix(in srgb, var(--neon-glow, var(--neon)) 55%, transparent); } 50% { box-shadow: 0 0 9px var(--neon-glow, var(--neon)), 0 0 20px color-mix(in srgb, var(--neon-glow, var(--neon)) 80%, transparent); } }
+@keyframes rsRainbow { 0%, 100% { box-shadow: 0 0 12px rgba(255, 45, 85, .6); } 33% { box-shadow: 0 0 12px rgba(52, 255, 106, .55); } 66% { box-shadow: 0 0 12px rgba(198, 77, 255, .65); } }
+@media (prefers-reduced-motion: reduce) { .rs-b.rs-neon .rs-ring, .rs-b.rs-neon small { animation: none !important; } }
+.rs-b.rs-neon.here:not(.rs-vip):not(.rs-pride) .rs-ring { animation: none; }
