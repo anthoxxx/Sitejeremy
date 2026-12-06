@@ -212,4 +212,19 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 161,
+    date: '2026-12-06',
+    title: 'Le Paradise se met à l\'heure de Noël 🎄',
+    added: [
+      '❄️ Une vraie neige qui tombe doucement sur le site, avec du vent et des flocons plus ou moins proches',
+      '💡 Une guirlande d\'ampoules à l\'ancienne qui scintille sous le nom du salon, et des petits glaçons sous la barre du haut',
+      '🌲 Une forêt de sapins enneigés au bas du chat, avec un grand sapin décoré : boules, lumières, étoile qui brille et cadeaux au pied',
+      '🎁 La bannière « Joyeux Noël » habillée de velours vert et de lettres dorées',
+    ],
+    changed: [
+      '✨ Le bouton « Effets » coupe aussi la neige et le scintillement, pour les téléphones qui préfèrent le calme',
+    ],
+    removed: [],
+  },
 ];

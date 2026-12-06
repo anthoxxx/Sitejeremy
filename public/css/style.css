@@ -5249,3 +5249,34 @@ body.island-open .season-fx { display: none; }
 .user-menu { width: 290px; max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--rose, #ff5fa2) 55%, transparent) transparent; }
 .user-menu::-webkit-scrollbar { width: 7px; }
 .user-menu::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rose, #ff5fa2) 55%, transparent); border-radius: 8px; }
+
+/* ================= 🎄 La déco de Noël (public/js/noel.js) ================= */
+.xm-snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 61; }
+.app ~ .xm-snow { opacity: .75; }
+body.island-open .xm-snow, body.island-open .xm-garland-wrap { display: none; }
+.xm-garland-wrap { position: fixed; top: 0; left: 0; right: 0; height: 0; pointer-events: none; z-index: 120; overflow: visible; }
+.xm-garland-wrap.in-chat { z-index: 40; }
+.xm-garland-wrap.in-main { position: absolute; z-index: 3; }
+.xm-garland { display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.xm-tw { animation: xmTw 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes xmTw { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.xm-star { animation: xmStar 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes xmStar { 0%, 100% { opacity: .75; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.12); } }
+.xm-still .xm-tw, .xm-still .xm-star { animation: none; }
+.xm-forest-wrap { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; line-height: 0; }
+body > .xm-forest-wrap { position: fixed; z-index: 0; }
+.hv-bg .xm-forest-wrap { z-index: 2; }
+.xm-forest { display: block; width: 100%; height: auto; }
+.xm-forest-wrap.in-chat { z-index: -1; opacity: .5; -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%); mask-image: linear-gradient(180deg, transparent, #000 35%); }
+:root[data-theme="light"] .xm-forest-wrap.in-chat { opacity: .35; }
+.xm-capped { position: relative; overflow: visible !important; }
+.xm-cap { position: absolute; left: -3px; top: -11px; width: calc(100% + 6px); height: 16px; pointer-events: none; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0, 20, 60, .25)); }
+.card.xm-capped > .xm-cap { left: 14px; width: calc(100% - 28px); }
+/* la bannière « Joyeux Noël » : velours vert et lettres dorées */
+:root[data-season="noel"] .season-banner, :root[data-season="noel"] .season-greet { background: radial-gradient(120% 160% at 0% 0%, #1f6b46 0%, #0f3d29 55%, #0a2b1d 100%) !important; animation: none !important; border: 1px solid rgba(255, 207, 90, .55); box-shadow: 0 8px 26px -10px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .12); }
+:root[data-season="noel"] .season-banner > span, :root[data-season="noel"] .season-greet { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 700; letter-spacing: .2px; color: #ffe39a; text-shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 0 14px rgba(255, 200, 80, .35); }
+:root[data-season="noel"] .season-banner .btn-icon { color: #ffe39a; }
+html.a11y-calm .xm-snow, html.a11y-contrast .xm-snow { display: none; }
+@media print { .xm-snow, .xm-garland-wrap, .xm-forest-wrap, .xm-cap { display: none !important; } }
+.xm-on .hv-scroll { color: #fff; opacity: .9; text-shadow: 0 1px 3px rgba(0, 20, 50, .9), 0 0 12px rgba(0, 20, 50, .7); }
+.xm-on .hv-memory { box-shadow: 0 8px 26px rgba(0, 10, 30, .45); }

@@ -182,7 +182,7 @@ window.LC = {
   SEASONS: {
     'automne-hiver': { label: 'Automne-Hiver', icon: '🍂', colors: ['#c2562f', '#f29a3a', '#5aa7e0'], fx: ['🍂', '🍁', '🍂', '❄️', '🍁'], anim: 'snow', flakes: true, flakesFew: true, greeting: '🍂 L\'automne s\'installe et l\'hiver approche : viens te réchauffer sur le chat ! ❄️' },
     hiver: { label: 'Hiver', icon: '❄️', colors: ['#5b8cff', '#8fd3ff', '#e6f4ff'], fx: ['❄️', '❅', '❆'], anim: 'snow', flakes: true, greeting: '❄️ L\'hiver est là : couvre-toi bien et viens te réchauffer sur le chat !' },
-    noel: { label: 'Noël', icon: '🎄', colors: ['#1fa055', '#e63946', '#ffd166'], fx: ['❄️', '❄', '❅', '✨', '❆'], anim: 'snow', flakes: true, greeting: '🎄 Joyeux Noël à toutes et à tous !' },
+    noel: { label: 'Noël', icon: '🎄', colors: ['#1fa055', '#e63946', '#ffd166'], fx: [], anim: 'snow', flakes: false, /* la neige et la déco sont dessinées par noel.js */ greeting: '🎄 Joyeux Noël à toutes et à tous !' },
     'nouvel-an': { label: 'Nouvel An', icon: '🎆', colors: ['#6d5dfc', '#ff4fd8', '#ffd700'], fx: ['✨', '🎉', '🎊', '🥂', '⭐'], anim: 'snow', greeting: '' },
     'saint-valentin': { label: 'Saint-Valentin', icon: '💘', colors: ['#ff3d7f', '#ff8fab', '#ffc2d1'], fx: ['💖', '💘', '💕', '🌹'], anim: 'float', greeting: '💘 Joyeuse Saint-Valentin ! Partagez l\'amour' },
     paques: { label: 'Pâques', icon: '🐣', colors: ['#3fbf7f', '#f472b6', '#facc15'], fx: ['🥚', '🐣', '🌷', '🐰', '🍫'], anim: 'snow', greeting: '🐣 Joyeuses Pâques ! La chasse aux œufs est ouverte' },
