@@ -5497,7 +5497,8 @@ body.island-open .ch-layer, body.island-open .ch-dock { display: none; }
 /* 📱 La barre du bas : en verre transparent, avec une guirlande et des néons de Noël */
 @media (max-width: 760px) {
   body.has-bnav .app { height: 100dvh; }
-  body.has-bnav .composer { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom) + 10px); }
+  /* tout le bas du salon (zone « Message », « Salon en lecture seule », barre du vocal…) reste au-dessus de la barre */
+  body.has-bnav .main { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom) + 4px); }
   .bnav { background: linear-gradient(180deg, rgba(14, 10, 28, .28), rgba(8, 6, 18, .55)); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); border-top: 0; overflow: visible; }
   :root[data-theme="light"] .bnav { background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .6)); }
   /* le néon tout le long du haut de la barre */

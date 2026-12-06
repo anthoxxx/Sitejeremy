@@ -181,7 +181,9 @@
     // la forêt
     if (chat) {
       if (main) { const mw = Math.max(320, Math.round(main.clientWidth)), H = small() ? 120 : 180;
-        const fw = document.createElement('div'); fw.className = 'xm-forest-wrap in-chat'; const comp = document.getElementById('composer'); fw.style.bottom = Math.max(0, Math.round(comp ? main.getBoundingClientRect().bottom - comp.getBoundingClientRect().top - 6 : 70)) + 'px'; // juste au-dessus de la barre pour écrire
+        const fw = document.createElement('div'); fw.className = 'xm-forest-wrap in-chat'; const msgs = document.getElementById('messages'); let low = main.getBoundingClientRect().bottom; // juste au-dessus de ce qui est en bas du salon (zone « Message », « lecture seule »…)
+        for (let n = msgs?.nextElementSibling; n; n = n.nextElementSibling) if (n.offsetHeight && !n.classList.contains('xm-forest-wrap') && !n.classList.contains('xm-garland-wrap') && getComputedStyle(n).position !== 'absolute') { low = Math.min(low, n.getBoundingClientRect().top); break; }
+        fw.style.bottom = Math.max(0, Math.round(main.getBoundingClientRect().bottom - low - 6)) + 'px';
         fw.append(forest(mw, H, { seed: 5, trees: [[mw - (small() ? 46 : 80), small() ? 100 : 150]] })); main.append(fw); parts.push(fw); }
     } else {
       const H = Math.round(Math.min(small() ? 190 : 300, innerHeight * (small() ? .24 : .34)));
@@ -201,6 +203,7 @@
   const boot = () => {
     new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['data-season'] });
     document.addEventListener('site', () => setTimeout(() => { check(); if (on) place(); }, 50));
+    document.addEventListener('viewchange', () => setTimeout(() => { if (on) place(); }, 120)); // on change de salon : la forêt se recale
     addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { snow?.size(); if (on) place(); }, 250); });
     // la bannière « Joyeux Noël » réapparaît, ou la page d'accueil s'affiche : on remet la neige dessus
     const recap = () => { if (!on) return; document.querySelectorAll('#authCard, .season-greet:not(.hidden)').forEach(e => { if (!e.querySelector(':scope > .xm-cap') && e.offsetWidth) cap(e); }); };
