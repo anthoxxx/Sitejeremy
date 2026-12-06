@@ -5493,3 +5493,32 @@ body.island-open .ch-layer, body.island-open .ch-dock { display: none; }
 .bn-tile:active { transform: scale(.97); }
 .bn-ti { font-size: 1.6rem; margin-bottom: 4px; }
 .bn-tile small { color: var(--muted); font-size: .76rem; }
+
+/* 📱 La barre du bas : en verre transparent, avec une guirlande et des néons de Noël */
+@media (max-width: 760px) {
+  body.has-bnav .app { height: 100dvh; }
+  body.has-bnav .composer { padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom) + 10px); }
+  .bnav { background: linear-gradient(180deg, rgba(14, 10, 28, .28), rgba(8, 6, 18, .55)); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); border-top: 0; overflow: visible; }
+  :root[data-theme="light"] .bnav { background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .6)); }
+  /* le néon tout le long du haut de la barre */
+  .bnav::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, #ff3d3d, #ffc43a, #2fd17a, #3f9bff, #ff3d3d); background-size: 200% 100%; box-shadow: 0 0 8px rgba(255, 90, 90, .8), 0 0 18px rgba(47, 209, 122, .55), 0 -2px 14px rgba(255, 196, 58, .45); animation: bnNeon 6s linear infinite; pointer-events: none; }
+  @keyframes bnNeon { to { background-position: 200% 0; } }
+  .bn-btn { color: #fff; }
+  .bn-ic svg { filter: drop-shadow(0 0 3px rgba(255, 255, 255, .55)) drop-shadow(0 0 8px rgba(160, 200, 255, .35)); }
+  .bn-btn.on .bn-ic svg { color: #ffd86b; filter: drop-shadow(0 0 4px rgba(255, 216, 107, .95)) drop-shadow(0 0 12px rgba(255, 80, 80, .7)); }
+  .bn-btn.on { color: #ffd86b; }
+  .bn-btn.on::after { content: ''; position: absolute; bottom: calc(6px + env(safe-area-inset-bottom)); left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #ffd86b; box-shadow: 0 0 8px #ffd86b, 0 0 14px #ff5a5a; }
+  :root[data-theme="light"] .bn-btn:not(.on) { color: #1a1a1a; }
+  :root[data-theme="light"] .bn-ic svg { filter: none; }
+}
+/* 🎄 à Noël : une guirlande d'ampoules posée sur la barre */
+@media (max-width: 760px) {
+  .xm-on .bnav::after { content: ''; position: absolute; left: 0; right: 0; top: -7px; height: 14px; pointer-events: none;
+    background: radial-gradient(circle, #ff3d3d 0 2.3px, rgba(255,61,61,.5) 3.3px, transparent 6.5px) 0 0 / 88px 14px repeat-x,
+      radial-gradient(circle, #ffc43a 0 2.3px, rgba(255,196,58,.5) 3.3px, transparent 6.5px) 22px 0 / 88px 14px repeat-x,
+      radial-gradient(circle, #2fd17a 0 2.3px, rgba(47,209,122,.5) 3.3px, transparent 6.5px) 44px 0 / 88px 14px repeat-x,
+      radial-gradient(circle, #3f9bff 0 2.3px, rgba(63,155,255,.5) 3.3px, transparent 6.5px) 66px 0 / 88px 14px repeat-x;
+    animation: xmBlinkA 1.8s ease-in-out infinite; }
+  .xm-on .bnav::before { height: 1.5px; background: #1f5a37; box-shadow: 0 0 10px rgba(255, 196, 58, .35); animation: none; }
+  .xm-still .bnav::after, .lite .bnav::after { animation: none; }
+}
