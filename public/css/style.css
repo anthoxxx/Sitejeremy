@@ -5528,3 +5528,4 @@ body.island-open .ch-layer, body.island-open .ch-dock { display: none; }
   body.has-bnav #toggleRight, body.has-bnav #meChip { display: none !important; }
   body.has-bnav .side-title:has(+ #pmList), body.has-bnav #pmList { display: none !important; }
 }
+@media (max-width: 760px) { body.has-bnav #left .side-links { display: none !important; } } /* (tout est dans le menu de mon profil, en bas) */
