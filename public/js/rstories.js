@@ -10,7 +10,7 @@ const RStories = (() => {
   function bubble(r, big) {
     const n = counts[r.slug] || 0, here = state.view?.type === 'room' && state.view.slug === r.slug;
     const { locked } = roomLocked(r), v = voiceN(r);
-    const ico = GOLD_LOGO.has(r.slug) ? el('img', { class: 'ico-logo', src: '/img/logo-mark.webp?v=3', alt: '' }) : el('span', { class: 'rs-emo' }, r.icon || '💬');
+    const ico = GOLD_LOGO.has(r.slug) ? el('img', { class: 'ico-logo', src: '/img/logo-mark.webp?v=3', alt: '' }) : el('span', { class: 'rs-emo' }, el('span', { class: 'ico-anim a-' + iconAnim(r) }, r.icon || '💬'));
     return el('button', {
       type: 'button', class: `rs-b rs-${kind(r)}${n ? ' live' : ''}${here ? ' here' : ''}${locked ? ' locked' : ''}${big ? ' big' : ''}`,
       title: r.description || r.name, 'data-slug': r.slug,
