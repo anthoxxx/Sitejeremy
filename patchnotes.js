@@ -241,4 +241,19 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 163,
+    date: '2026-12-06',
+    title: 'Les messages privés façon Messenger, et la barre du bas façon Instagram 💬📱',
+    added: [
+      '💬 Les bulles de discussion : quand quelqu\'un t\'écrit en privé, sa photo apparaît en bulle ronde sur le bord de l\'écran, avec le nombre de messages non lus, et elle sautille avec un petit aperçu du message',
+      '🫳 Tu peux déplacer les bulles avec le doigt ou la souris : lâchées, elles se collent au bord. Pour en fermer une, fais-la glisser sur la croix ✕ qui apparaît en bas. Elles restent à leur place quand tu reviens',
+      '🪟 Sur PC, touche une bulle : une petite fenêtre de discussion s\'ouvre en bas à droite (jusqu\'à 3 côte à côte), et tu continues à lire le salon. Bouton pour réduire, fermer, voir le profil ou ouvrir en grand',
+      '📱 Sur téléphone, la discussion s\'ouvre par-dessus le salon : la flèche ou un glissé vers le bas la referme',
+      '🫧 De vraies bulles : les tiennes à droite en couleur, les siennes à gauche avec sa photo, les emojis seuls en grand, « … » quand l\'autre écrit, et « Vu » quand il a lu ton message. Sans rien écrire, le bouton envoie un ❤️',
+      '📱 Sur téléphone, une nouvelle barre en bas comme sur Instagram : 🏠 les salons, ▶️ Explorer (la Ville, les mini-jeux, la boutique, le téléphone…), ✈️ tes messages privés (avec les personnes en ligne en ronds, comme les stories), 🔍 chercher un membre, et ta photo pour ton profil et ton menu',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];

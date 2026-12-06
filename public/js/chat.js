@@ -408,6 +408,7 @@ async function loadConvs() {
 function renderConvs() {
   const list = [...state.convs.values()].filter(c => !state.blocked.has(c.user.id));
   const total = list.reduce((s, c) => s + (c.unread || 0), 0);
+  window.Heads?.refresh(); document.dispatchEvent(new CustomEvent('pm-unread', { detail: total }));
   $('pmTotal').textContent = total;
   $('pmTotal').classList.toggle('hot', total > 0);
   document.title = (total ? `(${total}) ` : '') + 'The Paradise — Salons';
@@ -435,7 +436,9 @@ function lockComposer(text) {
   c.classList.toggle('locked', !!text); i.disabled = !!text;
   if (text) { i.value = ''; i.placeholder = text; } else if (i.dataset.full) i.placeholder = smallScreen.matches ? i.dataset.short : i.dataset.full;
 }
-async function openPm(user) {
+async function openPm(user, opts = {}) {
+  // 💬 façon Messenger : la discussion s'ouvre dans une bulle (« Ouvrir en grand » garde l'ancienne vue)
+  if (!opts.full && window.Heads) return Heads.open(user, opts);
   state.view = { type: 'pm', userId: user.id };
   lockComposer(!isStaff() && !state.me.dev && ((state.customs?.enabled && !state.me.verified) || state.currentRoom?.slug === 'douane') ? (state.currentRoom?.slug === 'douane' ? '🔒 Pas de messages privés depuis le salon Vérification' : '🔒 Tu pourras écrire en privé une fois vérifié 🛂') : !isStaff() && (state.online.find(u => u.id === user.id) || user).noPm ? `🚫 ${user.username} a activé le No PV : pas de messages privés` : '');
   typers.clear(); renderTyping();
@@ -1008,13 +1011,16 @@ socket.on('pm', m => {
   // remonter la conversation en tête
   state.convs.delete(otherId); state.convs = new Map([[otherId, conv], ...state.convs]);
   const viewing = state.view?.type === 'pm' && state.view.userId === otherId;
-  if (viewing) {
+  const inBubble = !viewing && !!window.Heads?.onPm(m, otherId); // 💬 la discussion est ouverte dans une bulle
+  if (inBubble) { if (m.from !== state.me.id) socket.emit('pm_read', otherId); }
+  else if (viewing) {
     addBubble(m); scrollDown(m.from === state.me.id);
     if (m.from !== state.me.id) { socket.emit('pm_read', otherId); typers.clear(); renderTyping(); if (document.hidden) ding(); }
   } else if (m.from !== state.me.id) {
     conv.unread = (conv.unread || 0) + 1;
     ding();
-    if (!/^📳 .* a envoyé un wizz !$/.test(m.content)) toast(`💌 ${m.fromUser.username} : ${m.content.slice(0, 60)}`, () => openPm(m.fromUser)); // le wizz a déjà son message
+    if (window.Heads) Heads.bump(m.fromUser, m.content); // 💬 sa bulle apparaît et sautille
+    else if (!/^📳 .* a envoyé un wizz !$/.test(m.content)) toast(`💌 ${m.fromUser.username} : ${m.content.slice(0, 60)}`, () => openPm(m.fromUser)); // le wizz a déjà son message
   }
   renderConvs();
 });
@@ -1144,8 +1150,10 @@ async function loadBirthdays() {
   } catch (e) {}
 }
 function wishBirthday(u) {
-  openPm(u);
-  setTimeout(() => { input.value = `Joyeux anniversaire ${u.username} ! 🎂🎉 Passe une super journée !`; input.dispatchEvent(new Event('input')); input.focus(); }, 300);
+  const text = `Joyeux anniversaire ${u.username} ! 🎂🎉 Passe une super journée !`;
+  if (window.Heads) return openPm(u, { draft: text });
+  openPm(u, { full: true });
+  setTimeout(() => { input.value = text; input.dispatchEvent(new Event('input')); input.focus(); }, 300);
 }
 socket.on('birthday', ({ user }) => {
   loadBirthdays();

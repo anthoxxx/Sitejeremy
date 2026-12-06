@@ -2402,7 +2402,7 @@ app.get('/api/pm/:id', auth, (req, res) => {
   const other = parseInt(req.params.id, 10);
   const msgs = db.prepare(`SELECT * FROM private_messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id DESC LIMIT 100`)
     .all(req.user.id, other, other, req.user.id).reverse();
-  db.prepare('UPDATE private_messages SET is_read=1 WHERE from_id=? AND to_id=?').run(other, req.user.id);
+  if (db.prepare('UPDATE private_messages SET is_read=1 WHERE from_id=? AND to_id=? AND is_read=0').run(other, req.user.id).changes) emitToUser(other, 'pm_seen', { by: req.user.id });
   res.json({ messages: msgs.map(pmOut) });
 });
 // ---------- 🛡️ Modération des messages privés ----------
@@ -3742,7 +3742,7 @@ io.on('connection', socket => {
   });
 
   socket.on('pm_read', from => {
-    db.prepare('UPDATE private_messages SET is_read=1 WHERE from_id=? AND to_id=?').run(parseInt(from, 10), uid);
+    const f = parseInt(from, 10); if (db.prepare('UPDATE private_messages SET is_read=1 WHERE from_id=? AND to_id=? AND is_read=0').run(f, uid).changes) emitToUser(f, 'pm_seen', { by: uid }); // 👀 « Vu » chez l'autre
   });
 
   socket.on('pm_typing', to => emitToUser(parseInt(to, 10), 'pm_typing', { from: uid }));
