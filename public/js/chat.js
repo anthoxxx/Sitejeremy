@@ -175,6 +175,12 @@ const NEON = { general: 'red', suggestions: 'orange', thevoice: 'red', rencontre
 // Salons dorés avec le logo animé comme icône
 const GOLD_LOGO = new Set(['paroles', 'motdor']);
 const GAME_ROOMS = new Set(['roue', 'blindtest', 'sommet', 'paroles', 'motdor']);
+// entrer dans un salon (en vérifiant douane, membres, -18) : utilisé par la liste ☰ et par les bulles du haut
+function roomLocked(r) { const customsLock = needsCustoms() && r.slug !== 'douane'; return { customsLock, locked: (r.membersOnly && state.me.isGuest) || customsLock }; }
+function roomClick(r) {
+  const { customsLock, locked } = roomLocked(r);
+  return customsLock ? toast('🛂 Passe d\'abord par la Douane : un membre du staff va te vérifier') : locked ? toast('🔒 Salon réservé aux membres inscrits') : r.adult && !state.me.adultOk && !isStaff() && r.ownerId !== state.me.id ? window.AgeCheck?.open(() => joinRoom(r.slug)) : joinRoom(r.slug);
+}
 function roomItem(r, counts) {
   const customsLock = needsCustoms() && r.slug !== 'douane';
   const locked = (r.membersOnly && state.me.isGuest) || customsLock;
@@ -182,7 +188,7 @@ function roomItem(r, counts) {
   return el('div', {
     class: 'list-item' + (GAME_ROOMS.has(r.slug) ? ' game-room' : '') + (r.slug === 'membres' ? ' vip-room' : '') + (r.slug === 'fierte' ? ' pride-room' : '') + (r.slug === 'theparadise' ? ' duo-room-item' : '') + (GOLD_LOGO.has(r.slug) ? ' gold-neon-room' : '') + (NEON[r.slug] ? ' neon-room neon-' + NEON[r.slug] : '') + (state.view?.type === 'room' && state.view.slug === r.slug ? ' active' : ''),
     title: r.description, style: locked ? 'opacity:.5' : '',
-    onclick: () => (customsLock ? toast('🛂 Passe d\'abord par la Douane : un membre du staff va te vérifier') : locked ? toast('🔒 Salon réservé aux membres inscrits') : r.adult && !state.me.adultOk && !isStaff() && r.ownerId !== state.me.id ? window.AgeCheck?.open(() => joinRoom(r.slug)) : joinRoom(r.slug)),
+    onclick: () => roomClick(r),
   },
     el('div', { class: 'ico' }, GOLD_LOGO.has(r.slug) ? el('img', { class: 'ico-logo', src: '/img/logo-mark.webp?v=3', alt: '' }) : el('span', { class: 'ico-anim a-' + iconAnim(r) }, r.icon)),
     el('div', { class: 'meta' },
@@ -215,6 +221,7 @@ function renderRooms() {
     : [el('div', { class: 'side-empty' }, state.canCreate ? 'Aucun salon pour l\'instant. Crée le tien !' : 'Inscris-toi pour créer ton propre salon.')]));
   $('createRoomBtn').classList.toggle('hidden', !state.canCreate && !state.canCreateTemp);
   $('createTempBtn').classList.toggle('hidden', !state.canCreateTemp);
+  document.dispatchEvent(new CustomEvent('rooms-render', { detail: counts }));
 }
 
 function renderRoomHead() {

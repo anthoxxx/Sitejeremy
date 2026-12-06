@@ -281,4 +281,17 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 166,
+    date: '2026-12-07',
+    title: 'Les salons en bulles, comme les stories 💬',
+    added: [
+      '💬 Sur téléphone, les salons s\'affichent maintenant en bulles tout en haut du chat, comme les stories d\'Instagram : glisse pour tous les voir et touche une bulle pour entrer',
+      '🟢 L\'anneau d\'une bulle s\'allume et tourne quand il y a du monde dans le salon, avec le nombre de connectés. 🎙️ montre un vocal en cours, ⏳ un salon temporaire, 🔒 un salon fermé pour toi',
+      '📍 Le salon où tu es se met en premier (« Ici »), puis ceux où il y a le plus de monde',
+      '🗂️ « Tout voir » ouvre tous les salons en grand : Officiels, Salons membres et Temporaires, avec une recherche, les anniversaires du jour et les boutons ＋ Créer',
+    ],
+    changed: ['☰ Le bouton aux 3 traits en haut à gauche disparaît sur téléphone : les bulles le remplacent'],
+    removed: [],
+  },
 ];

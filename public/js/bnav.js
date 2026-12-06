@@ -67,7 +67,7 @@ const BNav = (() => {
     const go = (id) => () => { closeSheet(); const b = document.getElementById(id); b ? b.click() : null; };
     const T = [['🏙️', 'La Ville 3D', 'Balade, voitures, maisons', go('islandBtn')], ['🎮', 'Mini-jeux', 'Casino, bowling, quiz…', go('gamesBtn')], ['📱', 'Mon téléphone', 'Applis, photos, musique', go('phoneBtn')],
       ['💰', 'La boutique', 'Avec tes pièces', go('coinsBtn')], ['🏳️‍🌈', 'Arc-en-ciel', 'L\'espace LGBTQ+', go('prideBtn')], ['🔔', 'Notifications', 'Ce qui s\'est passé', go('notifBtn')],
-      ['💬', 'Tous les salons', 'Officiels, membres, temporaires', () => { closeSheet(); document.getElementById('toggleLeft')?.click(); }], ['🎨', 'Thèmes', 'Change les couleurs', () => { closeSheet(); LC.toggleTheme(); }]];
+      ['💬', 'Tous les salons', 'Officiels, membres, temporaires', () => { closeSheet(); setTimeout(() => window.RStories ? RStories.open() : document.getElementById('toggleLeft')?.click(), 240); }], ['🎨', 'Thèmes', 'Change les couleurs', () => { closeSheet(); LC.toggleTheme(); }]];
     return el('div', { class: 'bn-body' }, el('div', { class: 'bn-grid' }, ...T.filter(t => !/boutique/.test(t[1]) || !document.getElementById('coinsBtn')?.classList.contains('hidden')).map(([i, t, s, f]) => el('button', { type: 'button', class: 'bn-tile', onclick: f }, el('span', { class: 'bn-ti' }, i), el('b', {}, t), el('small', {}, s)))));
   }
 
@@ -92,6 +92,6 @@ const BNav = (() => {
   }
   const boot = () => { build(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  return { close: closeSheet, phone };
+  return { close: closeSheet, phone, sheet: openSheet };
 })();
 window.BNav = BNav;
