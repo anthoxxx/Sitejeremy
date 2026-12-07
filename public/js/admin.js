@@ -17,7 +17,7 @@ const header = (title, sub) => [el('h1', {}, title), el('p', { class: 'subtitle'
 const roleLabel = LC.roleLabel;
 
 // ---------- Navigation ----------
-const pages = { dashboard, users, reports, photos, passwords, applications, messages, rooms, radios, fetes, settings, site, emails, backups, logs };
+const pages = { dashboard, users, sanctions, reports, photos, passwords, applications, messages, rooms, radios, fetes, settings, site, emails, backups, logs };
 function go() {
   let name = location.hash.slice(1) || 'dashboard';
   if (!pages[name] || (!isAdmin() && ['rooms', 'radios', 'fetes', 'settings', 'applications', 'passwords'].includes(name)) || (!isSuper() && ['site', 'backups', 'emails'].includes(name))) name = 'dashboard';
@@ -270,6 +270,63 @@ async function applications() {
 function setAppsBadge(n) { const b = document.getElementById('navApps'); if (b) { b.textContent = n; b.classList.toggle('hidden', !n); } }
 
 // ---------- Signalements ----------
+// ---------- ⚖️ Sanctions en cours : les voir toutes et les lever (surtout si elles ont été mises par erreur) ----------
+const SANC = {
+  ban: ['⛔', 'Banni', '#ff3b4e'], exclusion: ['🚪', 'Exclu', '#ff8a1f'], shield: ['🛡️', 'Bloqué par le bouclier', '#8b6cff'], linked: ['🔗', 'Banni (même appareil)', '#c64dff'],
+  mute: ['🔇', 'Muet', '#ffc94d'], room: ['🏠', 'Sanction de salon', '#2fa8ff'], warn: ['⚠️', 'Avertissement', '#ffd23f'],
+};
+const sancKey = x => (x.type === 'room' ? 'room' : x.type === 'warn' ? 'warn' : x.type === 'mute' ? 'mute' : x.kind);
+async function sanctions() {
+  let filter = 'all', q = '';
+  const F = [['all', 'Tout'], ['account', '⛔ Bannis / exclus'], ['mute', '🔇 Muets'], ['room', '🏠 Salons'], ['warn', '⚠️ Avertissements']];
+  const tabs = el('div', { class: 'filters sanc-tabs' });
+  const search = el('input', { class: 'input', placeholder: '🔎 Chercher un pseudo…', style: 'max-width:280px' });
+  const box = el('div', { class: 'sanc-list' });
+  page.replaceChildren(...header('⚖️ Sanctions en cours', 'Toutes les sanctions actives. Une sanction mise par erreur ? Lève-la en un clic : la personne est prévenue, avec des excuses si tu coches « erreur ».'),
+    el('div', { class: 'panel' }, el('div', { class: 'sanc-bar' }, tabs, search), box));
+  let all = [];
+  const draw = () => {
+    const n = k => all.filter(x => k === 'all' || x.type === k).length;
+    tabs.replaceChildren(...F.map(([k, l]) => el('button', { class: filter === k ? 'active' : '', onclick: () => { filter = k; draw(); } }, `${l} (${n(k)})`)));
+    const f = q.trim().toLowerCase();
+    const list = all.filter(x => (filter === 'all' || x.type === filter) && (!f || x.username.toLowerCase().includes(f)));
+    if (!list.length) return box.replaceChildren(el('p', { class: 'empty' }, all.length ? 'Aucune sanction ne correspond' : '🎉 Aucune sanction en cours'));
+    box.replaceChildren(...list.map(x => {
+      const [ico, label, col] = SANC[sancKey(x)] || SANC.ban;
+      return el('div', { class: 'sanc-card', style: `--sc:${col}` },
+        LC.avatar({ username: x.username, avatar: x.avatar, color: x.color }),
+        el('div', { class: 'sanc-main' },
+          el('div', { class: 'sanc-top' }, el('b', {}, x.username), el('span', { class: 'sanc-badge' }, ico + ' ' + label + (x.type === 'room' ? ' · ' + x.room : ''))),
+          el('div', { class: 'sanc-why' }, x.reason ? '« ' + x.reason + ' »' : 'Motif non précisé'),
+          el('div', { class: 'sanc-meta' }, [x.by ? 'par ' + x.by : '', x.at ? 'le ' + LC.date(x.at) : '', x.type === 'warn' ? '' : x.until ? '⏳ jusqu\'au ' + LC.date(x.until) : '♾️ définitif'].filter(Boolean).join(' · '))),
+        x.canLift ? el('button', { class: 'btn btn-sm btn-ok sanc-lift', onclick: () => lift(x) }, x.type === 'warn' ? '↺ Annuler' : '↺ Lever') : el('span', { class: 'help' }, 'Rang trop élevé'));
+    }));
+  };
+  search.oninput = () => { q = search.value; draw(); };
+  async function load() { all = (await api('/api/admin/sanctions')).sanctions; draw(); }
+  function lift(x) {
+    const [ico, label] = SANC[sancKey(x)] || SANC.ban;
+    const mistake = el('input', { type: 'checkbox', checked: true });
+    const announce = el('input', { type: 'checkbox' });
+    const note = el('textarea', { class: 'input', rows: 2, maxlength: 200, placeholder: 'Un petit mot pour la personne (facultatif)' });
+    const back = el('div', { class: 'modal-back', onclick: e => { if (e.target === back) back.remove(); } },
+      el('div', { class: 'card modal', style: 'max-width:460px' },
+        el('h3', {}, `↺ ${x.type === 'warn' ? 'Annuler l\'avertissement' : 'Lever la sanction'} de ${x.username}`),
+        el('p', { class: 'help' }, `${ico} ${label}${x.room ? ' · ' + x.room : ''}${x.reason ? ' — « ' + x.reason + ' »' : ''}`),
+        el('label', { class: 'sanc-check' }, mistake, el('span', {}, el('b', {}, 'C\'était une erreur'), el('br'), el('small', {}, 'La personne reçoit un message d\'excuses 🙏'))),
+        x.type === 'account' ? el('label', { class: 'sanc-check' }, announce, el('span', {}, el('b', {}, 'Le dire à tout le monde'), el('br'), el('small', {}, 'Tout le site voit « X a été débanni : c\'était une erreur »'))) : null,
+        note,
+        el('div', { style: 'display:flex;gap:8px;margin-top:14px' },
+          el('button', { class: 'btn btn-ghost', style: 'flex:1', onclick: () => back.remove() }, 'Annuler'),
+          el('button', { class: 'btn btn-primary', style: 'flex:1', onclick: async () => {
+            await run(() => api('/api/admin/sanctions/lift', { method: 'POST', body: { type: x.type, userId: x.userId, roomId: x.roomId, logId: x.logId, mistake: mistake.checked, announce: announce.checked && mistake.checked, note: note.value } }), `Sanction de ${x.username} levée (prévenu${mistake.checked ? ', avec des excuses' : ''})`);
+            back.remove(); load();
+          } }, '✅ Confirmer'))));
+    document.body.append(back);
+  }
+  await load();
+}
+
 async function reports() {
   let status = 'open';
   const box = el('div', { class: 'table-wrap' });
@@ -722,7 +779,7 @@ async function backups() {
 
 // ---------- Logs : tout ce qui se passe sur le site (accès staff) ----------
 const LOG_LABELS = {
-  ban: '⛔ Bannissement', unban: '✅ Débannissement', kick: '👢 Expulsion', mute: '🔇 Mute', unmute: '🔊 Parole rendue', warn: '⚠️ Avertissement',
+  ban: '⛔ Bannissement', unban: '✅ Débannissement', kick: '👢 Expulsion', mute: '🔇 Mute', unmute: '🔊 Parole rendue', warn: '⚠️ Avertissement', warn_cancel: '✅ Avertissement annulé',
   role: '🎖️ Rôle', delete_user: '🗑 Compte supprimé', profile_reset: '🧹 Profil réinitialisé', broadcast: '📢 Annonce',
   report_open: '⚠️ Signalement rouvert', report_closed: '✅ Signalement traité', report_new: '🚨 Nouveau signalement',
   message_delete: '🗑 Message supprimé', room_clear: '🧹 Salon vidé',

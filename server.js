@@ -2626,6 +2626,73 @@ admin.post('/users/:id/kick', (req, res) => {
   res.json({ ok: true });
 });
 
+// ⚖️ Les sanctions en cours, et les lever (surtout quand elles ont été mises par erreur)
+// Qui a sanctionné et quand : on retrouve la dernière ligne du journal pour ce pseudo
+function lastSanctionLog(username, actions) {
+  return db.prepare(`SELECT actor_name, created_at, details FROM logs WHERE action IN (${actions.map(() => '?').join(',')}) AND (details LIKE ? OR details LIKE ?) ORDER BY id DESC LIMIT 1`).get(...actions, username + ' %', username) || null;
+}
+admin.get('/sanctions', (req, res) => {
+  const t = now(), out = [];
+  for (const u of db.prepare('SELECT * FROM users WHERE banned=1 AND (ban_until=0 OR ban_until>?) ORDER BY id DESC LIMIT 300').all(t)) {
+    const kind = /^🛡️/.test(u.ban_reason || '') ? 'shield' : /^🔗/.test(u.ban_reason || '') ? 'linked' : (u.ban_kind === 'exclusion' ? 'exclusion' : 'ban');
+    const l = lastSanctionLog(u.username, ['ban', 'kick']);
+    out.push({ type: 'account', kind, userId: u.id, username: u.username, avatar: u.avatar, color: u.color, reason: u.ban_reason || '', until: u.ban_until || 0, by: l?.actor_name || '', at: l?.created_at || 0, canLift: canModerate(req.user, u) });
+  }
+  for (const u of db.prepare('SELECT * FROM users WHERE muted_until>? ORDER BY muted_until DESC LIMIT 300').all(t)) {
+    const l = lastSanctionLog(u.username, ['mute']);
+    out.push({ type: 'mute', kind: 'mute', userId: u.id, username: u.username, avatar: u.avatar, color: u.color, reason: (l?.details || '').split(' : ').slice(1).join(' : '), until: u.muted_until, by: l?.actor_name || '', at: l?.created_at || 0, canLift: canModerate(req.user, u) });
+  }
+  for (const b of db.prepare('SELECT b.*, u.username, u.avatar, u.color, r.name AS room_name, r.slug FROM room_bans b JOIN users u ON u.id=b.user_id JOIN rooms r ON r.id=b.room_id WHERE b.until=0 OR b.until>? ORDER BY b.created_at DESC LIMIT 300').all(t)) {
+    out.push({ type: 'room', kind: b.kind || 'ban', userId: b.user_id, roomId: b.room_id, room: b.room_name, username: b.username, avatar: b.avatar, color: b.color, reason: b.reason || '', until: b.until || 0, by: b.by_name || '', at: b.created_at || 0, canLift: canModerate(req.user, getUser(b.user_id)) });
+  }
+  // les avertissements des 30 derniers jours (on peut les annuler)
+  const cancelled = new Set(db.prepare("SELECT details FROM logs WHERE action='warn_cancel' AND created_at>?").all(t - 31 * 86400000).map(l => (l.details.match(/^#(\d+)/) || [])[1]));
+  for (const l of db.prepare("SELECT * FROM logs WHERE action='warn' AND created_at>? ORDER BY id DESC LIMIT 200").all(t - 30 * 86400000)) {
+    if (cancelled.has(String(l.id))) continue;
+    const [username, ...why] = (l.details || '').split(' : ');
+    const u = getUserByName(username); if (!u) continue;
+    out.push({ type: 'warn', kind: 'warn', logId: l.id, userId: u.id, username: u.username, avatar: u.avatar, color: u.color, reason: why.join(' : '), until: 0, by: l.actor_name, at: l.created_at, canLift: canModerate(req.user, u) });
+  }
+  res.json({ sanctions: out });
+});
+admin.post('/sanctions/lift', (req, res) => {
+  const type = String(req.body.type || ''), target = getUser(req.body.userId);
+  if (!target) return res.status(404).json({ error: 'Utilisateur introuvable' });
+  if (!canModerate(req.user, target)) return res.status(403).json({ error: 'Tu ne peux pas lever une sanction de cette personne' });
+  const mistake = !!req.body.mistake, note = clean(req.body.note, 200);
+  const sorry = mistake ? ' C\'était une erreur de notre part : toutes nos excuses 🙏' : '';
+  const extra = (note ? ` Message de l'équipe : « ${note} »` : '');
+  const tag = mistake ? ' (sanction mise par erreur)' : '';
+  if (type === 'account') {
+    if (!target.banned) return res.status(400).json({ error: 'Cette personne n\'est plus sanctionnée' });
+    const word = target.ban_kind === 'exclusion' ? 'exclusion' : 'bannissement';
+    db.prepare("UPDATE users SET banned=0, ban_until=0, ban_reason='' WHERE id=?").run(target.id);
+    Ident.unbanEverywhere(target, req.user);
+    log(req.user, 'unban', `${target.username} : ${word} levé${tag}${note ? ' · ' + note : ''}`);
+    notify(target.id, { type: 'unban', icon: '✅', title: `Ton ${word} a été levé`, text: `Tu peux revenir sur le chat.${sorry}${extra}`, important: true });
+    if (mistake && req.body.announce) io.emit('user_unbanned', { username: target.username });
+  } else if (type === 'mute') {
+    db.prepare('UPDATE users SET muted_until=0 WHERE id=?').run(target.id);
+    log(req.user, 'unmute', `${target.username} : parole rendue${tag}${note ? ' · ' + note : ''}`);
+    notify(target.id, { type: 'unmute', icon: '🔊', title: 'Tu peux de nouveau parler', text: `La modération t'a rendu la parole.${sorry}${extra}`, data: { until: 0 } });
+  } else if (type === 'room') {
+    const room = getRoom(req.body.roomId);
+    if (!room) return res.status(404).json({ error: 'Salon introuvable' });
+    db.prepare('DELETE FROM room_bans WHERE room_id=? AND user_id=?').run(room.id, target.id);
+    log(req.user, 'room_unban', `${target.username} débanni du salon ${room.name}${tag}${note ? ' · ' + note : ''}`);
+    notify(target.id, { type: 'room_unban', icon: '✅', title: `Tu peux revenir dans « ${room.name} »`, text: `${displayName(req.user)} a levé ta sanction.${sorry}${extra}`, data: { slug: room.slug } });
+    roomsChanged();
+  } else if (type === 'warn') {
+    const l = db.prepare("SELECT * FROM logs WHERE id=? AND action='warn'").get(req.body.logId);
+    if (!l) return res.status(404).json({ error: 'Avertissement introuvable' });
+    log(req.user, 'warn_cancel', `#${l.id} ${target.username} : avertissement annulé${tag}${note ? ' · ' + note : ''}`);
+    notify(target.id, { type: 'unwarn', icon: '✅', title: 'Ton avertissement a été annulé', text: `Il ne compte plus.${sorry}${extra}` });
+  } else return res.status(400).json({ error: 'Sanction inconnue' });
+  refreshOnline(getUser(target.id));
+  emitToStaff('staff_alert', { text: `✅ Sanction de ${target.username} levée par ${displayName(req.user)}${tag}`, url: '/admin#sanctions' });
+  res.json({ ok: true });
+});
+
 admin.delete('/users/:id', requireRole('admin'), (req, res) => {
   const target = getUser(req.params.id);
   if (!canModerate(req.user, target)) return res.status(403).json({ error: 'Action non autorisée' });

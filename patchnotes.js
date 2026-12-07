@@ -315,4 +315,17 @@ module.exports = [
     changed: ['Le bouton « Admin » en haut de l\'écran disparaît sur téléphone, puisqu\'il est dans la barre du bas'],
     removed: [],
   },
+  {
+    id: 169,
+    date: '2026-12-07',
+    title: 'Lever une sanction mise par erreur ⚖️',
+    added: [
+      '⚖️ Espace admin : nouvelle page « Sanctions en cours ». On y voit toutes les sanctions actives (bannis, exclus, muets, sanctions de salon, avertissements des 30 derniers jours) avec le motif, qui l\'a mise, quand, et jusqu\'à quand',
+      '↺ Un bouton « Lever » enlève la sanction en un clic. La personne est prévenue tout de suite ; en cochant « C\'était une erreur », elle reçoit aussi des excuses, avec un petit mot de l\'équipe si on veut',
+      '✅ Pour un bannissement mis par erreur, on peut cocher « Le dire à tout le monde » : tout le site voit « X a été débanni : c\'était une erreur »',
+      '🔎 Une recherche par pseudo et des onglets pour trier les sanctions. Les autres membres du staff sont prévenus quand une sanction est levée, et tout est écrit dans les logs',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];

@@ -1122,6 +1122,13 @@ socket.on('user_banned', ({ username, reason, dur }) => {
   document.body.append(box); setTimeout(() => box.remove(), 9000);
   if (state.view?.type === 'room') addSys(text, 'broadcast');
 });
+socket.on('user_unbanned', ({ username }) => {
+  if (username === state.me?.username) return;
+  document.querySelector('.ban-flash')?.remove();
+  const box = el('div', { class: 'ban-flash unban', role: 'status', onclick: () => box.remove() }, el('b', {}, '✅ Débannissement'), el('div', {}, `${username} a été débanni : c'était une erreur`), el('div', { class: 'ban-why' }, 'Toutes nos excuses à ' + username + ' 🙏'));
+  document.body.append(box); setTimeout(() => box.remove(), 8000);
+  if (state.view?.type === 'room') addSys(`✅ ${username} a été débanni : son bannissement était une erreur. Toutes nos excuses 🙏`, 'broadcast');
+});
 socket.on('staff_alert', ({ text, slug, url }) => { ding(); toast((slug ? '' : '🛡️ ') + text, () => (slug ? joinRoom(slug) : (location.href = url || '/admin#reports'))); });
 // Mon compte a changé côté serveur (ex. photo vérifiée par le staff)
 socket.on('me_updated', u => { if (u && state.me && u.id === state.me.id) { Object.assign(state.me, u); renderMe(); } });
