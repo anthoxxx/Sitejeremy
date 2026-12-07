@@ -294,4 +294,17 @@ module.exports = [
     changed: ['☰ Le bouton aux 3 traits en haut à gauche disparaît sur téléphone : les bulles le remplacent'],
     removed: [],
   },
+  {
+    id: 167,
+    date: '2026-12-07',
+    title: 'Le Guide du Paradise 📖',
+    added: [
+      '📖 Nouveau : le Guide du Paradise ! Tape ce que tu veux faire (« changer ma photo », « ajouter un ami », « jouer au casino », « créer mon salon »…) et le guide t\'explique où aller, étape par étape, avec des photos du site',
+      '👉 Le bouton « Montre-moi en vrai » éteint l\'écran autour du bon bouton, avec un doigt qui te montre où toucher. Touche-le et le guide passe tout seul à l\'étape suivante',
+      '🔎 La recherche comprend les fautes et les mots de tous les jours (mp, pv, pdp, foto, pote…). Tu peux aussi parcourir par thème : Mon profil, Discuter, Salons, Amis, Jeux, Ville 3D, Pièces, Réglages, Sécurité',
+      '📍 Le guide est dans le menu de ton profil (tout en haut), dans ▶️ Explorer sur téléphone et sur le bouton ❓ en haut sur PC',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];
