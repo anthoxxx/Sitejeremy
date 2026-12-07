@@ -12,6 +12,7 @@ const Guide = (() => {
   const openPeople = () => { if (!document.querySelector('.bn-sheet[data-kind="people"]')) document.querySelector('.bnav .bn-btn[aria-label="Connectés et amis"]')?.click(); };
   const openRooms = () => { if (!document.querySelector('.bn-sheet[data-kind="rooms"]')) window.RStories?.open(); };
   const ME = { m: '.bnav .bn-btn[aria-label="Mon profil"]', pc: '#meChip', t: { m: 'Touche ta photo, tout en bas à droite', pc: 'Clique sur ta photo, en haut à droite' } };
+  const MEm = { ...ME, only: 'm' };
   const item = (txt, say) => ({ any: ['.user-menu .um-item', txt], open: openMenu, t: say || `Choisis « ${txt}… » dans le menu` });
   const menu = (txt, say, extra) => [ME, item(txt, say), ...(extra ? [extra] : [])];
   const EXPL = { m: '.bnav .bn-btn[aria-label="Explorer"]', only: 'm', t: 'Touche ▶️ en bas de l\'écran : c\'est « Explorer »' };
@@ -55,7 +56,7 @@ const Guide = (() => {
     { id: 'tenue', cat: 'Ville 3D', i: '👗', title: 'Changer la tenue de mon personnage 3D', k: 'tenue vetements habits personnage 3d avatar style magasin', steps: menu('Ma tenue 3D', 'Choisis « 👗 Ma tenue 3D »') },
     { id: 'animal', cat: 'Ville 3D', i: '🐾', title: 'Mon animal de compagnie', k: 'animal chien chat compagnie pet nourrir', steps: menu('Mon animal', 'Choisis « 🐾 Mon animal »') },
     { id: 'pieces', cat: 'Pièces', i: '💰', title: 'Mes pièces et la boutique', k: 'pieces argent coins sous boutique acheter shop monnaie', steps: [{ any: '#coinsBtn', t: 'Touche 💰 en haut : tes pièces et la boutique' }] },
-    { id: 'quetes', cat: 'Pièces', i: '🎯', title: 'Gagner des pièces : quêtes et badges', k: 'gagner pieces quetes missions badges succes niveau xp recompense', steps: [ME, { any: ['.user-menu .um-item', 'Mes quêtes'], open: openMenu, pc: '#questBtn', t: { m: 'Choisis « 🎯 Mes quêtes et mes badges »', pc: 'Clique sur 🎯 en haut' } }] },
+    { id: 'quetes', cat: 'Pièces', i: '🎯', title: 'Gagner des pièces : quêtes et badges', k: 'gagner pieces quetes missions badges succes niveau xp recompense', steps: [MEm, { any: ['.user-menu .um-item', 'Mes quêtes'], open: openMenu, pc: '#questBtn', t: { m: 'Choisis « 🎯 Mes quêtes et mes badges »', pc: 'Clique sur 🎯 en haut' } }] },
     { id: 'avent', cat: 'Pièces', i: '🎄', title: 'Ouvrir le calendrier de l\'Avent', k: 'calendrier avent noel case cadeau decembre', steps: menu('Calendrier de l', 'Choisis « 🎄 Calendrier de l\'Avent »') },
     { id: 'tel', cat: 'Fun', i: '📱', title: 'Mon téléphone (applis, photos, musique)', k: 'telephone portable applis photos musique sms', steps: [{ any: '#phoneBtn', t: 'Touche 📱 en haut' }] },
     { id: 'voyante', cat: 'Fun', i: '🔮', title: 'La Voyante du Paradise', k: 'voyante horoscope avenir destin', steps: menu('La Voyante', 'Choisis « 🔮 La Voyante du Paradise »') },
@@ -63,8 +64,8 @@ const Guide = (() => {
     { id: 'pride', cat: 'Fun', i: '🏳️‍🌈', title: 'L\'espace Arc-en-ciel LGBTQ+', k: 'lgbt lgbtq gay lesbienne trans arc en ciel pride fierte', steps: tile('Arc-en-ciel', '#prideBtn') },
     { id: 'neons', cat: 'Réglages', i: '💡', title: 'Mettre des néons sur le site', k: 'neon neons lumiere couleur contour briller', steps: menu('Néons', 'Choisis « 💡 Néons »') },
     { id: 'guirlande', cat: 'Réglages', i: '🎄', title: 'Tout mettre en mode guirlande de Noël', k: 'guirlande noel lumieres decoration messages', steps: menu('Néons', 'Choisis « 💡 Néons »', { t: 'Descends jusqu\'à « 🎄 Mode guirlande de Noël » et allume-le', noshot: 1 }) },
-    { id: 'theme', cat: 'Réglages', i: '🎨', title: 'Changer le thème (les couleurs du site)', k: 'theme couleur fond clair sombre noir blanc', steps: [ME, { any: ['.user-menu .um-item', 'Choisir un thème'], open: openMenu, pc: '.app-header button[title="Thèmes"]', t: { m: 'Choisis « 🎨 Choisir un thème »', pc: 'Clique sur 🎨 en haut' } }] },
-    { id: 'son', cat: 'Réglages', i: '🔇', title: 'Couper ou remettre le son', k: 'son couper bruit muet silence notification volume ding', steps: [ME, { any: ['.user-menu .um-item', 'Son des notifications'], open: openMenu, pc: '#soundBtn', t: { m: 'Touche « Son des notifications »', pc: 'Clique sur 🔊 en haut' } }] },
+    { id: 'theme', cat: 'Réglages', i: '🎨', title: 'Changer le thème (les couleurs du site)', k: 'theme couleur fond clair sombre noir blanc', steps: [MEm, { any: ['.user-menu .um-item', 'Choisir un thème'], open: openMenu, pc: '.app-header button[title="Thèmes"]', t: { m: 'Choisis « 🎨 Choisir un thème »', pc: 'Clique sur 🎨 en haut' } }] },
+    { id: 'son', cat: 'Réglages', i: '🔇', title: 'Couper ou remettre le son', k: 'son couper bruit muet silence notification volume ding', steps: [MEm, { any: ['.user-menu .um-item', 'Son des notifications'], open: openMenu, pc: '#soundBtn', t: { m: 'Touche « Son des notifications »', pc: 'Clique sur 🔊 en haut' } }] },
     { id: 'effets', cat: 'Réglages', i: '✨', title: 'Couper la neige et les effets de fête', k: 'neige effets animations couper lent ram batterie fete', steps: menu('Effets de fête', 'Touche « ✨ Effets de fête » pour les allumer ou les couper') },
     { id: 'fx', cat: 'Réglages', i: '💥', title: 'Les effets d\'écran (verre qui casse, bulles…)', k: 'effets ecran verre casse bulles trainee souris', steps: menu('Effets de l', 'Choisis « 💥 Effets de l\'écran »') },
     { id: 'arrivee', cat: 'Réglages', i: '🔔', title: 'Mon son d\'arrivée (klaxon, fanfare…)', k: 'son arrivee entree klaxon fanfare annonce', steps: menu('Sons d', 'Choisis « 🔔 Sons d\'arrivée »') },
@@ -162,7 +163,7 @@ const Guide = (() => {
     endTour();
     const s = steps[i]; if (!s) return;
     const last = i === steps.length - 1;
-    try { s.open?.(); } catch (e) {}
+    try { if (s.any || phone()) s.open?.(); } catch (e) {}
     const hole = el('div', { class: 'gd-hole' }, el('span', { class: 'gd-finger' }, '👆'));
     const next = () => { const k = i + 1; endTour(); if (k < steps.length) setTimeout(() => tour(steps, k), 380); };
     const tip = el('div', { class: 'gd-tip', onclick: e => e.stopPropagation() },
@@ -179,7 +180,7 @@ const Guide = (() => {
       const want = target(s);
       if (!T.el || !T.el.isConnected || !visible(T.el)) T.el = find(want);
       const e = T.el;
-      if (e && !scrolled) { scrolled = true; e.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+      if (e && !scrolled) { scrolled = true; e.scrollIntoView({ block: 'center', inline: 'center' }); }
       if (e) {
         const r = e.getBoundingClientRect(), p = 6;
         Object.assign(hole.style, { display: '', left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + p * 2 + 'px', height: r.height + p * 2 + 'px' });
