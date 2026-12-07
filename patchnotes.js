@@ -307,4 +307,12 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 168,
+    date: '2026-12-07',
+    title: 'L\'espace admin dans la barre du bas 🛡️',
+    added: ['🛡️ Sur téléphone, le staff a maintenant un bouton bouclier dans la barre du bas pour aller directement dans l\'espace admin'],
+    changed: ['Le bouton « Admin » en haut de l\'écran disparaît sur téléphone, puisqu\'il est dans la barre du bas'],
+    removed: [],
+  },
 ];

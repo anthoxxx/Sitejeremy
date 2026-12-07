@@ -9,6 +9,7 @@ const BNav = (() => {
     explore: [`<rect x="3" y="3" width="18" height="18" rx="5" fill="none" ${SW}/><path d="M10 8.6v6.8l5.6-3.4z" fill="none" ${SW}/>`, `<rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" ${SW}/><path d="M10 8.6v6.8l5.6-3.4z" fill="var(--bn-bg)" stroke="var(--bn-bg)" stroke-width="2" stroke-linejoin="round"/>`],
     msg: [`<path d="M21.5 3L10 14.2M21.5 3l-6.8 18-4.7-6.8L3 9.6z" fill="none" ${SW}/>`, `<path d="M21.5 3l-6.8 18-4.7-6.8L3 9.6z" fill="currentColor" ${SW}/><path d="M21.5 3L10 14.2" stroke="var(--bn-bg)" stroke-width="2" stroke-linecap="round"/>`],
     people: [`<circle cx="9" cy="8" r="3.6" fill="none" ${SW}/><path d="M2.5 20c.8-3.6 3.4-5.6 6.5-5.6s5.7 2 6.5 5.6" fill="none" ${SW}/><path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.6M17.6 14.6c2 .6 3.4 2.4 3.9 5.4" fill="none" ${SW}/>`, `<circle cx="9" cy="8" r="3.6" fill="currentColor" ${SW}/><path d="M2.5 20c.8-3.6 3.4-5.6 6.5-5.6s5.7 2 6.5 5.6z" fill="currentColor" ${SW}/><path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.6M17.6 14.6c2 .6 3.4 2.4 3.9 5.4" fill="none" ${SW}/>`],
+    admin: [`<path d="M12 2.8l7.5 3v5.6c0 4.6-3.1 8.4-7.5 9.8-4.4-1.4-7.5-5.2-7.5-9.8V5.8z" fill="none" ${SW}/><path d="M9 12l2.2 2.2L15.5 10" fill="none" ${SW}/>`, `<path d="M12 2.8l7.5 3v5.6c0 4.6-3.1 8.4-7.5 9.8-4.4-1.4-7.5-5.2-7.5-9.8V5.8z" fill="currentColor" ${SW}/><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="var(--bn-bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`],
     search: [`<circle cx="10.5" cy="10.5" r="6.5" fill="none" ${SW}/><path d="M15.5 15.5L21 21" ${SW}/>`, `<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`],
   };
   let bar = null, cur = 'home', sheet = null;
@@ -80,9 +81,11 @@ const BNav = (() => {
       mk('explore', 'Explorer', () => openSheet('explore', 'Explorer', explore())),
       mk('msg', 'Messages', () => openSheet('msg', state.me?.username || 'Messages', dmList())),
       mk('people', 'Connectés et amis', () => openSheet('people', 'Communauté', people())),
+      mk('admin', 'Espace admin', () => { closeSheet(); set('admin'); location.href = '/admin'; }),
       mk('me', 'Mon profil', e => { e.stopPropagation(); closeSheet(); closeDrawers?.(); toggleUserMenu(); }, me));
     document.body.append(bar); document.body.classList.add('has-bnav'); set('home');
-    const paint = () => { if (!state.me) return setTimeout(paint, 300); me.replaceChildren(LC.avatar(state.me)); const n = document.getElementById('notifCount'); me.classList.toggle('ring', !!n && !n.classList.contains('hidden')); };
+    btns.admin.classList.add('hidden', 'bn-admin');
+    const paint = () => { if (!state.me) return setTimeout(paint, 300); btns.admin.classList.toggle('hidden', !(LC.rank(state.me) >= 1)); me.replaceChildren(LC.avatar(state.me)); const n = document.getElementById('notifCount'); me.classList.toggle('ring', !!n && !n.classList.contains('hidden')); };
     paint(); setInterval(paint, 15000);
     document.addEventListener('pm-unread', e => { const c = btns.msg.querySelector('.bn-count'); const n = e.detail || 0; c.textContent = n > 9 ? '9+' : n; c.classList.toggle('hidden', !n); });
     document.getElementById('drawerBack')?.addEventListener('click', () => set('home'));

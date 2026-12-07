@@ -5658,3 +5658,9 @@ html.xm-on .rs-b.here.rs-vip .rs-ring, html.xm-on .rs-b.here.rs-pride .rs-ring {
 .gd-tip-b { display: flex; justify-content: flex-end; }
 .um-item.um-guide { background: linear-gradient(135deg, color-mix(in srgb, #6d5dfc 22%, transparent), color-mix(in srgb, #ff4fd8 16%, transparent)); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .gd-hole, .gd-finger, .gd-bot { animation: none; } }
+/* 🛡️ l'espace admin dans la barre du bas (seulement pour le staff) */
+@media (max-width: 760px) {
+  body.has-bnav #adminLink { display: none !important; }
+  .bn-btn.bn-admin.hidden { display: none; }
+  .bn-btn.bn-admin .bn-ic { color: #7cc4ff; filter: drop-shadow(0 0 5px rgba(80, 170, 255, .75)); }
+}
