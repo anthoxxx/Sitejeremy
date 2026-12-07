@@ -148,7 +148,7 @@ const Guide = (() => {
   }
 
   // ---------- « Montre-moi » : on allume le vrai bouton sur l'écran ----------
-  function target(s) { return s.any || s[dev()] || null; }
+  function target(s) { return s[dev()] || s.any || null; }
   function visible(e) { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; const cs = getComputedStyle(e); return cs.visibility !== 'hidden' && cs.display !== 'none'; }
   function find(d) {
     if (typeof d === 'function') d = d();
@@ -163,7 +163,7 @@ const Guide = (() => {
     endTour();
     const s = steps[i]; if (!s) return;
     const last = i === steps.length - 1;
-    try { if (s.any || phone()) s.open?.(); } catch (e) {}
+    try { if (phone() || (s.any && !s.pc)) s.open?.(); } catch (e) {}
     const hole = el('div', { class: 'gd-hole' }, el('span', { class: 'gd-finger' }, '👆'));
     const next = () => { const k = i + 1; endTour(); if (k < steps.length) setTimeout(() => tour(steps, k), 380); };
     const tip = el('div', { class: 'gd-tip', onclick: e => e.stopPropagation() },
