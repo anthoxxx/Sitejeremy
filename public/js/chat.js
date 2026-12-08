@@ -716,6 +716,7 @@ function toggleUserMenu() {
     !state.me.isGuest ? el('div', { class: 'um-status' }, ...[['auto', '🟢', 'En ligne'], ['away', '🌙', 'Absent'], ['dnd', '⛔', 'Ne pas déranger']].map(([v, i, l]) => el('button', { class: 'um-st' + ((state.me.presence || 'auto') === v ? ' on' : ''), title: l, onclick: e => { e.stopPropagation(); setPresence(v); } }, el('span', { class: 'dot st-' + (v === 'auto' ? 'online' : v) }), l))) : null,
     !state.me.isGuest ? el('button', { class: 'um-item um-nopm' + (state.me.noPm ? ' on' : ''), title: 'Quand le No PV est activé, personne ne peut t\'envoyer de message privé', onclick: () => { closeUserMenu(); setNoPm(!state.me.noPm); } }, el('span', {}, state.me.noPm ? '🚫' : '💌'), state.me.noPm ? 'No PV activé · le désactiver' : 'Activer le No PV') : null,
     item('📖', 'Le Guide : comment faire…', () => Guide.open(), 'um-guide'),
+    item('🎬', 'Clips et lives', () => Clips.open()),
     item('✏️', 'Personnaliser mon profil', openMyProfile),
     !state.me.isGuest ? item('📱', 'Mon téléphone', () => Phone.open()) : null,
     !state.me.isGuest ? item('🎯', 'Mes quêtes et mes badges', () => Progress.open()) : null,

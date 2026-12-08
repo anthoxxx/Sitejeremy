@@ -3237,6 +3237,7 @@ CityGames.routes(app, auth);
 // 🔫 Le Laser Game : parties en équipes (Rouges contre Bleus), 3 cartes, robots
 const LaserGame = require('./lasergame')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), io, coins: Coins, track });
 // 🎳 Le Bowling en 3D (pistes à part, seul, entre amis ou contre les soldats)
+const Clips = require('./clips')({ db, app, io, auth, coins: Coins, search: (q, max) => Jukebox.playableSearch(q, max), notify: (...a) => notify(...a), modScan: t => modScan(t), getUser: id => getUser(id), isStaff: u => isStaff(u), isVerified: u => isVerified(u), uploadDir, tooMany: (...a) => tooMany(...a), log: (...a) => log(...a), online }); // 🎬 clips et 🔴 lives
 const Bowling = require('./bowling')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), io, coins: Coins, track, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t) });
 const Concert = require('./concert')({ io, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t), isStaff: u => isStaff(u) }); // 🎤 le grand concert de la plage
 const Cops = require('./cops')({ io, coins: Coins, island: Island, getUser: id => getUser(id) }); // 🚓 Gendarmes et voleurs dans la Ville
@@ -3828,6 +3829,7 @@ io.on('connection', socket => {
   CityGames.onConnection(socket, uid);
   LaserGame.onConnection(socket, uid, current);
   Bowling.onConnection(socket, uid, current);
+  Clips.onConnection(socket, uid, current);
   Concert.onConnection(socket, uid, current);
   Cops.onConnection(socket, uid, current);
   Casino.onConnection(socket, uid, current);

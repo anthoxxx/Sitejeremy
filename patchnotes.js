@@ -328,4 +328,19 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 170,
+    date: '2026-12-08',
+    title: 'Les Clips et les Lives 🎬🔴',
+    added: [
+      '🎬 Nouveau : les Clips ! Un fil plein écran qu\'on fait défiler vers le haut, avec les photos et petites vidéos (30 s) des membres. Bouton ▶ au milieu de la barre du bas sur téléphone, 🎬 en haut sur PC',
+      '❤️ Tape deux fois sur un clip pour l\'aimer (gros cœur), 💬 pour commenter, ↪ pour le partager en message privé ou copier son lien. Onglets « Pour toi », « 🔥 Top » et « Mes clips »',
+      '＋ Publie ta photo ou ta vidéo avec une légende et 🎵 une musique de fond (recherche par titre ou artiste)',
+      '🔴 Les Lives : lance un live avec ta caméra, tout le site est prévenu. Les spectateurs écrivent dans le chat du live et tapotent l\'écran pour faire s\'envoler des cœurs chez tout le monde. Jusqu\'à 25 spectateurs par live',
+      '🎁 Les cadeaux en live : 🌹 rose, 💖 cœur, 🧸 nounours, 🌴 palmier, 👑 couronne, 🦁 lion, 🚀 fusée, 🏰 château, payés en pièces. Le cadeau s\'affiche en grand et celui qui filme gagne 80 % des pièces',
+      '🛡️ Le staff peut supprimer un clip ou arrêter un live qui ne respecte pas le règlement',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];
