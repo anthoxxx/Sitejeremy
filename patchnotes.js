@@ -379,4 +379,19 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 174,
+    date: '2026-12-08',
+    title: '🎱 Le Bingo du Paradise',
+    added: [
+      '🎱 Nouveau salon doré « Le Bingo » : le loto du Paradise, animé par Mamie Lolo. Les boules de 1 à 90 sortent une par une, annoncées à voix haute',
+      '🎟️ Prends ton carton : le premier est offert à chaque partie (10 parties offertes par jour), puis 10 💰 le carton, 4 cartons au maximum',
+      '🏆 3 lots par partie : 🥉 la Quine (une ligne), 🥈 la Double quine (deux lignes) et 🥇 le Carton plein, qui gagne en plus un 🎁 lot surprise (un badge, un cadre ou un effet de pseudo de la boutique)',
+      '💰 La cagnotte grossit avec chaque carton et le Paradise en rajoute : plus il y a de joueurs, plus les lots sont gros',
+      '✅ Tes numéros se cochent tout seuls (ou coche-les toi-même), le carton clignote quand il ne te manque plus qu\'un numéro, et le tableau des 90 boules montre tout ce qui est sorti',
+      '🏅 Le classement des champions du Bingo, et une page « Bingo » dans le Guide',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];

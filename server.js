@@ -3228,6 +3228,7 @@ const BlindTest = require('./blindtest')({ io, db, reward, getOnline: () => onli
 const Sommet = require('./sommet')({ io, db, reward, getOnline: () => online, notify: (...a) => notify(...a), notifyLive: (...a) => notifyLive(...a) });
 const Paroles = require('./paroles')({ io, db, reward, getOnline: () => online, ytSearch: Jukebox.playableSearch, isStaff: u => isStaff(u), notify: (...a) => notify(...a), notifyLive: (...a) => notifyLive(...a) });
 const MotDor = require('./motdor')({ io, db, reward, getOnline: () => online, notify: (...a) => notify(...a), notifyLive: (...a) => notifyLive(...a) });
+const Bingo = require('./bingo')({ io, db, coins: Coins, track, getOnline: () => online, notify: (...a) => notify(...a), notifyLive: (...a) => notifyLive(...a), log: (...a) => log(...a) }); // 🎱 le Bingo
 const Talkie = require('./talkie')({ io });
 const Island = require('./island')({ io, db, modScan: t => modScan(t), isStaff: u => isStaff(u), getUser: id => getUser(id), notify: (...a) => notify(...a), throttled: (...a) => throttled(...a), areFriends: (a, b) => friendRow(a, b)?.status === 'accepted', search: (q, max) => Jukebox.playableSearch(q, max), isEmbeddable: id => Jukebox.isEmbeddable(id), emitToUser: (...a) => emitToUser(...a), isOnline: id => online.has(id), coins: Coins, track, petOf: id => Pets.mini(id), lookOf: id => ({ ...Looks.get(id), outfit: Outfits.of(id), deco: Outfits.deco(id), car: Garage.get(id) }), onMove: (...a) => CityGames.onMove(...a) });
 // 🗺️🏁 La chasse au trésor et les courses de la Ville
@@ -3687,6 +3688,7 @@ io.on('connection', socket => {
     if (Sommet.has(room.slug) && kind === 'text' && content.startsWith('!')) Sommet.command(u, content).catch(() => {});
     if (Paroles.has(room.slug) && kind === 'text' && content.startsWith('!')) Paroles.command(u, content).catch(() => {});
     if (MotDor.has(room.slug) && kind === 'text' && content.startsWith('!')) MotDor.command(u, content).catch(() => {});
+    if (Bingo.has(room.slug) && kind === 'text' && content.startsWith('!')) Bingo.command(u, content).catch(() => {});
   });
 
   // ----- Montrer à tout le monde un message réservé aux administrateurs -----
@@ -3824,6 +3826,7 @@ io.on('connection', socket => {
   Sommet.onConnection(socket, uid, current);
   Paroles.onConnection(socket, uid, current);
   MotDor.onConnection(socket, uid, current);
+  Bingo.onConnection(socket, uid, current);
   Island.onConnection(socket, uid, current);
   Talkie.onConnection(socket, uid, current); // 📻 le talkie-walkie de la Ville
   CityGames.onConnection(socket, uid);

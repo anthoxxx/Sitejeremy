@@ -161,7 +161,7 @@ const canManage = r => !!r && (r.ownerId ? (r.ownerId === state.me.id || isStaff
 
 // Chaque icône de salon a son animation (elle tourne, scintille, bat, se balance…)
 const ICON_ANIMS = { patchnote: 'wiggle', douane: 'pulse', general: 'twinkle', rencontres: 'heart', '18-25': 'bounce', '25-40': 'swing', '40-plus': 'glow',
-  amitie: 'wave', gaming: 'shake', musique: 'dance', karaoke: 'swing', tv: 'flicker', roue: 'spin', blindtest: 'tip', sommet: 'float', membres: 'gem' };
+  amitie: 'wave', gaming: 'shake', musique: 'dance', karaoke: 'swing', tv: 'flicker', roue: 'spin', bingo: 'spin', blindtest: 'tip', sommet: 'float', membres: 'gem' };
 const ANIM_CYCLE = ['bounce', 'twinkle', 'swing', 'float', 'pulse', 'spin', 'wiggle', 'dance'];
 function iconAnim(r) {
   if (ICON_ANIMS[r.slug]) return ICON_ANIMS[r.slug];
@@ -174,7 +174,7 @@ const NEON = { general: 'red', suggestions: 'orange', thevoice: 'red', rencontre
 // Les salons des jeux s'affichent en doré
 // Salons dorés avec le logo animé comme icône
 const GOLD_LOGO = new Set(['paroles', 'motdor']);
-const GAME_ROOMS = new Set(['roue', 'blindtest', 'sommet', 'paroles', 'motdor']);
+const GAME_ROOMS = new Set(['roue', 'blindtest', 'sommet', 'paroles', 'motdor', 'bingo']);
 // entrer dans un salon (en vérifiant douane, membres, -18) : utilisé par la liste ☰ et par les bulles du haut
 function roomLocked(r) { const customsLock = needsCustoms() && r.slug !== 'douane'; return { customsLock, locked: (r.membersOnly && state.me.isGuest) || customsLock }; }
 function roomClick(r) {

@@ -4,7 +4,7 @@ const RoomFog = (() => {
   const COLORS = {
     general: ['#ff2d55'], rencontres: ['#ff4fd8'], '18-25': ['#2fa8ff'], '25-40': ['#2fa8ff'], '40-plus': ['#2fa8ff'],
     amitie: ['#2bff88'], gaming: ['#b8c0d0'], musique: ['#ff8a1f'], karaoke: ['#ff8a1f'], tv: ['#5b5b78'], douane: ['#f4f4ff'], patchnote: ['#7a5cff'],
-    roue: ['#ffc94d'], blindtest: ['#ffc94d'], sommet: ['#ffc94d'], paroles: ['#ffc94d'], motdor: ['#ffc94d'],
+    roue: ['#ffc94d'], blindtest: ['#ffc94d'], sommet: ['#ffc94d'], paroles: ['#ffc94d'], motdor: ['#ffc94d'], bingo: ['#ff7ad9'],
     membres: ['#ff2d55', '#ff9500', '#ffe600', '#34ff6a', '#2fa8ff', '#c64dff'], fierte: ['#ff2d55', '#ff9500', '#ffe600', '#34ff6a', '#2fa8ff', '#c64dff'],
   };
   const DEFAULT = ['#a07bff'];

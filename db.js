@@ -454,6 +454,14 @@ if (!db.prepare("SELECT 1 FROM rooms WHERE slug='motdor'").get()) {
   db.prepare('INSERT INTO rooms (slug,name,description,icon,sort,members_only,created_at) VALUES (?,?,?,?,?,?,?)')
     .run('motdor', 'Le Mot d\'Or', 'Trouve le mot caché en 6 essais : lettres dorées et violettes ✨', '✨', sort, 0, Date.now());
 }
+// Salon « Le Bingo » (salon doré : le loto du Paradise, avec des lots à gagner)
+if (!db.prepare("SELECT 1 FROM rooms WHERE slug='bingo'").get()) {
+  const r = db.prepare("SELECT sort FROM rooms WHERE slug='motdor'").get();
+  const sort = r ? r.sort + 1 : 16;
+  db.prepare("UPDATE rooms SET sort=sort+1 WHERE owner_id IS NULL AND sort>=? AND slug NOT IN ('douane','patchnote')").run(sort);
+  db.prepare('INSERT INTO rooms (slug,name,description,icon,sort,members_only,created_at) VALUES (?,?,?,?,?,?,?)')
+    .run('bingo', 'Le Bingo', 'Le loto du Paradise : quine, double quine, carton plein et des lots à gagner 🎁', '🎱', sort, 0, Date.now());
+}
 // Espace « Arc-en-ciel » : un univers bienveillant pour la communauté LGBTQ+ et ses allié·e·s
 if (!db.prepare("SELECT 1 FROM rooms WHERE slug='fierte'").get()) {
   const g = db.prepare("SELECT sort FROM rooms WHERE slug='general'").get();
