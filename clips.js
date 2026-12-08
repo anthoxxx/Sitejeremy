@@ -105,39 +105,89 @@ module.exports = function setupClips({ db, app, io, auth, coins, search, notify,
   });
   // ---------- 🔥 les vidéos virales (des Shorts YouTube, lus avec le lecteur officiel de YouTube) ----------
   db.exec(`CREATE TABLE IF NOT EXISTS clip_viral_hidden (video_id TEXT PRIMARY KEY, by_id INTEGER, at INTEGER NOT NULL)`);
-  const VIRAL_QUERIES = ['vidéo virale drôle #shorts', 'tiktok drôle français #shorts', 'animaux drôles #shorts', 'chat drôle #shorts', 'chien drôle #shorts',
-    'fails drôles #shorts', 'satisfying #shorts', 'danse tendance #shorts', 'humour france #shorts', 'bébé drôle #shorts', 'caméra cachée drôle #shorts',
-    'moments incroyables #shorts', 'trick shot #shorts', 'recette rapide #shorts', 'magie incroyable #shorts', 'football skills #shorts'];
-  const NSFW = /\b(sexy|hot girl|bikini|nsfw|18\+|onlyfans|porn|nude|twerk|gore|accident mortel)\b/i;
+  // Un thème = plusieurs recherches. On prend un peu de chaque thème et on les mélange : jamais deux fois le même thème à la suite.
+  const VIRAL_THEMES = {
+    'animaux': ['chat drôle #shorts', 'chien drôle #shorts', 'animaux mignons #shorts', 'animaux drôles compilation #shorts'],
+    'humour': ['humour français #shorts', 'sketch drôle #shorts', 'tiktok drôle français #shorts', 'vidéo drôle #shorts'],
+    'fails': ['fails drôles #shorts', 'gamelle drôle #shorts'],
+    'bébés': ['bébé drôle #shorts', 'enfant drôle réaction #shorts'],
+    'caméra cachée': ['caméra cachée drôle #shorts', 'prank drôle #shorts'],
+    'danse': ['danse tendance #shorts', 'chorégraphie tiktok #shorts'],
+    'musique': ['reprise chanson incroyable #shorts', 'chanteur dans la rue #shorts'],
+    'cuisine': ['recette rapide #shorts', 'cuisine facile #shorts'],
+    'satisfaisant': ['satisfying #shorts', 'vidéo satisfaisante #shorts'],
+    'incroyable': ['moments incroyables #shorts', 'talent incroyable #shorts'],
+    'magie': ['tour de magie #shorts'],
+    'astuces': ['astuce de vie #shorts', 'astuce maison #shorts'],
+    'science': ['expérience science #shorts'],
+    'voyage': ['paysage magnifique #shorts', 'voyage incroyable #shorts'],
+    'sport': ['trick shot #shorts', 'football skills #shorts', 'basket dunk #shorts'],
+    'gaming': ['gaming moment drôle #shorts'],
+  };
+  const PER_THEME = 14;
+  const NSFW = /\b(sexy|hot girl|bikini|nsfw|18\+|onlyfans|porn|nude|twerk|gore|mortel|mort|décès|tué|blood|sang)\b/i;
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
   const txt = t => (t?.runs || []).map(r => r.text).join('') || t?.simpleText || t?.content || '';
   // Dans une page de recherche YouTube, les Shorts apparaissent sous plusieurs formes selon les versions du site : on les prend toutes.
   function grab(node, out) {
-    if (!node || typeof node !== 'object' || out.length >= 30) return;
+    if (!node || typeof node !== 'object' || out.length >= 40) return;
     if (Array.isArray(node)) { for (const x of node) grab(x, out); return; }
     const sl = node.shortsLockupViewModel;
     if (sl) {
       const id = sl.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId || (String(sl.entityId || '').match(/[\w-]{11}$/) || [])[0];
-      if (id) out.push({ videoId: id, title: sl.overlayMetadata?.primaryText?.content || sl.accessibilityText || '', channel: '' });
+      if (id) out.push({ videoId: id, title: sl.overlayMetadata?.primaryText?.content || '' });
       return;
     }
     const r = node.reelItemRenderer;
-    if (r?.videoId) { out.push({ videoId: r.videoId, title: txt(r.headline), channel: '' }); return; }
+    if (r?.videoId) { out.push({ videoId: r.videoId, title: txt(r.headline) }); return; }
     const v = node.videoRenderer;
     if (v?.videoId) {
       const len = String(v.lengthText?.simpleText || '').split(':').reduce((a, x) => a * 60 + (parseInt(x, 10) || 0), 0);
       if (len > 0 && len <= 75) out.push({ videoId: v.videoId, title: txt(v.title), channel: txt(v.ownerText) });
       return;
     }
+    if (node.reelWatchEndpoint?.videoId) { out.push({ videoId: node.reelWatchEndpoint.videoId, title: '' }); return; }
     for (const k in node) grab(node[k], out);
   }
   async function shortsSearch(q) {
     const res = await fetch('https://www.youtube.com/results?hl=fr&gl=FR&search_query=' + encodeURIComponent(q), { headers: { 'user-agent': UA, 'accept-language': 'fr-FR,fr;q=0.9' }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error('YouTube ne répond pas');
     const html = await res.text();
+    const out = [];
     const m = html.match(/var ytInitialData\s*=\s*(\{.+?\});\s*<\/script>/s) || html.match(/ytInitialData"\]\s*=\s*(\{.+?\});/s);
-    if (!m) throw new Error('Résultats illisibles');
-    const out = []; grab(JSON.parse(m[1]), out);
+    if (m) { try { grab(JSON.parse(m[1]), out); } catch (e) {} }
+    // filet de sécurité : tous les Shorts cités dans la page, même si YouTube a changé sa présentation
+    for (const x of html.matchAll(/"reelWatchEndpoint":\{"videoId":"([\w-]{11})"/g)) out.push({ videoId: x[1], title: '' });
+    for (const x of html.matchAll(/\/shorts\/([\w-]{11})/g)) out.push({ videoId: x[1], title: '' });
+    const seenIds = new Set();
+    return out.filter(v => !seenIds.has(v.videoId) && seenIds.add(v.videoId));
+  }
+  // Le titre et la chaîne viennent de l'oEmbed de YouTube, qui dit aussi si la vidéo a le droit d'être lue sur un autre site.
+  const metaCache = new Map();
+  async function meta(id) {
+    if (metaCache.has(id)) return metaCache.get(id);
+    let r = null;
+    try {
+      const res = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id), { signal: AbortSignal.timeout(5000) });
+      if (res.ok) { const j = await res.json(); r = { title: j.title || '', channel: j.author_name || '', portrait: (j.height || 0) > (j.width || 0) }; }
+      else r = false; // intégration interdite ou vidéo supprimée
+    } catch (e) { r = null; } // réseau : on ne sait pas
+    if (r !== null) { metaCache.set(id, r); if (metaCache.size > 4000) metaCache.delete(metaCache.keys().next().value); }
+    return r;
+  }
+  async function mapLimit(list, n, fn) { const out = new Array(list.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) { const k = i++; out[k] = await fn(list[k]); } })); return out; }
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // mélange par thème : on pioche à tour de rôle dans chaque thème, dans un ordre qui change à chaque tour
+  function interleave(list) {
+    const by = new Map();
+    for (const v of shuffle(list.slice())) { if (!by.has(v.tag)) by.set(v.tag, []); by.get(v.tag).push(v); }
+    const out = []; let last = '';
+    while (by.size) {
+      const keys = shuffle([...by.keys()]);
+      if (keys.length > 1 && keys[0] === last) keys.push(keys.shift());
+      for (const k of keys) { out.push(by.get(k).shift()); if (!by.get(k).length) by.delete(k); }
+      last = out[out.length - 1]?.tag;
+    }
     return out;
   }
   let viral = [], viralAt = 0, viralBusy = null, viralErr = '';
@@ -146,33 +196,38 @@ module.exports = function setupClips({ db, app, io, auth, coins, search, notify,
     if (viralBusy) return viralBusy;
     viralBusy = (async () => {
       const seenIds = new Set(), pool = [];
-      const qs = [...VIRAL_QUERIES].sort(() => Math.random() - 0.5);
-      for (const q of qs) {
-        try {
-          for (const v of await shortsSearch(q)) {
-            if (seenIds.has(v.videoId) || NSFW.test(v.title)) continue;
-            seenIds.add(v.videoId); pool.push({ ...v, title: clean(v.title, 140), channel: clean(v.channel, 60), tag: q.replace(' #shorts', '') });
-          }
-          viralErr = '';
-        } catch (e) { viralErr = e.message; }
-        if (pool.length && !viral.length) viral = pool.slice(); // les premières vidéos arrivent tout de suite
-        await new Promise(r => setTimeout(r, 400));
+      for (const [tag, queries] of shuffle(Object.entries(VIRAL_THEMES))) {
+        const found = [];
+        for (const q of shuffle(queries.slice())) {
+          if (found.length >= PER_THEME) break;
+          try { for (const v of await shortsSearch(q)) if (!seenIds.has(v.videoId)) { seenIds.add(v.videoId); found.push({ ...v, tag }); } viralErr = ''; }
+          catch (e) { viralErr = e.message; }
+          await new Promise(r => setTimeout(r, 350));
+        }
+        const metas = await mapLimit(found.slice(0, PER_THEME + 6), 6, v => meta(v.videoId));
+        let n = 0;
+        found.slice(0, PER_THEME + 6).forEach((v, i) => {
+          const m = metas[i];
+          if (m === false || n >= PER_THEME) return;
+          const title = clean(m?.title || v.title, 140), channel = clean(m?.channel || v.channel, 60);
+          if (NSFW.test(title)) return;
+          pool.push({ videoId: v.videoId, title, channel, tag }); n++;
+        });
+        // les premières vidéos sont servies dès qu'on a au moins 4 thèmes différents
+        if (!viral.length && new Set(pool.map(v => v.tag)).size >= 4) viral = pool.slice();
       }
-      const ok = isEmbeddable ? await Promise.all(pool.map(v => isEmbeddable(v.videoId).catch(() => true))) : pool.map(() => true);
-      const fresh = pool.filter((v, i) => ok[i]);
-      if (fresh.length) { viral = fresh; viralAt = now(); }
+      if (pool.length) { viral = pool; viralAt = now(); }
       viralBusy = null;
     })();
     return viralBusy;
   }
   app.get('/api/clips/viral', auth, async (req, res) => {
-    if (!viral.length) { try { await Promise.race([refreshViral(), new Promise(r => setTimeout(r, 9000))]); } catch (e) {} }
+    if (!viral.length) { try { await Promise.race([refreshViral(), new Promise(r => setTimeout(r, 12000))]); } catch (e) {} }
     else if (now() - viralAt > 3 * 3600 * 1000) refreshViral().catch(() => {});
     const hidden = hiddenViral();
     const list = viral.filter(v => !hidden.has(v.videoId));
     if (!list.length) return res.json({ videos: [], error: viralErr ? 'Les vidéos virales ne sont pas disponibles pour le moment' : '' });
-    // un ordre différent à chaque fois, comme un vrai fil
-    res.json({ videos: list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]) });
+    res.json({ videos: interleave(list), complete: !viralBusy });
   });
   app.post('/api/clips/viral/hide', auth, (req, res) => {
     if (!isStaff(req.user)) return res.status(403).json({ error: 'Réservé au staff' });

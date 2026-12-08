@@ -368,4 +368,15 @@ module.exports = [
     changed: ['Les onglets des Clips s\'appellent maintenant « Pour toi », « Viral », « Top » et « Moi »'],
     removed: [],
   },
+  {
+    id: 173,
+    date: '2026-12-08',
+    title: '🔥 Plus de variété dans les vidéos virales',
+    added: ['🎲 16 thèmes de vidéos virales : animaux, humour, fails, bébés, caméra cachée, danse, musique, cuisine, vidéos satisfaisantes, moments incroyables, magie, astuces, science, voyage, sport et gaming'],
+    changed: [
+      '🔀 Les vidéos virales sont mélangées par thème : jamais deux vidéos du même thème à la suite, fini le fil rempli de foot',
+      '♻️ Quand tu arrives au bout, le fil se recharge avec des vidéos que tu n\'as pas encore vues',
+    ],
+    removed: [],
+  },
 ];

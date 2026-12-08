@@ -87,13 +87,16 @@ const Clips = (() => {
   const emptyViral = () => el('div', { class: 'ck-empty' }, el('div', { class: 'ck-empty-ico' }, '🔥'), el('b', {}, 'Pas de vidéo virale pour le moment'), el('p', {}, 'Reviens dans quelques minutes, le fil se remplit tout seul.'));
 
   // ---------- 🔥 les vidéos virales (Shorts YouTube) ----------
+  let viralComplete = false; const shownYt = new Set();
+  const fetchViral = async () => { try { const d = await api('/api/clips/viral'); viralPool = d.videos || []; const unseen = viralPool.filter(v => !shownYt.has(v.videoId)); if (unseen.length >= 10) viralPool = unseen; else shownYt.clear(); viralComplete = !!d.complete; } catch (e) { viralPool = []; } viralIdx = 0; };
   async function takeViral(n) {
-    if (!viralPool) { try { const d = await api('/api/clips/viral'); viralPool = d.videos || []; } catch (e) { viralPool = []; } viralIdx = 0; }
+    if (!viralPool) await fetchViral();
     if (!viralPool.length) { viralPool = null; return []; } // on réessaiera plus tard
     const out = [];
     for (let i = 0; i < n; i++) {
-      if (viralIdx >= viralPool.length) { viralIdx = 0; viralPool.sort(() => Math.random() - 0.5); } // le fil ne s'arrête jamais
-      out.push(viralPool[viralIdx++]);
+      // fin de la liste (ou liste encore en préparation sur le serveur) : on redemande une liste fraîche, déjà mélangée par thème
+      if (viralIdx >= viralPool.length || (!viralComplete && viralIdx >= 8)) { const old = viralPool; await fetchViral(); if (!viralPool.length) { viralPool = old; viralIdx = 0; } }
+      const v = viralPool[viralIdx++]; shownYt.add(v.videoId); out.push(v);
     }
     return out;
   }
