@@ -246,18 +246,34 @@ const Clips = (() => {
     toast(`🔴 ${live.host.username} est en live : ${live.title}`, () => open({ live: live.id }));
   });
 
+  // 📐 l'image du live : « entière » (on voit tout, bandes floues autour) ou « plein écran » (on remplit, les bords sont coupés)
+  const getFit = () => { try { return localStorage.getItem('lc_lv_fit') || 'contain'; } catch (e) { return 'contain'; } };
+  const fitCls = () => (getFit() === 'cover' ? ' lv-cover' : '');
+  function fitBtn(boxOf) {
+    const b = el('button', { type: 'button', class: 'ck-ico lv-fit', title: 'Image entière ou plein écran' });
+    const paint = () => b.replaceChildren(getFit() === 'cover' ? '⤡' : '⤢');
+    b.onclick = e => { e.stopPropagation(); const v = getFit() === 'cover' ? 'contain' : 'cover'; try { localStorage.setItem('lc_lv_fit', v); } catch (x) {} boxOf()?.classList.toggle('lv-cover', v === 'cover'); paint(); toast(v === 'cover' ? '⤢ Plein écran' : '⤡ Image entière'); };
+    paint(); return b;
+  }
+  // derrière l'image : la même vidéo, floue, pour remplir les bandes sur les côtés
+  function blurBg(vid) {
+    const bg = el('video', { class: 'lv-video-bg', autoplay: true, playsinline: true, muted: true, 'aria-hidden': 'true' });
+    const sync = () => { if (vid.srcObject && bg.srcObject !== vid.srcObject) { bg.srcObject = vid.srcObject; bg.play().catch(() => {}); } bg.classList.toggle('mirror', vid.classList.contains('mirror')); };
+    vid.addEventListener('loadedmetadata', sync); vid.addEventListener('playing', sync); setTimeout(sync, 300);
+    return bg;
+  }
   // ================= 🔴 LIVE : celui qui filme =================
   let L = null; // { id, host, stream, peers: Map(sid -> pc), ui }
   async function preLive() {
     if (state.me.isGuest) return toast('Inscris-toi pour faire un live');
     if (L) return;
     let stream, facing = 'user';
-    const getCam = async () => { stream?.getTracks().forEach(t => t.stop()); stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } }, audio: { echoCancellation: true, noiseSuppression: true } }); vid.srcObject = stream; vid.classList.toggle('mirror', facing === 'user'); };
+    const getCam = async () => { stream?.getTracks().forEach(t => t.stop()); stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 }, resizeMode: 'none' }, audio: { echoCancellation: true, noiseSuppression: true } }); vid.srcObject = stream; vid.classList.toggle('mirror', facing === 'user'); };
     const vid = el('video', { class: 'lv-video mirror', autoplay: true, playsinline: true, muted: true });
     const title = el('input', { class: 'input lv-title', maxlength: 80, placeholder: 'Titre de ton live (ex : On discute 🎤)' });
     const shut = () => { stream?.getTracks().forEach(t => t.stop()); box.remove(); };
-    const box = el('div', { class: 'lv lv-pre' }, vid,
-      el('div', { class: 'lv-top' }, el('button', { type: 'button', class: 'ck-ico', onclick: shut }, '✕'), el('b', {}, '🔴 Lancer un live'), el('button', { type: 'button', class: 'ck-ico', title: 'Retourner la caméra', onclick: async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await getCam(); } catch (e) {} } }, '🔄')),
+    const box = el('div', { class: 'lv lv-pre' + fitCls() }, blurBg(vid), vid,
+      el('div', { class: 'lv-top' }, el('button', { type: 'button', class: 'ck-ico', onclick: shut }, '✕'), el('b', {}, '🔴 Lancer un live'), el('div', { class: 'lv-tools' }, fitBtn(() => box), el('button', { type: 'button', class: 'ck-ico', title: 'Retourner la caméra', onclick: async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await getCam(); } catch (e) {} } }, '🔄'))),
       el('div', { class: 'lv-pre-b' }, title, el('p', { class: 'lv-hint' }, 'Tout le monde sera prévenu. Jusqu\'à 25 spectateurs. Respecte le règlement : la modération peut arrêter un live.'),
         el('button', { type: 'button', class: 'btn btn-primary lv-go', onclick: async () => {
           socket.emit('live_start', { title: title.value }, r => {
@@ -353,10 +369,11 @@ const Clips = (() => {
       pend++; if (!pt) pt = setTimeout(() => { socket.emit('live_tap', { id: live.id, n: Math.min(10, pend) }); pend = 0; pt = null; }, 250);
     };
     const giftBtn = isHost ? null : el('button', { type: 'button', class: 'lv-btn', 'aria-label': 'Cadeaux', onclick: () => gifts() }, '🎁');
-    const box = el('div', { class: 'lv' + (isHost ? ' lv-host' : '') }, vid, hearts, giftBar,
+    const box = el('div', { class: 'lv' + (isHost ? ' lv-host' : '') + fitCls() }, blurBg(vid), vid, hearts, giftBar,
       el('div', { class: 'lv-top' },
         el('div', { class: 'lv-host-chip' }, LC.avatar(live.host), el('div', {}, el('b', {}, live.host.username), el('small', {}, live.title))),
         stats,
+        fitBtn(() => box),
         !isHost && LC.rank(state.me) >= 1 ? el('button', { type: 'button', class: 'ck-ico lv-stop', title: 'Arrêter ce live (modération)', onclick: () => { if (confirm(`Arrêter le live de ${live.host.username} ?`)) socket.emit('live_stop', live.id); } }, '⛔') : null,
         el('button', { type: 'button', class: 'ck-ico', 'aria-label': isHost ? 'Terminer le live' : 'Quitter', onclick: () => (isHost ? (confirm('Terminer ton live ?') && socket.emit('live_end', live.id)) : leave()) }, '✕')),
       status,

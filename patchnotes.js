@@ -343,4 +343,16 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 171,
+    date: '2026-12-08',
+    title: '📐 Caméra des lives moins zoomée',
+    added: [
+      '⤢ Un bouton en haut du live pour choisir entre « image entière » (on voit tout, avec un fond flou autour) et « plein écran » (l\'image remplit l\'écran, les bords sont coupés). Ton choix est retenu',
+    ],
+    changed: [
+      '📷 La caméra des lives n\'est plus trop zoomée : elle filme maintenant tout le champ du capteur au lieu d\'un morceau recadré, et l\'image s\'affiche en entier par défaut',
+    ],
+    removed: [],
+  },
 ];

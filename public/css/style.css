@@ -5792,8 +5792,13 @@ html.xm-on .rs-b.here.rs-vip .rs-ring, html.xm-on .rs-b.here.rs-pride .rs-ring {
 
 /* ---------- 🔴 l'écran d'un live ---------- */
 .lv { position: fixed; inset: 0; z-index: 130; background: #000; color: #fff; overflow: hidden; touch-action: manipulation; }
-.lv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
-@media (min-width: 761px) { .lv-video { object-fit: contain; } }
+.lv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+.lv-cover .lv-video { object-fit: cover; }
+.lv-video-bg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(28px) brightness(.5); transform: scale(1.05); pointer-events: none; }
+.lv-video-bg.mirror { transform: scale(-1.05, 1.05); }
+.lv-cover .lv-video-bg { display: none; }
+.lv-tools { display: flex; gap: 8px; }
+.lv-fit { font-size: 1.15rem; }
 .lv-video.mirror { transform: scaleX(-1); }
 .lv-top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 20px; background: linear-gradient(rgba(0, 0, 0, .55), transparent); }
 .lv-host-chip { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; background: rgba(0, 0, 0, .35); border-radius: 999px; padding: 3px 12px 3px 3px; backdrop-filter: blur(6px); max-width: 60%; }
