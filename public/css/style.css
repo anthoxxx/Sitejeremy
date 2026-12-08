@@ -5697,7 +5697,8 @@ html.xm-on .rs-b.here.rs-vip .rs-ring, html.xm-on .rs-b.here.rs-pride .rs-ring {
 .ck-top { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 18px; background: linear-gradient(rgba(0, 0, 0, .55), transparent); pointer-events: none; }
 .ck-top > * { pointer-events: auto; }
 .ck-ico { border: 0; background: rgba(0, 0, 0, .35); color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 1.05rem; cursor: pointer; display: grid; place-items: center; flex: none; backdrop-filter: blur(6px); }
-.ck-tabs { display: flex; gap: 16px; }
+.ck-tabs { display: flex; gap: 14px; }
+.ck-tabs button { white-space: nowrap; }
 .ck-tabs button { border: 0; background: none; color: rgba(255, 255, 255, .65); font: inherit; font-weight: 700; font-size: 1rem; padding: 4px 0; cursor: pointer; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); border-bottom: 2px solid transparent; }
 .ck-tabs button.on { color: #fff; border-bottom-color: #fff; }
 .ck-golive { width: auto; padding: 0 12px; border-radius: 999px; gap: 6px; display: flex; font-weight: 800; font-size: .8rem; letter-spacing: .05em; background: linear-gradient(135deg, #ff1f5a, #ff4fd8); box-shadow: 0 0 14px rgba(255, 31, 90, .6); }
@@ -5859,3 +5860,11 @@ html.xm-on .rs-b.here.rs-vip .rs-ring, html.xm-on .rs-b.here.rs-pride .rs-ring {
 .lv-end-stats b { font-size: 1.8rem; }
 .lv-end-stats small { opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .ck-disc, .ck-song i, .ck-live-ring { animation: none; } }
+
+/* 🔥 vidéos virales (Shorts YouTube) dans le fil des clips */
+.ck-yt-poster { position: relative; max-width: 100%; max-height: 100%; object-fit: contain; }
+.ck-yt-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.ck-yt-tap { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
+.ck-yt.paused .ck-yt-tap::after { content: '▶'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 4rem; color: rgba(255, 255, 255, .85); text-shadow: 0 4px 20px rgba(0, 0, 0, .6); }
+.ck-viral-badge { display: grid; place-items: center; font-size: 1.6rem; background: linear-gradient(135deg, #ff7a18, #ff2d55); border-radius: 50%; }
+.ck-side a.ck-act { text-decoration: none; color: inherit; }

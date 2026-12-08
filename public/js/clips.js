@@ -3,7 +3,7 @@
 // Les lives : on filme avec sa caméra, les autres regardent, écrivent, tapotent l'écran (des cœurs s'envolent) et envoient des cadeaux.
 const Clips = (() => {
   const phone = () => matchMedia('(max-width: 760px)').matches;
-  let root = null, feed = null, tab = 'for', items = [], loading = false, done = false, io = null, soundOn = true, current = null, lives = [];
+  let root = null, feed = null, tab = 'for', items = [], loading = false, done = false, memberDone = false, viralPool = null, viralIdx = 0, sinceViral = 0, io = null, soundOn = true, current = null, lives = [];
   const fmt = n => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + ' k' : String(n || 0));
   const ICE = () => (window.Voice?.ice ? Promise.resolve(Voice.ice) : api('/api/ice').then(d => d.iceServers).catch(() => [{ urls: 'stun:stun.l.google.com:19302' }]));
 
@@ -27,7 +27,7 @@ const Clips = (() => {
       el('button', { type: 'button', class: 'ck-ico', 'aria-label': 'Fermer', onclick: close }, '✕'),
       tabs,
       el('button', { type: 'button', class: 'ck-ico ck-golive', title: 'Lancer un live', onclick: preLive }, el('i'), 'LIVE'));
-    const drawTabs = () => tabs.replaceChildren(...[['for', 'Pour toi'], ['top', '🔥 Top'], ['me', 'Mes clips']].map(([k, l]) => el('button', { type: 'button', class: tab === k ? 'on' : '', onclick: () => { tab = k; drawTabs(); reload(); } }, l)));
+    const drawTabs = () => tabs.replaceChildren(...[['for', 'Pour toi'], ['viral', 'Viral 🔥'], ['top', 'Top'], ['me', 'Moi']].map(([k, l]) => el('button', { type: 'button', class: tab === k ? 'on' : '', onclick: () => { tab = k; drawTabs(); reload(); } }, l)));
     drawTabs();
     feed = el('div', { class: 'ck-feed' });
     const liveRow = el('div', { class: 'ck-lives' });
@@ -47,22 +47,105 @@ const Clips = (() => {
     io?.disconnect(); root.remove(); root = null; feed = null; current = null;
     document.body.classList.remove('ck-open'); BNav?.mark?.('home');
   }
-  async function reload() { items = []; done = false; feed.replaceChildren(el('div', { class: 'ck-wait' }, 'Chargement…')); await more(true); }
+  async function reload() { items = []; done = false; memberDone = false; sinceViral = 0; feed.replaceChildren(el('div', { class: 'ck-wait' }, 'Chargement…')); await more(true); }
   async function more(first) {
     if (loading || done || !feed) return; loading = true;
     try {
-      const last = items[items.length - 1];
-      const q = tab === 'top' ? '?tab=top' : tab === 'me' ? `?user=${state.me.id}${last ? '&before=' + last.id : ''}` : last ? '?before=' + last.id : '';
-      const d = await api('/api/clips' + q);
-      if (d.lives) { lives = d.lives; drawLives(); }
-      if (first) feed.replaceChildren();
-      if (!d.clips.length || tab === 'top') done = true;
-      for (const c of d.clips) { items.push(c); feed.append(slide(c)); }
-      if (first && !d.clips.length) feed.append(empty());
+      if (tab === 'viral') {
+        const vs = await takeViral(6);
+        if (first) feed.replaceChildren();
+        if (!vs.length) { done = true; if (first) feed.append(emptyViral()); }
+        for (const v of vs) feed.append(ytSlide(v));
+      } else {
+        let clips = [];
+        if (!memberDone) {
+          const last = items[items.length - 1];
+          const q = tab === 'top' ? '?tab=top' : tab === 'me' ? `?user=${state.me.id}${last ? '&before=' + last.id : ''}` : last ? '?before=' + last.id : '';
+          const d = await api('/api/clips' + q);
+          if (d.lives) { lives = d.lives; drawLives(); }
+          clips = d.clips;
+          if (!clips.length || tab === 'top') memberDone = true;
+        }
+        if (first) feed.replaceChildren();
+        if (tab !== 'for') { done = memberDone; if (first && !clips.length) feed.append(empty()); }
+        // « Pour toi » : une vidéo virale toutes les 2 publications des membres, puis que du viral quand il n'y a plus rien
+        for (const c of clips) {
+          items.push(c); feed.append(slide(c));
+          if (tab === 'for' && ++sinceViral >= 2) { sinceViral = 0; const [v] = await takeViral(1); if (v) feed.append(ytSlide(v)); }
+        }
+        if (tab === 'for' && memberDone) {
+          const vs = await takeViral(6);
+          for (const v of vs) feed.append(ytSlide(v));
+          if (!vs.length) { done = true; if (first && !items.length) feed.append(empty()); }
+        }
+      }
     } catch (e) { if (first) feed.replaceChildren(el('div', { class: 'ck-wait' }, e.message)); }
     loading = false;
   }
   const empty = () => el('div', { class: 'ck-empty' }, el('div', { class: 'ck-empty-ico' }, '🎬'), el('b', {}, tab === 'me' ? 'Tu n\'as pas encore de clip' : 'Pas encore de clip ici'), el('p', {}, 'Sois le premier : publie une photo ou une petite vidéo !'), el('button', { type: 'button', class: 'btn btn-primary', onclick: compose }, '＋ Publier un clip'));
+
+  const emptyViral = () => el('div', { class: 'ck-empty' }, el('div', { class: 'ck-empty-ico' }, '🔥'), el('b', {}, 'Pas de vidéo virale pour le moment'), el('p', {}, 'Reviens dans quelques minutes, le fil se remplit tout seul.'));
+
+  // ---------- 🔥 les vidéos virales (Shorts YouTube) ----------
+  async function takeViral(n) {
+    if (!viralPool) { try { const d = await api('/api/clips/viral'); viralPool = d.videos || []; } catch (e) { viralPool = []; } viralIdx = 0; }
+    if (!viralPool.length) { viralPool = null; return []; } // on réessaiera plus tard
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      if (viralIdx >= viralPool.length) { viralIdx = 0; viralPool.sort(() => Math.random() - 0.5); } // le fil ne s'arrête jamais
+      out.push(viralPool[viralIdx++]);
+    }
+    return out;
+  }
+  const ytLikes = () => { try { return new Set(JSON.parse(localStorage.getItem('lc_viral_likes') || '[]')); } catch (e) { return new Set(); } };
+  const ytCmd = (s, func) => s.querySelector('iframe')?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+  function ytSlide(v) {
+    const id = v.videoId, thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    let liked = ytLikes().has(id);
+    const likeBtn = el('button', { type: 'button', class: 'ck-act ck-like' + (liked ? ' on' : ''), 'aria-label': 'J\'aime' }, el('span', {}, '❤'), el('b', {}, 'J\'aime'));
+    const setLike = want => {
+      liked = want; likeBtn.classList.toggle('on', want);
+      if (want) { likeBtn.classList.remove('pop'); void likeBtn.offsetWidth; likeBtn.classList.add('pop'); }
+      try { const L = ytLikes(); want ? L.add(id) : L.delete(id); localStorage.setItem('lc_viral_likes', JSON.stringify([...L].slice(-500))); } catch (e) {}
+    };
+    likeBtn.onclick = e => { e.stopPropagation(); setLike(!liked); };
+    const snd = el('button', { type: 'button', class: 'ck-snd', onclick: e => { e.stopPropagation(); soundOn = !soundOn; ytCmd(s, soundOn ? 'unMute' : 'mute'); snd.replaceChildren(soundOn ? '🔊' : '🔇'); } }, soundOn ? '🔊' : '🔇');
+    const tap = el('div', { class: 'ck-yt-tap' });
+    const s = el('section', { class: 'ck-slide ck-yt', 'data-yt': id },
+      el('div', { class: 'ck-bg', style: `background-image:url("${thumb}")` }),
+      el('img', { class: 'ck-yt-poster', src: thumb, alt: '', loading: 'lazy' }),
+      tap,
+      el('div', { class: 'ck-side' },
+        el('div', { class: 'ck-who ck-viral-badge', title: 'Vidéo virale' }, '🔥'),
+        likeBtn,
+        el('button', { type: 'button', class: 'ck-act', 'aria-label': 'Partager', onclick: e => { e.stopPropagation(); shareYt(v); } }, el('span', {}, '↪'), el('b', {}, 'Partager')),
+        el('a', { class: 'ck-act', href: 'https://www.youtube.com/shorts/' + id, target: '_blank', rel: 'noopener', 'aria-label': 'Voir sur YouTube', onclick: e => { e.stopPropagation(); ytCmd(s, 'pauseVideo'); } }, el('span', {}, '▶'), el('b', {}, 'YouTube')),
+        LC.rank(state.me) >= 1 ? el('button', { type: 'button', class: 'ck-act', 'aria-label': 'Masquer cette vidéo', onclick: async e => { e.stopPropagation(); if (!confirm('Masquer cette vidéo virale pour tout le monde ?')) return; try { await api('/api/clips/viral/hide', { method: 'POST', body: { videoId: id } }); viralPool = viralPool?.filter(x => x.videoId !== id) || null; s.remove(); toast('🚫 Vidéo masquée pour tout le monde'); } catch (x) { toast(x.message); } } }, el('span', {}, '🚫'), el('b', {}, '')) : null),
+      el('div', { class: 'ck-info' },
+        el('b', { class: 'ck-name' }, '🔥 ' + (v.channel ? '@' + v.channel : 'Vidéo virale'), el('small', {}, ' · ' + (v.tag || 'tendance'))),
+        v.title ? el('p', {}, v.title) : null,
+        snd));
+    s._yt = v; s._snd = snd;
+    // tape : pause / lecture · double tape : ❤️
+    let lastTap = 0, single = null;
+    tap.addEventListener('click', e => {
+      const t = Date.now();
+      if (t - lastTap < 300) { clearTimeout(single); burst(s, e); if (!liked) setLike(true); lastTap = 0; return; }
+      lastTap = t;
+      single = setTimeout(() => { s._paused = !s._paused; ytCmd(s, s._paused ? 'pauseVideo' : 'playVideo'); s.classList.toggle('paused', s._paused); }, 300);
+    });
+    io?.observe(s);
+    return s;
+  }
+  function mountYt(s) {
+    if (s.querySelector('iframe')) return;
+    const id = s._yt.videoId;
+    const f = el('iframe', { class: 'ck-yt-frame', src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${id}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, allow: 'autoplay; encrypted-media; picture-in-picture', title: s._yt.title || 'Vidéo virale' });
+    // le son se met une fois le lecteur prêt (les navigateurs ne lancent une vidéo toute seule qu'en muet)
+    f.addEventListener('load', () => { f.contentWindow?.postMessage(JSON.stringify({ event: 'listening' }), '*'); setTimeout(() => { if (soundOn && current === s) ytCmd(s, 'unMute'); }, 700); setTimeout(() => { if (soundOn && current === s) ytCmd(s, 'unMute'); }, 1800); });
+    s._paused = false; s.classList.remove('paused');
+    s.querySelector('.ck-yt-poster').after(f);
+  }
 
   // ---------- une diapo ----------
   function slide(c) {
@@ -102,6 +185,8 @@ const Clips = (() => {
     if (current === s && !force) return;
     current = s;
     feed.querySelectorAll('video').forEach(v => { if (!s.contains(v)) v.pause(); });
+    feed.querySelectorAll('.ck-yt-frame').forEach(f => { if (!s.contains(f)) f.remove(); }); // une seule vidéo virale chargée à la fois
+    if (s._yt) { stopMusic(); s._snd?.replaceChildren(soundOn ? '🔊' : '🔇'); mountYt(s); return; }
     const c = s._clip, v = s.querySelector('video');
     s.querySelector('.ck-snd')?.replaceChildren(soundOn ? '🔊' : '🔇');
     if (v) {
@@ -137,6 +222,19 @@ const Clips = (() => {
       navigator.share ? el('button', { type: 'button', class: 'ck-row', onclick: () => { navigator.share({ title: 'Un clip du Paradise', url }).catch(() => {}); shut(); } }, '📲 Envoyer avec une autre appli') : null,
       el('div', { class: 'ck-h' }, 'Envoyer en message privé'),
       el('div', { class: 'ck-people' }, ...(state.online || []).filter(u => u.id !== state.me.id && !u.ghost).slice(0, 30).map(u => el('button', { type: 'button', class: 'ck-person', onclick: () => { shut(); close(); openPm(u, { draft: '🎬 Regarde ce clip : ' + url }); } }, LC.avatar(u), el('small', {}, u.username))))));
+    box.addEventListener('click', e => { if (e.target === box) shut(); });
+    root.append(box);
+  }
+  function shareYt(v) {
+    const url = 'https://youtu.be/' + v.videoId;
+    const box = el('div', { class: 'ck-sheet' });
+    const shut = () => box.remove();
+    box.append(el('div', { class: 'ck-sheet-in' },
+      el('div', { class: 'ck-sheet-h' }, el('b', {}, '↪ Partager'), el('button', { type: 'button', class: 'ck-ico', onclick: shut }, '✕')),
+      el('button', { type: 'button', class: 'ck-row', onclick: async () => { try { await navigator.clipboard.writeText(url); toast('🔗 Lien copié'); } catch (e) { prompt('Copie ce lien :', url); } shut(); } }, '🔗 Copier le lien'),
+      navigator.share ? el('button', { type: 'button', class: 'ck-row', onclick: () => { navigator.share({ title: v.title || 'Une vidéo virale', url }).catch(() => {}); shut(); } }, '📲 Envoyer avec une autre appli') : null,
+      el('div', { class: 'ck-h' }, 'Envoyer en message privé'),
+      el('div', { class: 'ck-people' }, ...(state.online || []).filter(u => u.id !== state.me.id && !u.ghost).slice(0, 30).map(u => el('button', { type: 'button', class: 'ck-person', onclick: () => { shut(); close(); openPm(u, { draft: '🔥 Regarde cette vidéo : ' + url }); } }, LC.avatar(u), el('small', {}, u.username))))));
     box.addEventListener('click', e => { if (e.target === box) shut(); });
     root.append(box);
   }

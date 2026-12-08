@@ -355,4 +355,17 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 172,
+    date: '2026-12-08',
+    title: '🔥 Des vidéos virales dans les Clips',
+    added: [
+      '🔥 Le fil des Clips se remplit de vidéos virales : animaux, fails, humour, danses, trick shots… Une nouvelle vidéo virale toutes les 2 publications de membres dans « Pour toi », et le fil ne s\'arrête plus',
+      '🔥 Un nouvel onglet « Viral » avec que des vidéos virales, dans un ordre différent à chaque fois',
+      '❤️ Double tape pour aimer, tape pour mettre en pause, 🔊 pour le son, ↪ pour l\'envoyer à un ami en message privé',
+      '🛡️ Le staff peut masquer une vidéo virale pour tout le monde avec 🚫',
+    ],
+    changed: ['Les onglets des Clips s\'appellent maintenant « Pour toi », « Viral », « Top » et « Moi »'],
+    removed: [],
+  },
 ];

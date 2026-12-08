@@ -18,7 +18,7 @@ const GIFTS = [
 const MAX_VIEWERS = 25;
 const HOST_SHARE = 0.8; // celui qui filme garde 80 % des cadeaux
 
-module.exports = function setupClips({ db, app, io, auth, coins, search, notify, modScan, getUser, isStaff, isVerified, uploadDir, tooMany, log, online }) {
+module.exports = function setupClips({ db, app, io, auth, coins, search, notify, modScan, getUser, isStaff, isVerified, uploadDir, tooMany, log, online, isEmbeddable }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS clips (
       id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -103,6 +103,87 @@ module.exports = function setupClips({ db, app, io, auth, coins, search, notify,
     else rows = db.prepare(`SELECT * FROM clips ${before ? 'WHERE id<?' : ''} ORDER BY id DESC LIMIT 12`).all(...(before ? [before] : []));
     res.json({ clips: rows.map(c => out(c, me)).filter(c => c.user), lives: lives() });
   });
+  // ---------- 🔥 les vidéos virales (des Shorts YouTube, lus avec le lecteur officiel de YouTube) ----------
+  db.exec(`CREATE TABLE IF NOT EXISTS clip_viral_hidden (video_id TEXT PRIMARY KEY, by_id INTEGER, at INTEGER NOT NULL)`);
+  const VIRAL_QUERIES = ['vidéo virale drôle #shorts', 'tiktok drôle français #shorts', 'animaux drôles #shorts', 'chat drôle #shorts', 'chien drôle #shorts',
+    'fails drôles #shorts', 'satisfying #shorts', 'danse tendance #shorts', 'humour france #shorts', 'bébé drôle #shorts', 'caméra cachée drôle #shorts',
+    'moments incroyables #shorts', 'trick shot #shorts', 'recette rapide #shorts', 'magie incroyable #shorts', 'football skills #shorts'];
+  const NSFW = /\b(sexy|hot girl|bikini|nsfw|18\+|onlyfans|porn|nude|twerk|gore|accident mortel)\b/i;
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
+  const txt = t => (t?.runs || []).map(r => r.text).join('') || t?.simpleText || t?.content || '';
+  // Dans une page de recherche YouTube, les Shorts apparaissent sous plusieurs formes selon les versions du site : on les prend toutes.
+  function grab(node, out) {
+    if (!node || typeof node !== 'object' || out.length >= 30) return;
+    if (Array.isArray(node)) { for (const x of node) grab(x, out); return; }
+    const sl = node.shortsLockupViewModel;
+    if (sl) {
+      const id = sl.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId || (String(sl.entityId || '').match(/[\w-]{11}$/) || [])[0];
+      if (id) out.push({ videoId: id, title: sl.overlayMetadata?.primaryText?.content || sl.accessibilityText || '', channel: '' });
+      return;
+    }
+    const r = node.reelItemRenderer;
+    if (r?.videoId) { out.push({ videoId: r.videoId, title: txt(r.headline), channel: '' }); return; }
+    const v = node.videoRenderer;
+    if (v?.videoId) {
+      const len = String(v.lengthText?.simpleText || '').split(':').reduce((a, x) => a * 60 + (parseInt(x, 10) || 0), 0);
+      if (len > 0 && len <= 75) out.push({ videoId: v.videoId, title: txt(v.title), channel: txt(v.ownerText) });
+      return;
+    }
+    for (const k in node) grab(node[k], out);
+  }
+  async function shortsSearch(q) {
+    const res = await fetch('https://www.youtube.com/results?hl=fr&gl=FR&search_query=' + encodeURIComponent(q), { headers: { 'user-agent': UA, 'accept-language': 'fr-FR,fr;q=0.9' }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('YouTube ne répond pas');
+    const html = await res.text();
+    const m = html.match(/var ytInitialData\s*=\s*(\{.+?\});\s*<\/script>/s) || html.match(/ytInitialData"\]\s*=\s*(\{.+?\});/s);
+    if (!m) throw new Error('Résultats illisibles');
+    const out = []; grab(JSON.parse(m[1]), out);
+    return out;
+  }
+  let viral = [], viralAt = 0, viralBusy = null, viralErr = '';
+  const hiddenViral = () => new Set(db.prepare('SELECT video_id FROM clip_viral_hidden').all().map(r => r.video_id));
+  function refreshViral() {
+    if (viralBusy) return viralBusy;
+    viralBusy = (async () => {
+      const seenIds = new Set(), pool = [];
+      const qs = [...VIRAL_QUERIES].sort(() => Math.random() - 0.5);
+      for (const q of qs) {
+        try {
+          for (const v of await shortsSearch(q)) {
+            if (seenIds.has(v.videoId) || NSFW.test(v.title)) continue;
+            seenIds.add(v.videoId); pool.push({ ...v, title: clean(v.title, 140), channel: clean(v.channel, 60), tag: q.replace(' #shorts', '') });
+          }
+          viralErr = '';
+        } catch (e) { viralErr = e.message; }
+        if (pool.length && !viral.length) viral = pool.slice(); // les premières vidéos arrivent tout de suite
+        await new Promise(r => setTimeout(r, 400));
+      }
+      const ok = isEmbeddable ? await Promise.all(pool.map(v => isEmbeddable(v.videoId).catch(() => true))) : pool.map(() => true);
+      const fresh = pool.filter((v, i) => ok[i]);
+      if (fresh.length) { viral = fresh; viralAt = now(); }
+      viralBusy = null;
+    })();
+    return viralBusy;
+  }
+  app.get('/api/clips/viral', auth, async (req, res) => {
+    if (!viral.length) { try { await Promise.race([refreshViral(), new Promise(r => setTimeout(r, 9000))]); } catch (e) {} }
+    else if (now() - viralAt > 3 * 3600 * 1000) refreshViral().catch(() => {});
+    const hidden = hiddenViral();
+    const list = viral.filter(v => !hidden.has(v.videoId));
+    if (!list.length) return res.json({ videos: [], error: viralErr ? 'Les vidéos virales ne sont pas disponibles pour le moment' : '' });
+    // un ordre différent à chaque fois, comme un vrai fil
+    res.json({ videos: list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]) });
+  });
+  app.post('/api/clips/viral/hide', auth, (req, res) => {
+    if (!isStaff(req.user)) return res.status(403).json({ error: 'Réservé au staff' });
+    const id = String(req.body?.videoId || '');
+    if (!/^[\w-]{11}$/.test(id)) return res.status(400).json({ error: 'Vidéo inconnue' });
+    db.prepare('INSERT OR REPLACE INTO clip_viral_hidden (video_id, by_id, at) VALUES (?,?,?)').run(id, req.user.id, now());
+    log(req.user, 'clip_delete', `Vidéo virale masquée : https://youtu.be/${id}`);
+    res.json({ ok: true });
+  });
+  setTimeout(() => refreshViral().catch(() => {}), 20000); // on prépare le fil peu après le démarrage
+
   app.get('/api/clips/:id', auth, (req, res) => {
     const c = db.prepare('SELECT * FROM clips WHERE id=?').get(req.params.id);
     if (!c) return res.status(404).json({ error: 'Ce clip n\'existe plus' });
