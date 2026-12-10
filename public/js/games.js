@@ -11,6 +11,7 @@ const GAME_LIST = {
     { id: 'quiz', icon: '🧠', name: 'Quiz', desc: '10 questions de culture générale', unit: 'pts', order: 'higher' },
     { id: 'bowling', icon: '🎳', name: 'Bowling', desc: '5 manches : glisse pour lancer la boule et fais des strikes', unit: 'pts', order: 'higher' },
     { id: 'billard', icon: '🎱', name: 'Billard', desc: 'Rentre les 10 boules en un minimum de coups', unit: 'coups', order: 'lower' },
+    { id: 'flechettes', icon: '🎯', name: 'Fléchettes 3D', desc: 'Une vraie cible, de vraies règles : 501 contre le robot, à deux, ou le défi des 10 volées', unit: 'pts', order: 'higher' },
   ],
   multi: [
     { id: 'morpion', icon: '⭕', name: 'Morpion', desc: 'Aligne 3 symboles avant l\'autre', bot: true },
@@ -135,6 +136,12 @@ const Solo = {
 
 const rand = n => Math.floor(Math.random() * n);
 const SOLO_GAMES = {
+  // 🎯 Fléchettes 3D : le jeu s'ouvre en plein écran (public/js/darts.js)
+  flechettes(area, g) {
+    area.append(el('div', { class: 'dt-launch' }, el('div', { class: 'dt-launch-ico' }, '🎯'), el('b', {}, 'Les Fléchettes 3D'), el('p', {}, 'Une vraie cible de compétition en 3D. Joue au 501 contre le robot, à deux, ou tente le défi des 10 volées.'),
+      el('button', { class: 'btn btn-primary', onclick: () => Darts.open({ onEnd: () => Hub.home() }) }, '🎯 Entrer dans la salle')));
+    Darts.open({ onEnd: () => Hub.home() });
+  },
   // 🎳 Bowling : 5 manches, glisse vers le haut pour lancer la boule (le côté où tu touches place la boule)
   bowling(area, g) {
     const W = 300, H = 560, LX0 = 40, LX1 = 260, k = Math.min(1, ((area.clientWidth || 340) - 10) / W, (innerHeight - 250) / H);

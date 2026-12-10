@@ -77,6 +77,7 @@ const SOLO = {
   cache: { order: 'lower', max: 3600 },      // secondes pour trouver tous les objets cachés
   bowling: { order: 'higher', max: 300 },    // points (10 lancers)
   billard: { order: 'lower', max: 999 },     // coups pour vider la table
+  flechettes: { order: 'higher', max: 1800 }, // 🎯 points en 10 volées (180 au maximum par volée)
 };
 const MULTI = ['morpion', 'quatre', 'chifoumi', 'frappe', 'quizduel'];
 

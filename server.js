@@ -3150,8 +3150,9 @@ const SOLO_PAY = {
   serpent: s => 3 + Math.min(17, Math.floor(s / 30)), demineur: s => (s <= 60 ? 20 : s <= 180 ? 12 : 6), memory: s => (s <= 14 ? 20 : s <= 22 ? 12 : 6),
   pendu: s => 3 + Math.min(17, s * 2), taquin: s => (s <= 80 ? 20 : s <= 200 ? 12 : 6), reflexes: s => (s <= 250 ? 15 : s <= 350 ? 10 : 5),
   quiz: s => 3 + Math.min(17, Math.floor(s / 10)), bowling: s => 3 + Math.min(27, Math.floor(s / 8)), billard: s => (s <= 12 ? 25 : s <= 20 ? 15 : 8),
+  flechettes: s => 3 + Math.min(27, Math.floor(s / 25)),
 };
-const SOLO_NAMES = { serpent: '🐍 Serpent', demineur: '💣 Démineur', memory: '🃏 Memory', pendu: '🔤 Pendu', taquin: '🧩 Taquin', reflexes: '⚡ Réflexes', quiz: '❓ Quiz', bowling: '🎳 Bowling', billard: '🎱 Billard' };
+const SOLO_NAMES = { serpent: '🐍 Serpent', demineur: '💣 Démineur', memory: '🃏 Memory', pendu: '🔤 Pendu', taquin: '🧩 Taquin', reflexes: '⚡ Réflexes', quiz: '❓ Quiz', bowling: '🎳 Bowling', billard: '🎱 Billard', flechettes: '🎯 Fléchettes' };
 const Games = require('./games')({ onScore: (uid, game, score, record) => {
     track(uid, 'game');
     if (game === 'cache') return Coins.earnCapped(uid, 'cache', 15, '🔍 Objets cachés : tout trouvé !', 5);
@@ -3159,6 +3160,14 @@ const Games = require('./games')({ onScore: (uid, game, score, record) => {
     return Coins.earnCapped(uid, 'solo_' + game, base, `${SOLO_NAMES[game] || '🎮 Mini-jeu'} : ${record ? 'nouveau record !' : 'partie terminée'}`, 8);
   },
   onResult: (uid, game, res) => { track(uid, res === 'win' ? 'game_win' : 'game'); return Coins.earnCapped(uid, 'duel_' + game + '_' + res, res === 'win' ? 15 : res === 'draw' ? 6 : 3, res === 'win' ? '🏆 Victoire en duel' : res === 'draw' ? '🤝 Égalité en duel' : '🎮 Partie en duel', res === 'win' ? 10 : 5); }, app, io, db, auth, getUser, publicUser, online: null, emitToUser: (...a) => emitToUser(...a), isBlocked, isVerified: u => isVerified(u), isMutedBy, visibleOnline: (...a) => visibleOnline(...a), log, tooMany });
+// 🎯 Fléchettes : une victoire contre le robot rapporte des pièces (selon son niveau, 5 victoires payées par jour)
+app.post('/api/games/darts-win', auth, (req, res) => {
+  const pay = { debutant: 5, amateur: 12, pro: 25, champion: 50 }[req.body?.level];
+  if (!pay || req.user.is_guest) return res.json({ gain: 0 });
+  if (tooMany('dartswin:' + req.user.id, 12, 60 * 60 * 1000)) return res.json({ gain: 0 });
+  track(req.user.id, 'game_win');
+  res.json({ gain: Coins.earnCapped(req.user.id, 'darts_win_' + req.body.level, pay, '🎯 Victoire aux fléchettes contre le robot', 5) });
+});
 app.get('/jeux', (req, res) => res.redirect('/chat#jeux'));
 
 // Pages

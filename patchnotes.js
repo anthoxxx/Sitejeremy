@@ -394,4 +394,19 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 175,
+    date: '2026-12-10',
+    title: '🎯 Les Fléchettes 3D',
+    added: [
+      '🎯 Un vrai jeu de fléchettes en 3D dans les Mini-jeux : une cible de compétition aux mesures officielles (sisal, araignée en métal, numéros), accrochée à 1,73 m dans son armoire en bois, avec la ligne de lancer à 2,37 m, dans un bar à l\'ambiance tamisée',
+      '🖐️ On vise en glissant le doigt (ou la souris), puis on lance d\'un coup sec vers le haut. La fléchette vole avec la gravité : un geste trop doux la fait tomber plus bas, un geste trop fort la fait monter, et un geste de travers la dévie. La main tremble un peu si on attend trop !',
+      '🪝 Comme en vrai, une fléchette peut rebondir sur un fil de la cible et tomber par terre : 0 point',
+      '🤖 501 contre le Robot (Débutant, Amateur, Pro ou Champion du monde) en 1 manche, au meilleur des 3 ou des 5. Les vraies règles : finir pile à 0 sur un double, sinon c\'est « Bust ». Les finitions possibles s\'affichent (ex. T20 · T20 · BULL)',
+      '👥 501 à deux sur le même écran, et 🏆 le Défi des 10 volées avec classement et pièces à gagner',
+      '🗣️ L\'arbitre annonce les scores (« Cent quatre-vingts ! »), les scores sont écrits à la craie sur les portes de l\'armoire, et la caméra zoome sur chaque fléchette comme à la télé',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];
