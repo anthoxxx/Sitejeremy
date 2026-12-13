@@ -17,7 +17,7 @@ module.exports = function setupPassReset({ db, bcrypt, getUser, getUserByName, t
   const ejsOn = () => !!(process.env.EMAILJS_SERVICE_ID && process.env.EMAILJS_TEMPLATE_ID && process.env.EMAILJS_PUBLIC_KEY && process.env.EMAILJS_PRIVATE_KEY);
   const mailOn = () => ejsOn() || !!((process.env.BREVO_API_KEY || process.env.RESEND_API_KEY) && process.env.MAIL_FROM);
   // 📧 le dernier envoi (pour l'espace admin : savoir pourquoi un e-mail n'est pas parti)
-  let lastMail = null;
+  let lastMail = null, lastAlert = 0;
   const hint = e => { const m = String(e?.message || e);
     if (/non-browser/i.test(m)) return 'Dans EmailJS → Account → Security, coche « Allow EmailJS API for non-browser applications » puis Save.';
     if (/public key|user id|user_id/i.test(m)) return 'La Public Key (EMAILJS_PUBLIC_KEY) n\'est pas bonne : recopie-la depuis EmailJS → Account → General.';
@@ -30,27 +30,39 @@ module.exports = function setupPassReset({ db, bcrypt, getUser, getUserByName, t
     return ''; };
   async function sendMail(to, subject, html, text) {
     try { await sendMail0(to, subject, html, text); lastMail = { at: now(), ok: true }; }
-    catch (e) { lastMail = { at: now(), ok: false, error: String(e.message || e).slice(0, 300), hint: hint(e) }; throw e; }
+    catch (e) {
+      lastMail = { at: now(), ok: false, error: String(e.message || e).slice(0, 300), hint: hint(e) };
+      console.error('📧 e-mail pas parti :', lastMail.error);
+      // 🚨 on prévient l'équipe (une fois par heure maximum) pour qu'elle sache tout de suite pourquoi les e-mails ne partent plus
+      if (now() - lastAlert > 3600000) { lastAlert = now(); try { emitToStaff && emitToStaff('staff_alert', { text: '📧 Les e-mails ne partent plus : ' + lastMail.error.slice(0, 140) + (lastMail.hint ? ' → ' + lastMail.hint : ' (Admin → Mots de passe → Tester l\'envoi)'), url: '/admin#passwords' }); } catch (x) {} }
+      throw e;
+    }
   }
+  // 📧 on essaie chaque service réglé sur Render, l'un après l'autre : si EmailJS tombe (limite du mois, Gmail déconnecté…), Brevo ou Resend prennent le relais
   async function sendMail0(to, subject, html, text) {
     const from = process.env.MAIL_FROM, name = process.env.MAIL_FROM_NAME || 'The Paradise';
+    const tries = [];
     // ✉️ EmailJS : les e-mails partent du Gmail branché sur EmailJS (le modèle utilise {{to_email}}, {{subject}} et {{message}})
-    if (ejsOn()) {
+    if (ejsOn()) tries.push(async () => {
       const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ service_id: process.env.EMAILJS_SERVICE_ID, template_id: process.env.EMAILJS_TEMPLATE_ID, user_id: process.env.EMAILJS_PUBLIC_KEY, accessToken: process.env.EMAILJS_PRIVATE_KEY,
-          template_params: { to_email: to, subject, message: text, name } }) });
+          template_params: { to_email: to, subject, message: text, name } }), signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error('EmailJS ' + r.status + ' ' + (await r.text()).slice(0, 200));
-      return;
-    }
-    if (process.env.BREVO_API_KEY) {
+    });
+    if (process.env.BREVO_API_KEY && from) tries.push(async () => {
       const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ sender: { email: from, name }, to: [{ email: to }], subject, htmlContent: html, textContent: text }) });
+        body: JSON.stringify({ sender: { email: from, name }, to: [{ email: to }], subject, htmlContent: html, textContent: text }), signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error('Brevo ' + r.status + ' ' + (await r.text()).slice(0, 200));
-      return;
-    }
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: `${name} <${from}>`, to: [to], subject, html, text }) });
-    if (!r.ok) throw new Error('Resend ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    });
+    if (process.env.RESEND_API_KEY && from) tries.push(async () => {
+      const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
+        body: JSON.stringify({ from: `${name} <${from}>`, to: [to], subject, html, text }), signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error('Resend ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    });
+    if (!tries.length) throw new Error('Aucun service d\'e-mail réglé sur Render');
+    const errs = [];
+    for (const t of tries) { try { await t(); return; } catch (e) { errs.push(String(e.message || e)); } }
+    throw new Error(errs.join(' · '));
   }
   function newToken(uid, ms, byId = 0) {
     const t = crypto.randomBytes(32).toString('base64url');
