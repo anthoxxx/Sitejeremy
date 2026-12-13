@@ -409,4 +409,14 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 176,
+    date: '2026-12-13',
+    title: '🖼️ Photos de profil bien recadrées',
+    added: [],
+    changed: [
+      '🖼️ Les photos de profil très hautes (prises en portrait) ne débordent plus : elles sont toujours recadrées dans leur rond, sur le profil comme partout ailleurs, et ne cachent plus le pseudo ni les badges',
+    ],
+    removed: [],
+  },
 ];

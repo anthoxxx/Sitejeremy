@@ -314,6 +314,8 @@ td .btn { margin: 2px; }
 /* ===== Profils personnalisés ===== */
 .avatar { background: var(--avbg, #8b6cff); box-sizing: border-box; }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+/* 🖼️ la photo reste toujours un rond recadré, même très haute (elle ne compte plus dans la taille de la bulle) */
+.avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; min-height: 0; object-fit: cover; object-position: center 30%; border-radius: 50%; }
 .avatar.frame-neon { box-shadow: 0 0 0 2px var(--bg-2), 0 0 0 4px var(--accent), 0 0 14px var(--accent); }
 .avatar.frame-gold { box-shadow: 0 0 0 2px var(--bg-2), 0 0 0 4px #f5c542, 0 0 12px rgba(245, 197, 66, .6); }
 .avatar.frame-ice { box-shadow: 0 0 0 2px var(--bg-2), 0 0 0 4px #7dd3fc, 0 0 14px rgba(125, 211, 252, .7); }
@@ -342,7 +344,7 @@ td .btn { margin: 2px; }
 .pbanner { height: 130px; border-radius: 24px 24px 0 0; }
 .pbody { padding: 0 24px 6px; text-align: center; }
 .pavatar { margin-top: -46px; display: flex; justify-content: center; }
-.pavatar .avatar { width: 92px; height: 92px; font-size: 2.2rem; outline: 5px solid var(--panel); }
+.pavatar .avatar { width: 92px; height: 92px; min-width: 92px; max-height: 92px; flex: none; font-size: 2.2rem; outline: 5px solid var(--panel); }
 .pavatar .avatar.frame { outline: none; }
 .pname { margin-top: 12px; font-size: 1.35rem; }
 .pname .uname { font-weight: 800; }
