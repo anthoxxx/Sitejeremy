@@ -23,7 +23,7 @@ module.exports = function setupEmailCode({ app, auth, db, getUser, sendMail, mai
       await sendMail(email, `🔐 Ton code : ${code} — The Paradise`,
         `<div style="font-family:system-ui,sans-serif;text-align:center;padding:20px"><h2>🔐 Ton code de vérification</h2><p>Bonjour ${String(u.username).replace(/[<>&"]/g, '')}, voici ton code pour vérifier ton adresse e-mail sur The Paradise :</p><div style="font-size:40px;font-weight:900;letter-spacing:12px;margin:18px 0">${code}</div><p style="color:#777">Il est valable 10 minutes. Si ce n'est pas toi qui l'as demandé, ignore cet e-mail.</p></div>`,
         `Ton code de vérification The Paradise : ${code}\nIl est valable 10 minutes. Si ce n'est pas toi qui l'as demandé, ignore cet e-mail.`);
-    } catch (e) { return res.status(502).json({ error: '😕 L\'e-mail n\'a pas pu partir : vérifie ton adresse, ou réessaie plus tard' }); }
+    } catch (e) { return res.status(502).json({ error: '😕 L\'e-mail n\'a pas pu partir : vérifie ton adresse, ou réessaie plus tard. Si ça continue, écris-nous à theparadise.js@gmail.com' }); }
     codes.set(u.id, { hash: sha(u.id + ':' + code), email, exp: Date.now() + 600000, tries: 0, sentAt: Date.now() });
     res.json({ ok: true, to: mask(email) });
   });

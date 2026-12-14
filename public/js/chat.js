@@ -742,6 +742,7 @@ function toggleUserMenu() {
     item('✨', LC.fxEnabled() ? 'Effets de fête (neige, guirlandes) : allumés' : 'Effets de fête (neige, guirlandes) : coupés', () => $('fxBtn').click()),
     item('📖', 'Notre histoire', () => window.open('/histoire', '_blank')),
     item('📜', 'Le règlement', () => window.open('/reglement', '_blank')),
+    item('📧', 'Nous contacter (un problème ?)', () => window.open('/contact', '_blank')),
     state.me.googleOn && !state.me.googleLinked && !state.me.isGuest ? item('🔐', 'Relier mon compte Google', () => { location.href = '/auth/google'; }) : null,
     el('div', { class: 'um-sep' }),
     item('🚪', 'Se déconnecter', askLogout, 'danger'),

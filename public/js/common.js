@@ -445,6 +445,26 @@ window.LC = {
 };
 
 document.addEventListener('DOMContentLoaded', () => LC.loadSite());
+// 📧 l'adresse de contact du site (en cas de problème)
+LC.CONTACT = 'theparadise.js@gmail.com';
+LC.contactCard = () => {
+  const e = LC.CONTACT, out = LC.el('span', { class: 'ct-ok' });
+  const copy = LC.el('button', { type: 'button', class: 'btn btn-ghost', onclick: async () => { try { await navigator.clipboard.writeText(e); out.textContent = '✅ Adresse copiée !'; } catch (x) { out.textContent = '👉 ' + e; } } }, '📋 Copier l\'adresse');
+  const R = [['🔑', 'Tu n\'arrives plus à te connecter, ou tu as oublié ton mot de passe'], ['📧', 'Tu ne reçois pas ton code ou nos e-mails (regarde d\'abord dans les spams)'], ['🚫', 'Tu penses avoir été banni ou sanctionné par erreur'], ['⚠️', 'Quelqu\'un te harcèle, ou tu veux signaler un problème grave'], ['🐞', 'Tu as trouvé un bug sur le site'], ['💡', 'Tu as une idée, une question ou une proposition']];
+  return LC.el('div', { class: 'ct-wrap' },
+    LC.el('div', { class: 'ct-head' }, LC.el('span', { class: 'ct-ico' }, '📧'), LC.el('h1', {}, 'Nous contacter')),
+    LC.el('p', {}, 'Un problème, une question ? L\'équipe du Paradise est là pour t\'aider. Écris-nous à cette adresse :'),
+    LC.el('div', { class: 'ct-mail' }, LC.el('a', { href: 'mailto:' + e + '?subject=' + encodeURIComponent('The Paradise — ') }, e)),
+    LC.el('div', { class: 'ct-btns' }, LC.el('a', { class: 'btn btn-primary', href: 'mailto:' + e + '?subject=' + encodeURIComponent('The Paradise — ') }, '✉️ Écrire un e-mail'), copy), out,
+    LC.el('h3', {}, 'Tu peux nous écrire si :'),
+    LC.el('ul', { class: 'ct-list' }, ...R.map(([i, t]) => LC.el('li', {}, LC.el('span', {}, i), ' ', t))),
+    LC.el('h3', {}, 'Pour qu\'on t\'aide plus vite'),
+    LC.el('ul', { class: 'ct-list' },
+      LC.el('li', {}, '👤 Donne ton ', LC.el('b', {}, 'pseudo'), ' sur le site'),
+      LC.el('li', {}, '📝 Explique ce qui se passe (et ajoute une capture d\'écran si tu peux)'),
+      LC.el('li', {}, '🔒 Ne nous envoie ', LC.el('b', {}, 'jamais ton mot de passe'), ' : l\'équipe ne te le demandera jamais')),
+    LC.el('p', { class: 'help' }, 'On te répond dès que possible 💜'));
+};
 // 💻 la Ville 3D est réservée à l'ordinateur (elle est trop lourde pour les téléphones et les tablettes)
 LC.isPhone = () => { const ua = navigator.userAgent || ''; return /Mobi|iPhone|iPod|iPad|Android|Tablet|Silk|Kindle|webOS|BlackBerry|Opera Mini|Windows Phone/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); };
 LC.noCity = () => { (typeof toast === 'function' ? toast : alert)('🏙️ La Ville est réservée à l\'ordinateur 💻 : elle est trop lourde pour les téléphones. Connecte-toi sur un PC pour t\'y balader !'); };

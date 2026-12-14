@@ -3196,7 +3196,7 @@ app.get('/jeux', (req, res) => res.redirect('/chat#jeux'));
 app.get('/chat', (req, res) => sendPage(res, 'chat.html'));
 app.get('/admin', (req, res) => sendPage(res, 'admin.html'));
 app.get('/staff', (req, res) => res.redirect('/admin'));
-app.get(['/histoire', '/reglement'], (req, res) => sendPage(res, 'page.html'));
+app.get(['/histoire', '/reglement', '/contact'], (req, res) => sendPage(res, 'page.html'));
 
 // ---------- Temps réel ----------
 // online : userId -> { user, sockets:Set, room }

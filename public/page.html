@@ -19,6 +19,7 @@
     <nav>
       <a class="btn btn-ghost btn-sm nav-link" id="navHistoire" href="/histoire">📖 <span>Histoire</span></a>
       <a class="btn btn-ghost btn-sm nav-link" id="navReglement" href="/reglement">📜 <span>Règlement</span></a>
+      <a class="btn btn-ghost btn-sm nav-link" id="navContact" href="/contact">📧 <span>Contact</span></a>
       <a class="btn btn-primary btn-sm" href="/chat">💬 <span>Chat</span></a>
     </nav>
   </header>
@@ -30,6 +31,12 @@
 </div>
 <script>
   const isRules = location.pathname.startsWith('/reglement');
+  if (location.pathname.startsWith('/contact')) { // 📧 la page Contact
+    document.getElementById('navContact').classList.add('active');
+    document.title = 'The Paradise — Contact';
+    document.getElementById('content').replaceChildren(LC.contactCard());
+    document.addEventListener('site', e => { document.title = `${e.detail.siteName} — Contact`; });
+  } else {
   document.getElementById(isRules ? 'navReglement' : 'navHistoire').classList.add('active');
   document.title = `The Paradise — ${isRules ? 'Règlement' : 'Notre histoire'}`;
   document.addEventListener('site', e => {
@@ -37,6 +44,7 @@
     document.getElementById('content').replaceChildren(text ? LC.richText(text) : LC.el('p', { class: 'empty' }, 'Cette page est vide pour le moment.'));
     document.title = `${e.detail.siteName} — ${isRules ? 'Règlement' : 'Notre histoire'}`;
   });
+  }
 </script>
 </body>
 </html>
