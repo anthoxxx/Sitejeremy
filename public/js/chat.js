@@ -726,7 +726,7 @@ function toggleUserMenu() {
     item('🎄', 'Calendrier de l\'Avent', () => Advent.open()),
     item('👑', 'Miss & Mister Paradise', () => Pageant.open()),
     item('🎮', 'Mini-jeux', () => Hub.open()),
-    item('🏙️', 'La Ville du Paradise', () => Island.open(), 'mobile-only'),
+    LC.isPhone?.() ? null : item('🏙️', 'La Ville du Paradise', () => Island.open(), 'mobile-only'),
     item('🏳️‍🌈', 'Espace Arc-en-ciel', () => $('prideBtn').click(), 'mobile-only'),
     !state.me.isGuest ? item('💰', 'Mes pièces et la boutique', () => Shop.open(), 'mobile-only') : null,
     item('🛡️', 'Équipe de modération', () => Team.open()),

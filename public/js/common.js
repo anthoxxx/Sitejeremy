@@ -445,6 +445,10 @@ window.LC = {
 };
 
 document.addEventListener('DOMContentLoaded', () => LC.loadSite());
+// 💻 la Ville 3D est réservée à l'ordinateur (elle est trop lourde pour les téléphones et les tablettes)
+LC.isPhone = () => { const ua = navigator.userAgent || ''; return /Mobi|iPhone|iPod|iPad|Android|Tablet|Silk|Kindle|webOS|BlackBerry|Opera Mini|Windows Phone/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); };
+LC.noCity = () => { (typeof toast === 'function' ? toast : alert)('🏙️ La Ville est réservée à l\'ordinateur 💻 : elle est trop lourde pour les téléphones. Connecte-toi sur un PC pour t\'y balader !'); };
+if (LC.isPhone()) document.documentElement.classList.add('no-city');
 
 // 👀 le compteur de visites : on compte une visite par jour et par appareil (le serveur ne compte pas deux fois la même)
 (() => {

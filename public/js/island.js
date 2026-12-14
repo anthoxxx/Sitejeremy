@@ -1945,6 +1945,7 @@ const Island = (() => {
   }
   let afterJoin = null;
   function openIsland(then) {
+    if (LC.isPhone?.()) return LC.noCity(); // 💻 la Ville seulement sur ordinateur
     if (!root) build();
     afterJoin = typeof then === 'function' ? then : null;
     if (open) { if (afterJoin) { afterJoin(); afterJoin = null; } return; }
