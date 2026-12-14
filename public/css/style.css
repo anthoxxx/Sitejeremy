@@ -6019,3 +6019,6 @@ body.dt-open { overflow: hidden; }
 .ct-list li { padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.05); }
 .ct-head { display: flex; align-items: center; gap: 10px; } .ct-head h1 { margin: 0; } .ct-ico { font-size: 1.9rem; line-height: 1; }
 .page-content .ct-list { padding-left: 0; margin-left: 0; }
+/* 🎄 la forêt et la guirlande de Noël flottent derrière les messages, même dans les salons à décor (Général, Cuisine, Arc-en-ciel…) : elles ne prennent jamais de place */
+.main > .xm-forest-wrap.in-chat, .main > .xm-garland-wrap.in-main { position: absolute !important; }
+.main.universe > .xm-forest-wrap.in-chat, .main.pride-universe > .xm-forest-wrap.in-chat, .main.kitchen-universe > .xm-forest-wrap.in-chat { z-index: 0; }
