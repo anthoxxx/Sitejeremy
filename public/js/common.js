@@ -458,5 +458,32 @@ document.addEventListener('DOMContentLoaded', () => LC.loadSite());
 LC.codeChip = u => {
   if (!u || !u.code) return null;
   const lv = u.codeLevel || 'one', t = { one: '🟢 Un seul compte avec ce code', multi: '🟠 Plusieurs comptes avec ce code (même appareil)', ban: '🔴 Un compte avec ce code a été banni', back: '⚪ Revenu après s\'être désinscrit' }[lv];
-  return LC.el('span', { class: 'u-code lv-' + lv, title: `🔑 Code ${u.code} · ${t}` }, u.code);
+  const duo = typeof state !== 'undefined' && state.me?.duo && typeof modal === 'function' && u.id;
+  const chip = LC.el('span', { class: 'u-code lv-' + lv + (duo ? ' u-code-edit' : ''), title: `🔑 Code ${u.code} · ${t}` + (duo ? ' · touche pour le changer' : '') }, u.code);
+  if (duo) chip.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); LC.codeEditor(u, chip); });
+  return chip;
+};
+// 🔑 le duo (le créateur du site et DJbmwDJ76) change le code et la couleur de n'importe quel membre
+LC.codeEditor = (u, chip) => {
+  const inp = LC.el('input', { class: 'input', maxlength: 6, value: u.code || '', autocomplete: 'off', style: 'text-transform:uppercase;letter-spacing:.14em;font-weight:900;text-align:center;font-size:1.2rem' });
+  const L = [['auto', '🤖 Auto'], ['one', '🟢 Vert'], ['multi', '🟠 Orange'], ['ban', '🔴 Rouge'], ['back', '⚪ Blanc']];
+  let lv = u.codeForced ? u.codeLevel : 'auto';
+  const btns = L.map(([k, txt]) => LC.el('button', { type: 'button', class: 'btn btn-sm code-lv' + (k === lv ? ' on' : ''), onclick: () => { lv = k; btns.forEach((b, i) => b.classList.toggle('on', L[i][0] === k)); } }, txt));
+  const err = LC.el('div', { class: 'error' });
+  const close = modal(LC.el('h3', {}, `🔑 Le code de ${u.username}`),
+    LC.el('div', { class: 'field' }, inp),
+    LC.el('p', { class: 'help' }, 'La couleur : « Auto » la calcule toute seule (🟢 un seul compte · 🟠 plusieurs · 🔴 banni · ⚪ revenu). Sinon, la couleur choisie reste jusqu\'à ce que tu remettes « Auto ». Le changement s\'applique à tous les comptes de son appareil.'),
+    LC.el('div', { class: 'code-lvs' }, ...btns), err,
+    LC.el('div', { class: 'actions' },
+      LC.el('button', { class: 'btn btn-ghost', onclick: () => close() }, 'Annuler'),
+      LC.el('button', { class: 'btn btn-primary', onclick: async () => {
+        err.textContent = '';
+        try {
+          const r = await api('/api/duo/code', { method: 'POST', body: { userId: u.id, code: inp.value, level: lv === 'auto' ? '' : lv } });
+          u.code = r.code; u.codeLevel = r.level; u.codeForced = lv !== 'auto';
+          if (chip?.isConnected) chip.replaceWith(LC.codeChip(u));
+          if (state.me.id === u.id) state.me.code = r.code;
+          toast(`🔑 Code de ${u.username} : ${r.code}`); close(); try { renderUsers?.(); } catch (x) {}
+        } catch (x) { err.textContent = x.message; }
+      } }, '✅ Enregistrer')));
 };

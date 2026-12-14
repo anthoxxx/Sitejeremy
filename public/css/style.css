@@ -6002,3 +6002,8 @@ body.dt-open { overflow: hidden; }
   .dt-btn { width: 36px; height: 36px; }
   .dt-tools { flex-direction: column; }
 }
+/* 🔑 le duo peut toucher un code pour le changer */
+.u-code-edit { cursor: pointer; }
+.u-code-edit:hover { filter: brightness(1.25); }
+.code-lvs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.code-lv.on { outline: 2px solid var(--accent, #ff5fa2); background: rgba(255,95,162,.18); }

@@ -124,6 +124,7 @@ for (const [c, t] of [['mood', "TEXT NOT NULL DEFAULT ''"], ['mood_text', "TEXT 
 const MOODS = { happy: ['😄', 'Joie'], love: ['😍', 'Amour'], chill: ['😎', 'Chill'], party: ['🥳', 'Fête'], motivated: ['💪', 'Motivation'], tired: ['😴', 'Fatigue'], sad: ['😢', 'Tristesse'], angry: ['😡', 'Colère'], stressed: ['😰', 'Stress'], sick: ['🤒', 'Malade'], bored: ['😐', 'Ennui'], dreamy: ['🌙', 'Rêverie'], hungry: ['🍕', 'J\'ai faim'], crazy: ['🤪', 'Folie'] };
 const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 const moodOf = u => u.mood && MOODS[u.mood] && u.mood_day === parisDay() ? { id: u.mood, icon: MOODS[u.mood][0], label: MOODS[u.mood][1], text: u.mood_text || '' } : null;
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'co_force')) db.exec("ALTER TABLE users ADD COLUMN co_force TEXT NOT NULL DEFAULT ''"); } catch (e) {} // 🎨 la couleur du code imposée par le duo (vide = automatique)
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'co_back')) db.exec('ALTER TABLE users ADD COLUMN co_back INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
 // ⚪ ceux qui se sont désinscrits : leur appareil, leur connexion et leur code (s'ils reviennent, leur code est blanc)
 db.exec("CREATE TABLE IF NOT EXISTS co_left (key TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', left_at INTEGER NOT NULL)");
@@ -134,21 +135,22 @@ function coGroupsNow() { // appareil → { code, n (comptes), banned }
   if (coGroups && Date.now() - coAt < 30000) return coGroups;
   const G = new Map(), t = Date.now();
   const left = new Set(db.prepare('SELECT key FROM co_left').all().map(r => r.key));
-  for (const u of db.prepare('SELECT id, device_id, signup_ip, co_code, co_back, banned, ban_until, is_guest FROM users').all()) {
+  for (const u of db.prepare('SELECT id, device_id, signup_ip, co_code, co_back, co_force, banned, ban_until, is_guest FROM users').all()) {
     if (u.is_guest) continue; const k = coKey(u), g = G.get(k) || { code: '', n: 0, banned: false, back: left.has(k) }; g.n++;
-    if (u.co_code && !g.code) g.code = u.co_code; if (u.banned && (!u.ban_until || u.ban_until > t)) g.banned = true; if (u.co_back) g.back = true; G.set(k, g);
+    if (u.co_code && !g.code) g.code = u.co_code; if (u.banned && (!u.ban_until || u.ban_until > t)) g.banned = true; if (u.co_back) g.back = true; if (u.co_force && !g.force) g.force = u.co_force; G.set(k, g);
   }
   coGroups = G; coAt = t; return G;
 }
 const coDirty = () => { coGroups = null; };
-const coLevel = g => !g ? 'one' : g.banned ? 'ban' : g.back ? 'back' : g.n > 1 ? 'multi' : 'one'; // 🔴 banni · ⚪ revenu après s'être désinscrit · 🟠 plusieurs comptes · 🟢 un seul
+const CO_LEVELS = ['one', 'multi', 'ban', 'back'];
+const coLevel = g => !g ? 'one' : CO_LEVELS.includes(g.force) ? g.force : g.banned ? 'ban' : g.back ? 'back' : g.n > 1 ? 'multi' : 'one'; // 🔴 banni · ⚪ revenu après s'être désinscrit · 🟠 plusieurs comptes · 🟢 un seul
 function coInfo(u) { if (!u || u.is_guest) return null; const g = coGroupsNow().get(coKey(u)); return { code: g?.code || '', level: coLevel(g) }; }
-function setCoCode(u, raw) {
+function setCoCode(u, raw, byDuo = false) {
   const code = String(raw || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (code.length < 3) return { error: 'Ton code doit faire de 3 à 6 lettres ou chiffres' };
   if (filterWords(code) !== code) return { error: 'Ce code n\'est pas autorisé' };
   const k = coKey(u), taken = db.prepare('SELECT id, device_id, signup_ip FROM users WHERE co_code = ? AND is_guest = 0').all(code).some(o => coKey(o) !== k) || db.prepare('SELECT key FROM co_left WHERE code = ?').all(code).some(r => r.key !== k);
-  if (taken) return { error: 'Ce code est déjà pris par quelqu\'un d\'autre 😕' };
+  if (taken) return { error: byDuo ? `Le code ${code} est déjà pris par un autre membre 😕` : 'Ce code est déjà pris par quelqu\'un d\'autre 😕' };
   // le même code pour tous les comptes de cet appareil
   const ids = db.prepare('SELECT id, device_id, signup_ip FROM users WHERE is_guest = 0').all().filter(o => coKey(o) === k).map(o => o.id);
   const up = db.prepare('UPDATE users SET co_code = ? WHERE id = ?'); for (const id of ids) up.run(code, id);
@@ -178,7 +180,7 @@ function publicUser(u) {
     pmPower: !!u.can_read_pm, // 🛡️ peut lire les messages privés (modération)
     mood: moodOf(u), // 😊 l'humeur du jour
     marriage: (typeof MarriageRef !== 'undefined' && MarriageRef && !u.is_guest) ? MarriageRef.badge(u.id) : null, // 💍 marié(e) ou fiancé(e)
-    ...(() => { const c = coInfo(u); return c ? { code: c.code, codeLevel: c.level } : {}; })(), // 🔑 le code choisi (et sa couleur)
+    ...(() => { const c = coInfo(u); return c ? { code: c.code, codeLevel: c.level, codeForced: !!u.co_force } : {}; })(), // 🔑 le code choisi (et sa couleur)
   };
 }
 // Ce que la personne voit d'elle-même (âge et ville même s'ils sont cachés aux autres)
@@ -930,6 +932,26 @@ app.post('/api/me/msgneon', auth, (req, res) => {
   db.prepare('UPDATE users SET msg_neon=? WHERE id=?').run(c, req.user.id); refreshOnline(getUser(req.user.id)); res.json({ ok: true, color: c || '#5fd8ff' });
 });
 app.post('/api/me/code', auth, (req, res) => { if (req.user.is_guest) return res.status(403).json({ error: 'Inscris-toi d\'abord' }); const r = setCoCode(req.user, req.body?.code); if (r.error) return res.status(400).json(r); for (const e of online.values()) { const f = getUser(e.user.id); if (f) e.user = f; } schedulePresence(); res.json(r); });
+// 🔑 le duo (le créateur du site et DJbmwDJ76) peut changer le code et la couleur de n'importe quel membre, en cas de problème
+app.post('/api/duo/code', auth, (req, res) => {
+  if (!isDuo(req.user)) return res.status(403).json({ error: 'Réservé au créateur du site et à DJbmwDJ76' });
+  const t = getUser(Number(req.body?.userId)); if (!t || t.is_guest) return res.status(404).json({ error: 'Membre introuvable' });
+  const out = { ok: true };
+  if (req.body?.code !== undefined && String(req.body.code).trim()) {
+    const want = String(req.body.code).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (want !== (coInfo(t)?.code || t.co_code)) { const r = setCoCode(t, req.body.code, true); if (r.error) return res.status(400).json(r); out.accounts = r.accounts; }
+  }
+  if (req.body?.level !== undefined) {
+    const lv = CO_LEVELS.includes(req.body.level) ? req.body.level : '';
+    const k = coKey(t), up = db.prepare('UPDATE users SET co_force = ? WHERE id = ?');
+    for (const o of db.prepare('SELECT id, device_id, signup_ip FROM users WHERE is_guest = 0').all()) if (coKey(o) === k) up.run(lv, o.id);
+    coDirty();
+  }
+  const c = coInfo(getUser(t.id)) || {}; out.code = c.code; out.level = c.level;
+  try { log(req.user, 'code_change', `🔑 Code de ${t.username} → ${c.code} (${c.level})`); } catch (e) {}
+  for (const e of online.values()) { const f = getUser(e.user.id); if (f) e.user = f; } schedulePresence();
+  res.json(out);
+});
 
 // Photo de profil et bannière (image envoyée en base64, déjà redimensionnée par le navigateur)
 const IMAGE_TYPES = [
