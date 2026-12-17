@@ -6042,3 +6042,28 @@ body.dt-open { overflow: hidden; }
 body.troll-room .main { filter: saturate(.75); }
 @keyframes trWobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .troll-rules .tr-ico { animation: none; } }
+/* 🧌 le badge Troll */
+.badge.troll-badge { background: linear-gradient(135deg, #3d5a2a, #6b8f3a); color: #eaffd0; border: 1px solid #9fd46a; box-shadow: 0 0 10px rgba(140,210,90,.45); }
+.troll-rules { flex: 0 1 auto; min-height: 96px; max-height: 40vh; max-height: 40dvh; }
+body.troll-room #messages { min-height: 70px; }
+/* 🤡 les farces du staff pour les trolls */
+.pk-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(255,79,216,.1); border: 1px dashed rgba(255,79,216,.45); }
+.pk-box h4 { margin: 0 0 4px; }
+.pk-sel { margin: 8px 0; }
+.pk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+.pk-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: inherit; font: 600 .78rem/1.15 inherit; cursor: pointer; }
+.pk-btn span { font-size: 1.4rem; }
+.pk-btn:hover { background: rgba(255,79,216,.18); }
+.pk-rain { position: fixed; inset: 0; z-index: 3000; pointer-events: none; overflow: hidden; }
+.pk-rain span { position: absolute; top: -60px; animation: pkFall linear forwards; }
+@keyframes pkFall { to { transform: translateY(calc(100vh + 120px)) rotate(360deg); } }
+.pk-big { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 3001; pointer-events: none; font: 900 clamp(1.6rem, 8vw, 3.4rem)/1.1 Outfit, Inter, sans-serif; color: #fff; text-align: center; max-width: 92vw; text-shadow: 0 0 18px #ff4fd8, 0 4px 0 #000; animation: pkPop .5s cubic-bezier(.2,1.6,.4,1); }
+.pk-big.pk-eyes { font-size: clamp(5rem, 30vw, 11rem); animation: pkEyes 1.2s ease-in-out infinite; }
+.pk-big.pk-shout { color: #ffe066; text-transform: uppercase; }
+@keyframes pkPop { from { transform: translate(-50%, -50%) scale(.2); opacity: 0; } }
+@keyframes pkEyes { 0%, 100% { transform: translate(-60%, -50%); } 50% { transform: translate(-40%, -50%); } }
+html.pk-flip body { transform: rotate(180deg); transition: transform .6s; }
+html.pk-spin body { animation: pkSpin 2s ease-in-out 2; }
+html.pk-shake body { animation: pkShake .18s linear infinite; }
+@keyframes pkSpin { to { transform: rotate(360deg); } }
+@keyframes pkShake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-6px, 3px); } 50% { transform: translate(5px, -4px); } 75% { transform: translate(-3px, -3px); } }

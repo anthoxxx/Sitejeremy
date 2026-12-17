@@ -161,7 +161,7 @@ function publicUser(u) {
   return {
     id: u.id, username: u.username, gender: u.gender,
     age: u.show_age === 0 ? null : u.age, city: u.show_city === 0 ? '' : u.city,
-    bio: u.bio, color: u.color, role: u.role, isGuest: !!u.is_guest, createdAt: u.created_at,
+    bio: u.bio, color: u.color, role: u.role, isGuest: !!u.is_guest, trolled: isTrolled(u) ? 'troll' : '', createdAt: u.created_at,
     avatar: u.avatar || '', banner: u.banner || '', bannerStyle: u.banner_style || 'aurora', accent: u.accent || '#ff5fa2',
     badges: u.is_guest ? [] : badgesOf(u.id),
     nameEffect: u.name_effect || 'none', frame: u.avatar_frame || 'none', avatarFx: u.avatar_fx || 'none', dev: !!u.is_dev, grey: !!u.grey_heart, crown: PageantRef?.crownOf(u.id) || '', identity: u.identity || '', likes: parseJSON(u.likes, []), msgFont: u.msg_font || '', msgColor: u.msg_color || '', nameRing: u.name_ring || '', shopBadge: u.shop_badge || '', coinTier: coinTier(u.coins), profileFx: u.profile_fx || '', profileMusic: u.profile_music || '', level: require('./progress').levelOf(u.xp || 0).level,
@@ -1353,6 +1353,7 @@ try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'tr
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'troll_reason')) db.exec("ALTER TABLE users ADD COLUMN troll_reason TEXT NOT NULL DEFAULT ''"); } catch (e) {}
 const TROLL_SLUG = 'troll', TROLL_FOREVER = 8.64e15;
 const isTrolled = u => !!u && !isStaff(u) && (u.troll_until || 0) > Date.now();
+const TROLL_PRANKS = { duck: '🦆 Coin-coin', fart: '💨 Prout', poop: '💩 Pluie de cacas', flip: '🙃 Écran à l\'envers', spin: '🌀 Le tournis', shake: '🫨 Tremblement de terre', eyes: '👀 On te surveille', clown: '🤡 Pluie de clowns', shout: '📢 Message géant' };
 const TROLL_MSG = '🧌 Tu es au Coin des Trolls : tu ne peux aller nulle part ailleurs pour le moment. Lis le règlement et patiente.';
 const NOT_VERIFIED = '🛂 Passe d\'abord par la Douane : un super-admin doit valider ta voix 🎙️ et ta caméra 📷.';
 function roomAccess(user, room) {
@@ -3684,6 +3685,20 @@ io.on('connection', socket => {
       if (u.shop_entry && !throttled(`entry:${uid}:${room.slug}`, 60000)) io.to('room:' + room.slug).emit('entry_fx', { room: room.slug, username: u.username, fx: u.shop_entry, color: u.color });
     }
     schedulePresence();
+  });
+
+  // 🤡 les farces du staff pour embêter (gentiment) ceux qui sont au Coin des Trolls
+  socket.on('troll_prank', (p, ack) => {
+    const u = current(); if (!isStaff(u)) return ack && ack({ error: 'Réservé au staff' });
+    const name = TROLL_PRANKS[p?.kind]; if (!name) return ack && ack({ error: 'Farce inconnue' });
+    if (tooMany('prank:' + uid, 12, 60000)) return ack && ack({ error: 'Doucement 😄 attends un peu avant la prochaine farce' });
+    const all = p.to === 'all', want = parseInt(p.to, 10);
+    const targets = [...online.values()].map(e => getUser(e.user.id)).filter(t => t && isTrolled(t) && (all || t.id === want));
+    if (!targets.length) return ack && ack({ error: all ? 'Aucun troll connecté en ce moment' : 'Ce troll n\'est pas connecté' });
+    const text = p.kind === 'shout' ? clean(filterWords(String(p.text || '')), 80) || 'ON TE VOIT 👀' : '';
+    for (const t of targets) emitToUser(t.id, 'prank', { kind: p.kind, text });
+    io.to('room:' + TROLL_SLUG).emit('system', { room: TROLL_SLUG, text: `${name} : ${u.username} → ${all ? 'tous les trolls' : targets[0].username} 😂` });
+    ack && ack({ ok: true, n: targets.length });
   });
 
   // ❤️ réagir à un message (on touche une deuxième fois pour retirer sa réaction)

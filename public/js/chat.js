@@ -274,6 +274,18 @@ document.addEventListener('viewchange', updateReadonly);
 // 🧌 Le Coin des Trolls : le règlement en grand, et le troll ne peut rien faire
 const trolled = () => (state.me?.trolledUntil || 0) > Date.now();
 function trollLeft() { const t = state.me?.trolledUntil || 0; if (t > 8e15) return 'jusqu\'à ce que le staff te fasse sortir'; const m = Math.max(1, Math.ceil((t - Date.now()) / 60000)); return m >= 1440 ? `encore ${Math.ceil(m / 1440)} jour(s)` : m >= 60 ? `encore ${Math.floor(m / 60)} h ${m % 60 ? String(m % 60).padStart(2, '0') : ''}`.trim() : `encore ${m} min`; }
+// 🤡 Le panneau des farces (staff seulement) : embêter gentiment les trolls
+const PRANKS = [['duck', '🦆', 'Coin-coin'], ['fart', '💨', 'Prout'], ['poop', '💩', 'Pluie de cacas'], ['clown', '🤡', 'Pluie de clowns'], ['flip', '🙃', 'Écran à l\'envers'], ['spin', '🌀', 'Le tournis'], ['shake', '🫨', 'Tremblement'], ['eyes', '👀', 'On te surveille'], ['shout', '📢', 'Message géant']];
+function prankPanel() {
+  const sel = el('select', { class: 'input pk-sel' });
+  const fill = () => { const v = sel.value, T = (state.online || []).filter(u => u.trolled); sel.replaceChildren(el('option', { value: 'all' }, `🧌 Tous les trolls (${T.length} connecté${T.length > 1 ? 's' : ''})`), ...T.map(u => el('option', { value: u.id }, '🧌 ' + u.username))); if ([...sel.options].some(o => o.value === v)) sel.value = v; };
+  fill(); sel.addEventListener('focus', fill);
+  const txt = el('input', { class: 'input hidden', maxlength: 80, placeholder: 'Ton message géant (ex. : ON TE VOIT 👀)' });
+  const go = k => { if (k === 'shout' && txt.classList.contains('hidden')) { txt.classList.remove('hidden'); txt.focus(); return toast('📢 Écris ton message puis retouche 📢'); }
+    socket.emit('troll_prank', { kind: k, to: sel.value, text: txt.value }, r => { if (r?.error) return toast(r.error); toast(`😂 Farce envoyée à ${r.n} troll${r.n > 1 ? 's' : ''} !`); if (k === 'shout') { txt.value = ''; txt.classList.add('hidden'); } }); };
+  return el('div', { class: 'pk-box' }, el('h4', {}, '🤡 Embêter les trolls (staff seulement)'), el('small', { class: 'help' }, 'Des petites farces sans méchanceté : elles durent quelques secondes sur l\'écran du troll.'),
+    sel, el('div', { class: 'pk-grid' }, ...PRANKS.map(([k, i, t]) => el('button', { type: 'button', class: 'pk-btn', onclick: () => go(k) }, el('span', {}, i), t))), txt);
+}
 function trollPanel(on) {
   $('trollRules')?.remove(); document.body.classList.toggle('troll-room', on);
   if (!on) return;
@@ -281,6 +293,7 @@ function trollPanel(on) {
   const R = [['🤝', 'Respecte les autres', 'Tout le monde a le droit d\'être là et d\'être bien accueilli.'], ['🚫', 'Pas d\'insultes, pas de moqueries', 'Ni sur le physique, l\'origine, la religion, la sexualité ou quoi que ce soit.'], ['🔥', 'Pas de provocations', 'On ne cherche pas la bagarre, on ne pousse pas les autres à bout.'], ['📢', 'Pas de spam ni de flood', 'Pas de messages en boucle, pas de pub, pas de majuscules partout.'], ['🔞', 'Pas de contenu choquant', 'Ni photos, ni messages déplacés, surtout sans qu\'on te le demande.'], ['🛡️', 'Écoute le staff', 'Les modérateurs sont là pour que tout le monde passe un bon moment.']];
   const box = el('div', { id: 'trollRules', class: 'troll-rules' },
     el('div', { class: 'tr-head' }, el('span', { class: 'tr-ico' }, '🧌'), el('div', {}, el('b', {}, 'Le Coin des Trolls'), el('small', {}, me ? 'Tu as été envoyé ici par le staff' : 'Les membres envoyés ici ne peuvent rien faire'))),
+    !me && isStaff() ? prankPanel() : null,
     me ? el('p', { class: 'tr-why' }, state.me.trollReason ? `📝 Raison : ${state.me.trollReason}` : '📝 Ton comportement a dérangé les autres membres.', el('br'), `⏳ Tu restes ici ${trollLeft()}.`) : null,
     el('h4', {}, '📜 Le règlement du Paradise'),
     el('ol', { class: 'tr-list' }, ...R.map(([i, t, d]) => el('li', {}, el('span', { class: 'tr-i' }, i), el('div', {}, el('b', {}, t), el('small', {}, d))))),
@@ -1370,3 +1383,28 @@ socket.on('trolled', ({ until, reason }) => {
 function untrolledNow(msg) { state.me.trolledUntil = 0; state.me.trollReason = ''; loadRooms().catch(() => {}); if (state.view?.slug === 'troll') joinRoom('general'); toast(msg); }
 socket.on('untrolled', () => untrolledNow('✅ Tu es sorti du Coin des Trolls : bon retour parmi nous ! Respecte les autres 💜'));
 setInterval(() => { const t = state.me?.trolledUntil || 0; if (t && t <= Date.now()) untrolledNow('✅ Ton temps au Coin des Trolls est fini : bon retour parmi nous ! Respecte les autres 💜'); else if (t && state.view?.slug === 'troll') { const w = document.querySelector('#trollRules .tr-why'); if (w && w.lastChild) w.lastChild.textContent = `⏳ Tu restes ici ${trollLeft()}.`; } }, 30000);
+
+// 🤡 Les farces reçues au Coin des Trolls : effets de quelques secondes, sans danger
+(() => {
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let AC = null; const ac = () => { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); return AC; } catch (e) { return null; } };
+  function quack(t0) { const C = ac(); if (!C) return; for (let k = 0; k < 2; k++) { const t = C.currentTime + t0 + k * .28, o = C.createOscillator(), f = C.createBiquadFilter(), g = C.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(330, t + .18); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 4; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(f).connect(g).connect(C.destination); o.start(t); o.stop(t + .22); } }
+  function fart() { const C = ac(); if (!C) return; const t = C.currentTime, d = 1.1, o = C.createOscillator(), l = C.createOscillator(), lg = C.createGain(), f = C.createBiquadFilter(), g = C.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.linearRampToValueAtTime(60, t + d); l.frequency.value = 22; lg.gain.value = 25; l.connect(lg).connect(o.frequency); f.type = 'lowpass'; f.frequency.value = 400; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .05); g.gain.setValueAtTime(.5, t + d * .7); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(C.destination); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); }
+  function rain(emo, n = 36, ms = 5000) { const box = el('div', { class: 'pk-rain' }); for (let i = 0; i < n; i++) box.append(el('span', { style: `left:${Math.random() * 96}%;animation-delay:${Math.random() * 1.8}s;animation-duration:${2.2 + Math.random() * 1.8}s;font-size:${22 + Math.random() * 26}px` }, Array.isArray(emo) ? emo[i % emo.length] : emo)); document.body.append(box); setTimeout(() => box.remove(), ms); }
+  function big(text, cls = '', ms = 4500) { const b = el('div', { class: 'pk-big ' + cls }, text); document.body.append(b); setTimeout(() => b.remove(), ms); }
+  function bodyFx(cls, ms) { if (calm()) return rain(cls === 'pk-flip' ? '🙃' : cls === 'pk-spin' ? '🌀' : '🫨', 24); document.documentElement.classList.add(cls); setTimeout(() => document.documentElement.classList.remove(cls), ms); }
+  socket.on('prank', ({ kind, text }) => {
+    if (!trolled()) return;
+    ({
+      duck: () => { quack(0); setTimeout(() => quack(0), 700); rain('🦆', 22); big('🦆 COIN COIN !'); },
+      fart: () => { fart(); rain('💨', 18, 3500); big('💨 Prouuut… c\'était pas nous 😇'); },
+      poop: () => rain('💩', 44),
+      clown: () => { rain(['🤡', '🎈', '🤡', '🎪'], 40); big('🤡 Bienvenue au cirque !'); },
+      flip: () => { bodyFx('pk-flip', 7000); toast('🙃 Oups, ton écran est à l\'envers…'); },
+      spin: () => bodyFx('pk-spin', 4200),
+      shake: () => bodyFx('pk-shake', 2600),
+      eyes: () => big('👀', 'pk-eyes', 5000),
+      shout: () => big('📢 ' + (text || 'ON TE VOIT 👀'), 'pk-shout', 5500),
+    }[kind] || (() => {}))();
+  });
+})();
