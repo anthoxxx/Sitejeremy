@@ -154,9 +154,22 @@ async function openProfile(id) {
         el('div', { class: 'actions' },
           el('button', { class: 'btn btn-sm btn-danger', onclick: () => LC.sanctionModal(u, { toast, onDone: t => { if (t === 'kick' || t === 'ban') close(); } }) }, '🛡️ Sanctionner'),
           el('button', { class: 'btn btn-sm', onclick: () => modAction(`/api/admin/users/${u.id}/mute`, { minutes: 0 }, `${u.username} peut reparler (notifié)`) }, '🔊 Rendre la parole'),
+          !['admin', 'superadmin', 'moderator'].includes(u.role) ? el('button', { class: 'btn btn-sm troll-btn', onclick: () => { close(); trollPicker(u); } }, '🧌 Coin des Trolls') : null,
           LC.isAdminRole(state.me) ? el('button', { class: 'btn btn-sm', title: 'Pour un membre de confiance qui utilise un VPN : il ne sera plus signalé', onclick: () => modAction(`/api/admin/users/${u.id}/vpn-ok`, { ok: true }, `🕵️ ${u.username} peut utiliser un VPN`) }, '🕵️ Autoriser son VPN') : null,
           el('button', { class: 'btn btn-sm', onclick: () => { if (confirm(`Effacer la photo, la bannière, la bio et les infos de ${u.username} ?`)) modAction(`/api/admin/users/${u.id}/reset-profile`, {}, 'Profil réinitialisé (notifié)', close); } }, '🧹 Réinitialiser le profil'))) : null,
       el('button', { class: 'btn btn-ghost', style: 'width:100%;margin-top:14px', onclick: () => close() }, 'Fermer')));
+}
+
+// 🧌 envoyer un membre au Coin des Trolls (salon caché où il ne peut rien faire), ou l'en sortir
+function trollPicker(u) {
+  const reason = el('input', { class: 'input', maxlength: 200, placeholder: 'La raison (il la verra) : insultes, provocations, spam…' });
+  const D = [[30, '30 min'], [120, '2 h'], [1440, '24 h'], [10080, '7 jours'], [-1, '♾️ Jusqu\'à ce qu\'on le sorte']];
+  const send = async m => { try { await api(`/api/admin/users/${u.id}/troll`, { method: 'POST', body: { minutes: m, reason: reason.value } }); toast(m ? `🧌 ${u.username} est au Coin des Trolls` : `✅ ${u.username} est sorti du Coin des Trolls`); close(); } catch (e) { toast(e.message); } };
+  const close = modal(el('h3', {}, `🧌 ${u.username} au Coin des Trolls`),
+    el('p', { class: 'help' }, 'Il part dans un salon caché avec le règlement en grand : il ne peut plus écrire, parler en vocal, envoyer de messages privés ni aller dans les autres salons. Il voit la raison et le temps qu\'il lui reste.'),
+    el('div', { class: 'field' }, reason),
+    el('div', { class: 'troll-durs' }, ...D.map(([m, t]) => el('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => send(m) }, t))),
+    el('div', { class: 'actions' }, el('button', { class: 'btn btn-ghost', onclick: () => close() }, 'Annuler'), el('button', { class: 'btn btn-ok', onclick: () => send(0) }, '✅ Le sortir du Coin')));
 }
 
 // ---------- Redimensionnement des images dans le navigateur ----------

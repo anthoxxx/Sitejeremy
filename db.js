@@ -462,6 +462,11 @@ if (!db.prepare("SELECT 1 FROM rooms WHERE slug='bingo'").get()) {
   db.prepare('INSERT INTO rooms (slug,name,description,icon,sort,members_only,created_at) VALUES (?,?,?,?,?,?,?)')
     .run('bingo', 'Le Bingo', 'Le loto du Paradise : quine, double quine, carton plein et des lots à gagner 🎁', '🎱', sort, 0, Date.now());
 }
+// 🧌 Le Coin des Trolls : salon caché (seuls le staff et les trolls le voient), tout en bas de la liste
+if (!db.prepare("SELECT 1 FROM rooms WHERE slug='troll'").get()) {
+  db.prepare('INSERT INTO rooms (slug,name,description,icon,sort,members_only,created_at) VALUES (?,?,?,?,?,?,?)')
+    .run('troll', 'Le Coin des Trolls', 'Ici, on réfléchit à sa façon de se comporter avec les autres 🧌', '🧌', 9999, 0, Date.now());
+}
 // Espace « Arc-en-ciel » : un univers bienveillant pour la communauté LGBTQ+ et ses allié·e·s
 if (!db.prepare("SELECT 1 FROM rooms WHERE slug='fierte'").get()) {
   const g = db.prepare("SELECT sort FROM rooms WHERE slug='general'").get();
