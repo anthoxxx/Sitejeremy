@@ -161,7 +161,7 @@ function publicUser(u) {
   return {
     id: u.id, username: u.username, gender: u.gender,
     age: u.show_age === 0 ? null : u.age, city: u.show_city === 0 ? '' : u.city,
-    bio: u.bio, color: u.color, role: u.role, isGuest: !!u.is_guest, createdAt: u.created_at,
+    bio: u.bio, color: u.color, role: u.role, isGuest: !!u.is_guest, trolled: trollTag(u), createdAt: u.created_at,
     avatar: u.avatar || '', banner: u.banner || '', bannerStyle: u.banner_style || 'aurora', accent: u.accent || '#ff5fa2',
     badges: u.is_guest ? [] : badgesOf(u.id),
     nameEffect: u.name_effect || 'none', frame: u.avatar_frame || 'none', avatarFx: u.avatar_fx || 'none', dev: !!u.is_dev, grey: !!u.grey_heart, crown: PageantRef?.crownOf(u.id) || '', identity: u.identity || '', likes: parseJSON(u.likes, []), msgFont: u.msg_font || '', msgColor: u.msg_color || '', nameRing: u.name_ring || '', shopBadge: u.shop_badge || '', coinTier: coinTier(u.coins), profileFx: u.profile_fx || '', profileMusic: u.profile_music || '', level: require('./progress').levelOf(u.xp || 0).level,
@@ -187,7 +187,7 @@ function publicUser(u) {
 function selfUser(u) {
   return { ...publicUser(u), age: u.age, city: u.city, showAge: u.show_age !== 0, showCity: u.show_city !== 0,
     birthDay: u.birth_day || 0, birthMonth: u.birth_month || 0, showBirthday: u.show_birthday !== 0, mutedUntil: u.muted_until > Date.now() ? u.muted_until : 0, avatarPending: u.avatar_pending || '',
-    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), canReadPm: canReadPm(u), duo: isDuo(u), trolledUntil: isTrolled(u) ? u.troll_until : 0, trollReason: isTrolled(u) ? (u.troll_reason || '') : '', msgNeon: isDuo(u) ? (u.msg_neon || '#5fd8ff') : '', email: u.email || '', emailVerified: !!u.email_verified, adultOk: !!(u.email_verified && u.adult_ok), mailOn: (() => { try { return !!PassReset.mailOn(); } catch (e) { return false; } })(), coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
+    canEditProfiles: !!u.can_edit_profiles, devOwner: isDevUser(u), canReadPm: canReadPm(u), duo: isDuo(u), trolledUntil: isTrolled(u) ? u.troll_until : 0, trollKind: trollTag(u), trollReason: isTrolled(u) ? (u.troll_reason || '') : '', msgNeon: isDuo(u) ? (u.msg_neon || '#5fd8ff') : '', email: u.email || '', emailVerified: !!u.email_verified, adultOk: !!(u.email_verified && u.adult_ok), mailOn: (() => { try { return !!PassReset.mailOn(); } catch (e) { return false; } })(), coins: u.coins || 0, owned: Coins.owned(u.id), shopEntry: u.shop_entry || '', joinSound: u.join_sound || 'ding', googleLinked: !!u.google_id, perks: hasPerks(u), canBlack: canBlack(u), presence: u.presence || 'auto', canDev: canDev(u), googleOn: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) };
 }
 function adminUser(u) {
   const linked = u.is_guest ? 0 : db.prepare("SELECT COUNT(*) c FROM users WHERE id<>? AND is_guest=0 AND ((device_id<>'' AND device_id=?) OR (signup_ip<>'' AND signup_ip=?))").get(u.id, u.device_id || '', u.signup_ip || '').c;
@@ -1351,14 +1351,18 @@ const canWriteDouane = u => isStaff(u) || !!u?.is_dev;
 // 🧌 le Coin des Trolls : un salon caché où le staff envoie ceux qui viennent foutre le bazar. Ils ne peuvent aller nulle part ailleurs et ne peuvent rien faire.
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'troll_until')) db.exec('ALTER TABLE users ADD COLUMN troll_until INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'troll_reason')) db.exec("ALTER TABLE users ADD COLUMN troll_reason TEXT NOT NULL DEFAULT ''"); } catch (e) {}
-const TROLL_SLUG = 'troll', TROLL_FOREVER = 8.64e15;
-const isTrolled = u => !!u && !isStaff(u) && (u.troll_until || 0) > Date.now();
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'troll_kind')) db.exec("ALTER TABLE users ADD COLUMN troll_kind TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+// 🤡 et le Coin des Trolls du Staff : le créateur du site et DJbmwDJ76 y envoient un membre du staff quelques minutes, pour rire
+const TROLL_SLUG = 'troll', STAFF_TROLL_SLUG = 'trollstaff', TROLL_FOREVER = 8.64e15;
+const isTrolled = u => !!u && (u.troll_until || 0) > Date.now() && (u.troll_kind === 'staff' || !isStaff(u));
+const trollSlugOf = u => u?.troll_kind === 'staff' ? STAFF_TROLL_SLUG : TROLL_SLUG;
+const trollTag = u => isTrolled(u) ? (u.troll_kind === 'staff' ? 'staff' : 'troll') : '';
 const TROLL_MSG = '🧌 Tu es au Coin des Trolls : tu ne peux aller nulle part ailleurs pour le moment. Lis le règlement et patiente.';
 const NOT_VERIFIED = '🛂 Passe d\'abord par la Douane : un super-admin doit valider ta voix 🎙️ et ta caméra 📷.';
 function roomAccess(user, room) {
   if (!room) return 'Salon introuvable';
-  if (room.slug === TROLL_SLUG) return isStaff(user) || isTrolled(user) ? null : 'Salon introuvable'; // 🧌 caché pour tout le monde sauf le staff et les trolls
-  if (isTrolled(user)) return TROLL_MSG;
+  if (isTrolled(user)) return room.slug === trollSlugOf(user) ? null : user.troll_kind === 'staff' ? '🤡 Tu es au Coin des Trolls du Staff : patiente, tu ressors bientôt 😜' : TROLL_MSG;
+  if (room.slug === TROLL_SLUG || room.slug === STAFF_TROLL_SLUG) return isStaff(user) ? null : 'Salon introuvable'; // 🧌 caché pour tout le monde sauf le staff
   if (room.slug === 'douane' && !customsOn() && !mediaVerifyOn() && !isStaff(user)) return 'Ce salon est fermé';
   // ✅ une fois vérifié, on ne retourne plus dans le salon Vérification (sauf le staff et le développeur)
   if (room.slug === 'douane' && !isStaff(user) && !user.is_dev && fullyVerified(user)) return '✅ Tu es déjà vérifié : le salon Vérification est seulement pour les nouveaux';
@@ -1401,8 +1405,8 @@ app.get('/api/rooms', auth, (req, res) => {
   // Les salons fermés ne sont visibles que par les personnes qui peuvent y entrer
   // Pas encore validé : on ne voit que la douane
   const pending = !isVerified(req.user);
-  if (isTrolled(req.user)) { const tr = rooms.filter(r => r.slug === TROLL_SLUG); return res.json({ rooms: tr.map(roomOut), canCreate: false, canCreateTemp: false, customs: {}, tempMinutes: 5, maxUserRooms: 0, voiceEnabled: false, patchLast: patchLast(), trolled: true }); }
-  const visible = rooms.filter(r => r.slug === TROLL_SLUG ? isStaff(req.user) : (r.slug === 'douane' ? customsOn() || mediaVerifyOn() || isStaff(req.user) : !pending && (!r.is_private || !roomAccess(req.user, r))));
+  if (isTrolled(req.user)) { const tr = rooms.filter(r => r.slug === trollSlugOf(req.user)); return res.json({ rooms: tr.map(roomOut), canCreate: false, canCreateTemp: false, customs: {}, tempMinutes: 5, maxUserRooms: 0, voiceEnabled: false, patchLast: patchLast(), trolled: true }); }
+  const visible = rooms.filter(r => r.slug === TROLL_SLUG || r.slug === STAFF_TROLL_SLUG ? isStaff(req.user) : (r.slug === 'douane' ? customsOn() || mediaVerifyOn() || isStaff(req.user) : !pending && (!r.is_private || !roomAccess(req.user, r))));
   const s = getSettings();
   res.json({
     rooms: visible.map(roomOut),
@@ -2590,19 +2594,22 @@ admin.post('/users/:id/mute', (req, res) => {
 admin.post('/users/:id/troll', (req, res) => {
   const target = getUser(req.params.id);
   if (!target) return res.status(404).json({ error: 'Membre introuvable' });
-  if (!canModerate(req.user, target) || isStaff(target)) return res.status(403).json({ error: 'Action non autorisée' });
-  const m = parseInt(req.body.minutes, 10) || 0, reason = clean(req.body.reason, 200);
+  const staffT = isStaff(target); // 🤡 un membre du staff : seulement par le duo, pour rire, 1 heure maximum
+  if (staffT ? !isDuo(req.user) || target.id === req.user.id : !canModerate(req.user, target)) return res.status(403).json({ error: staffT ? 'Seuls le créateur du site et DJbmwDJ76 peuvent envoyer un membre du staff au Coin des Trolls du Staff 😜' : 'Action non autorisée' });
+  let m = parseInt(req.body.minutes, 10) || 0; const reason = clean(req.body.reason, 200);
+  if (staffT && (m < 0 || m > 60)) m = 60;
   const until = m < 0 ? TROLL_FOREVER : m > 0 ? now() + Math.min(m, 525600) * 60000 : 0;
-  const was = isTrolled(target);
-  db.prepare('UPDATE users SET troll_until=?, troll_reason=? WHERE id=?').run(until, until ? reason : '', target.id);
-  log(req.user, until ? 'troll' : 'untroll', until ? `🧌 ${target.username} envoyé au Coin des Trolls (${m < 0 ? 'jusqu\'à nouvel ordre' : fmtDuration(m)})${reason ? ' : ' + reason : ''}` : `🧌 ${target.username} sorti du Coin des Trolls`);
+  const was = isTrolled(target), kind = staffT ? 'staff' : '';
+  db.prepare('UPDATE users SET troll_until=?, troll_reason=?, troll_kind=? WHERE id=?').run(until, until ? reason : '', until ? kind : '', target.id);
+  log(req.user, until ? 'troll' : 'untroll', until ? `${staffT ? '🤡' : '🧌'} ${target.username} envoyé au Coin des Trolls${staffT ? ' du Staff' : ''} (${m < 0 ? 'jusqu\'à nouvel ordre' : fmtDuration(m)})${reason ? ' : ' + reason : ''}` : `🧌 ${target.username} sorti du Coin des Trolls`);
   const e = online.get(target.id);
   if (until) {
     if (e) for (const sid of e.sockets) { leaveVoiceBySocket(sid, null); if (callOfSocket.has(sid)) endCall(callOfSocket.get(sid), { by: sid, reason: 'Appel interrompu' }); }
-    emitToUser(target.id, 'trolled', { until, reason });
-    const room = getRoomBySlug(TROLL_SLUG); if (room) io.to('room:' + TROLL_SLUG).emit('system', { room: TROLL_SLUG, text: `🧌 ${target.username} arrive au Coin des Trolls` });
+    emitToUser(target.id, 'trolled', { until, reason, kind: staffT ? 'staff' : 'troll' });
+    const sl = staffT ? STAFF_TROLL_SLUG : TROLL_SLUG; io.to('room:' + sl).emit('system', { room: sl, text: staffT ? `🤡 ${target.username} arrive au Coin des Trolls du Staff, envoyé par ${req.user.username} 😂` : `🧌 ${target.username} arrive au Coin des Trolls` });
+    if (staffT) emitToStaff('staff_alert', { text: `🤡 ${req.user.username} a envoyé ${target.username} au Coin des Trolls du Staff pour ${fmtDuration(m)} 😂`, slug: STAFF_TROLL_SLUG });
   } else if (was) {
-    notify(target.id, { type: 'untroll', icon: '✅', title: 'Tu es sorti du Coin des Trolls', text: 'Tu peux de nouveau aller dans tous les salons. Respecte les autres et tout ira bien 💜' });
+    notify(target.id, { type: 'untroll', icon: '✅', title: 'Tu es sorti du Coin des Trolls', text: staffT ? 'Libéré ! Tu peux reprendre ton travail de staff 😜' : 'Tu peux de nouveau aller dans tous les salons. Respecte les autres et tout ira bien 💜' });
     emitToUser(target.id, 'untrolled', {});
   }
   refreshOnline(getUser(target.id)); schedulePresence();
@@ -3705,7 +3712,7 @@ io.on('connection', socket => {
     const u = current();
     if (!u || u.banned) return;
     if (!u.is_guest && !coInfo(u)?.code) return ack && ack({ error: '🔑 Choisis d\'abord ton code (Mon profil → Mon code)', needCode: true });
-    if (isTrolled(u)) return ack && ack({ error: '🧌 Au Coin des Trolls, on ne peut pas écrire. Lis le règlement et patiente.' });
+    if (isTrolled(u) && u.troll_kind !== 'staff') return ack && ack({ error: '🧌 Au Coin des Trolls, on ne peut pas écrire. Lis le règlement et patiente.' });
     if (!entry.room) return ack && ack({ error: 'Rejoins un salon d\'abord' });
     if (entry.room === PATCH_SLUG) return ack && ack({ error: '📝 Personne ne peut écrire dans le salon Patch note : seul le bot y annonce les nouveautés' });
     if (u.muted_until && u.muted_until > now()) return ack && ack({ error: 'Tu es rendu muet pour le moment' });
@@ -3850,7 +3857,7 @@ io.on('connection', socket => {
     const u = current();
     const target = getUser(parseInt(to, 10));
     if (!u || !target || target.id === uid) return ack && ack({ error: 'Destinataire invalide' });
-    if (isTrolled(u)) return ack && ack({ error: '🧌 Au Coin des Trolls, pas de messages privés.' });
+    if (isTrolled(u)) return ack && ack({ error: u.troll_kind === 'staff' ? '🤡 Pas de messages privés au Coin des Trolls du Staff 😜' : '🧌 Au Coin des Trolls, pas de messages privés.' });
     if (u.muted_until && u.muted_until > now()) return ack && ack({ error: 'Tu es rendu muet pour le moment' });
     if (isBlocked(target.id, uid)) return ack && ack({ error: 'Cette personne ne reçoit pas tes messages' });
     if (target.no_pm && !isStaff(u)) return ack && ack({ error: `🚫 ${target.username} a activé le No PV : cette personne ne reçoit pas de messages privés pour le moment` });
