@@ -357,10 +357,11 @@ window.LC = {
     const isMod = me.role === 'moderator';
     const L = LC.MOD_LEVELS[me.modLevel || 1];
     const label = (t, min) => ({ kick: '👢 Expulser', exclusion: '🚪 Exclure', ban: '⛔ Bannir' }[t]) + (t === 'kick' && !min ? ' (peut revenir)' : ' ' + LC.dur(min));
-    const TYPES = [['warn', '⚠️ Avertir'], ['mute', '🔇 Rendre muet'],
+    const TYPES = [['warn', '⚠️ Avertir'], ['mute', '🔇 Rendre muet'], ['troll', '🧌 Coin des Trolls'],
       ...(isMod ? ['kick', 'exclusion', 'ban'].map(t => [t, label(t, L[t])]) : [['kick', '👢 Expulser'], ['exclusion', '🚪 Exclure'], ['ban', '⛔ Bannir']])];
     const QUICK = ['Insultes', 'Spam / flood', 'Harcèlement', 'Contenu inapproprié', 'Pseudo inapproprié', 'Publicité', 'Non-respect des règles'];
     const CHOICES = {
+      troll: [[30, '30 minutes'], [120, '2 heures'], [1440, '24 heures'], [10080, '7 jours'], [-1, 'Jusqu\'à ce qu\'on le sorte'], [0, '✅ Le sortir du Coin des Trolls']],
       mute: [[5, '5 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 heure'], [180, '3 heures'], [1440, '24 heures'], [10080, '7 jours']],
       kick: [[0, 'Peut revenir tout de suite'], [60, '1 heure'], [1440, '24 heures'], [10080, '1 semaine']],
       exclusion: [[1440, '24 heures'], [2880, '48 heures'], [4320, '72 heures'], [10080, '1 semaine']],
@@ -385,10 +386,10 @@ window.LC = {
     const drawTypes = () => {
       typeRow.replaceChildren(...TYPES.map(([v, l]) => el('button', { type: 'button', class: 'choice' + (type === v ? ' active' : ''), onclick: () => { type = v; drawTypes(); } }, l)));
       // Les modérateurs n'ont pas le choix de la durée (sauf pour le muet)
-      const show = type === 'mute' || (!isMod && CHOICES[type]);
+      const show = type === 'mute' || type === 'troll' || (!isMod && CHOICES[type]);
       durField.classList.toggle('hidden', !show);
       everyField.classList.toggle('hidden', type !== 'ban');
-      if (show) duration.replaceChildren(...CHOICES[type].map(([v, l], i) => el('option', { value: v, selected: type === 'mute' ? v === 15 : i === 0 }, l)));
+      if (show) duration.replaceChildren(...CHOICES[type].map(([v, l], i) => el('option', { value: v, selected: type === 'mute' ? v === 15 : type === 'troll' ? v === 120 : i === 0 }, l)));
     };
     drawTypes();
     const back = el('div', { class: 'modal-back', onclick: e => { if (e.target === back) back.remove(); } });
@@ -411,6 +412,7 @@ window.LC = {
           if (type === 'warn' && !r) { err.textContent = 'Indique la raison de l\'avertissement'; return; }
           try {
             if (type === 'warn') await LC.api(`/api/admin/users/${u.id}/warn`, { method: 'POST', body: { reason: r } });
+            else if (type === 'troll') await LC.api(`/api/admin/users/${u.id}/troll`, { method: 'POST', body: { minutes: parseInt(duration.value, 10), reason: r } });
             else if (type === 'mute') await LC.api(`/api/admin/users/${u.id}/mute`, { method: 'POST', body: { minutes: parseInt(duration.value, 10), reason: r } });
             else {
               const min = isMod ? L[type] : parseInt(duration.value, 10);
