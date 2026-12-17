@@ -278,11 +278,11 @@ function trollLeft() { const t = state.me?.trolledUntil || 0; if (t > 8e15) retu
 const PRANKS = [['duck', '🦆', 'Coin-coin'], ['fart', '💨', 'Prout'], ['poop', '💩', 'Pluie de cacas'], ['clown', '🤡', 'Pluie de clowns'], ['flip', '🙃', 'Écran à l\'envers'], ['spin', '🌀', 'Le tournis'], ['shake', '🫨', 'Tremblement'], ['eyes', '👀', 'On te surveille'], ['shout', '📢', 'Message géant']];
 function prankPanel() {
   const sel = el('select', { class: 'input pk-sel' });
-  const fill = () => { const v = sel.value, T = (state.online || []).filter(u => u.trolled); sel.replaceChildren(el('option', { value: 'all' }, `🧌 Tous les trolls (${T.length} connecté${T.length > 1 ? 's' : ''})`), ...T.map(u => el('option', { value: u.id }, '🧌 ' + u.username))); if ([...sel.options].some(o => o.value === v)) sel.value = v; };
+  const fill = () => { const v = sel.value, T = (state.online || []).filter(u => u.trolled); sel.replaceChildren(el('option', { value: 'all' }, `🧌 Tous les trolls (${T.length} connecté${T.length > 1 ? 's' : ''})`), ...T.map(u => el('option', { value: u.id }, '🧌 ' + u.username)), el('option', { value: 'me' }, '🧪 Moi (pour tester)')); if ([...sel.options].some(o => o.value === v)) sel.value = v; };
   fill(); sel.addEventListener('focus', fill);
   const txt = el('input', { class: 'input hidden', maxlength: 80, placeholder: 'Ton message géant (ex. : ON TE VOIT 👀)' });
   const go = k => { if (k === 'shout' && txt.classList.contains('hidden')) { txt.classList.remove('hidden'); txt.focus(); return toast('📢 Écris ton message puis retouche 📢'); }
-    socket.emit('troll_prank', { kind: k, to: sel.value, text: txt.value }, r => { if (r?.error) return toast(r.error); toast(`😂 Farce envoyée à ${r.n} troll${r.n > 1 ? 's' : ''} !`); if (k === 'shout') { txt.value = ''; txt.classList.add('hidden'); } }); };
+    socket.emit('troll_prank', { kind: k, to: sel.value, text: txt.value }, r => { if (r?.error) return toast(r.error); toast(r.test ? '🧪 Test : voilà ce que voit le troll 😂' : `😂 Farce envoyée à ${r.n} troll${r.n > 1 ? 's' : ''} !`); if (k === 'shout') { txt.value = ''; txt.classList.add('hidden'); } }); };
   return el('div', { class: 'pk-box' }, el('h4', {}, '🤡 Embêter les trolls (staff seulement)'), el('small', { class: 'help' }, 'Des petites farces sans méchanceté : elles durent quelques secondes sur l\'écran du troll.'),
     sel, el('div', { class: 'pk-grid' }, ...PRANKS.map(([k, i, t]) => el('button', { type: 'button', class: 'pk-btn', onclick: () => go(k) }, el('span', {}, i), t))), txt);
 }
@@ -1393,8 +1393,8 @@ setInterval(() => { const t = state.me?.trolledUntil || 0; if (t && t <= Date.no
   function rain(emo, n = 36, ms = 5000) { const box = el('div', { class: 'pk-rain' }); for (let i = 0; i < n; i++) box.append(el('span', { style: `left:${Math.random() * 96}%;animation-delay:${Math.random() * 1.8}s;animation-duration:${2.2 + Math.random() * 1.8}s;font-size:${22 + Math.random() * 26}px` }, Array.isArray(emo) ? emo[i % emo.length] : emo)); document.body.append(box); setTimeout(() => box.remove(), ms); }
   function big(text, cls = '', ms = 4500) { const b = el('div', { class: 'pk-big ' + cls }, text); document.body.append(b); setTimeout(() => b.remove(), ms); }
   function bodyFx(cls, ms) { if (calm()) return rain(cls === 'pk-flip' ? '🙃' : cls === 'pk-spin' ? '🌀' : '🫨', 24); document.documentElement.classList.add(cls); setTimeout(() => document.documentElement.classList.remove(cls), ms); }
-  socket.on('prank', ({ kind, text }) => {
-    if (!trolled()) return;
+  socket.on('prank', ({ kind, text, test }) => {
+    if (!trolled() && !test) return;
     ({
       duck: () => { quack(0); setTimeout(() => quack(0), 700); rain('🦆', 22); big('🦆 COIN COIN !'); },
       fart: () => { fart(); rain('💨', 18, 3500); big('💨 Prouuut… c\'était pas nous 😇'); },

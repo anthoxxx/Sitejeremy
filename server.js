@@ -3692,11 +3692,12 @@ io.on('connection', socket => {
     const u = current(); if (!isStaff(u)) return ack && ack({ error: 'Réservé au staff' });
     const name = TROLL_PRANKS[p?.kind]; if (!name) return ack && ack({ error: 'Farce inconnue' });
     if (tooMany('prank:' + uid, 12, 60000)) return ack && ack({ error: 'Doucement 😄 attends un peu avant la prochaine farce' });
-    const all = p.to === 'all', want = parseInt(p.to, 10);
-    const targets = [...online.values()].map(e => getUser(e.user.id)).filter(t => t && isTrolled(t) && (all || t.id === want));
+    const all = p.to === 'all', self = p.to === 'me', want = parseInt(p.to, 10);
+    const targets = self ? [u] : [...online.values()].map(e => getUser(e.user.id)).filter(t => t && isTrolled(t) && (all || t.id === want)); // 🧪 « moi » : le staff teste la farce sur lui-même
     if (!targets.length) return ack && ack({ error: all ? 'Aucun troll connecté en ce moment' : 'Ce troll n\'est pas connecté' });
     const text = p.kind === 'shout' ? clean(filterWords(String(p.text || '')), 80) || 'ON TE VOIT 👀' : '';
-    for (const t of targets) emitToUser(t.id, 'prank', { kind: p.kind, text });
+    for (const t of targets) emitToUser(t.id, 'prank', { kind: p.kind, text, test: self });
+    if (self) return ack && ack({ ok: true, n: 1, test: true });
     io.to('room:' + TROLL_SLUG).emit('system', { room: TROLL_SLUG, text: `${name} : ${u.username} → ${all ? 'tous les trolls' : targets[0].username} 😂` });
     ack && ack({ ok: true, n: targets.length });
   });
