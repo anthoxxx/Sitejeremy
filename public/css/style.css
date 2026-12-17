@@ -6042,10 +6042,3 @@ body.dt-open { overflow: hidden; }
 body.troll-room .main { filter: saturate(.75); }
 @keyframes trWobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .troll-rules .tr-ico { animation: none; } }
-/* 🧌 le badge Troll et le coin du staff */
-.badge.troll-badge { background: linear-gradient(135deg, #3d5a2a, #6b8f3a); color: #eaffd0; border: 1px solid #9fd46a; box-shadow: 0 0 10px rgba(140,210,90,.45); }
-.badge.troll-badge.staff { background: linear-gradient(135deg, #ff4fd8, #ffb547); color: #2a0a2a; border-color: #ffd23f; box-shadow: 0 0 10px rgba(255,79,216,.5); }
-.troll-rules.staff { background: linear-gradient(160deg, rgba(255,79,216,.22), rgba(40,14,40,.88)); border-color: rgba(255,181,71,.5); }
-.troll-rules.staff .tr-head b { color: #ffb6e6; }
-.troll-rules { flex: 0 1 auto; min-height: 96px; max-height: 40vh; max-height: 40dvh; }
-body.troll-room #messages { min-height: 70px; }

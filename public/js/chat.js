@@ -273,22 +273,11 @@ function updateReadonly() {
 document.addEventListener('viewchange', updateReadonly);
 // 🧌 Le Coin des Trolls : le règlement en grand, et le troll ne peut rien faire
 const trolled = () => (state.me?.trolledUntil || 0) > Date.now();
-const trollSlug = () => state.me?.trollKind === 'staff' ? 'trollstaff' : 'troll';
 function trollLeft() { const t = state.me?.trolledUntil || 0; if (t > 8e15) return 'jusqu\'à ce que le staff te fasse sortir'; const m = Math.max(1, Math.ceil((t - Date.now()) / 60000)); return m >= 1440 ? `encore ${Math.ceil(m / 1440)} jour(s)` : m >= 60 ? `encore ${Math.floor(m / 60)} h ${m % 60 ? String(m % 60).padStart(2, '0') : ''}`.trim() : `encore ${m} min`; }
-function trollPanel(on, staffRoom) {
+function trollPanel(on) {
   $('trollRules')?.remove(); document.body.classList.toggle('troll-room', on);
   if (!on) return;
   const me = trolled();
-  if (staffRoom) { // 🤡 la version pour rire du staff
-    const S = [['☕', 'Le café, c\'est toi qui le payes', 'Pour toute l\'équipe, pendant une semaine.'], ['🙊', 'Interdit de se plaindre', 'Bon, tu peux quand même écrire ici pour râler 😜'], ['🧹', 'Tu passes le balai dans les salons', 'Virtuellement, mais avec le sourire.'], ['🎤', 'Tu chantes au karaoké à ta sortie', 'Le choix de la chanson ne t\'appartient pas.'], ['👑', 'Le duo a toujours raison', 'Même quand il a tort.']];
-    $('messages').before(el('div', { id: 'trollRules', class: 'troll-rules staff' },
-      el('div', { class: 'tr-head' }, el('span', { class: 'tr-ico' }, '🤡'), el('div', {}, el('b', {}, 'Le Coin des Trolls du Staff'), el('small', {}, me ? 'Le duo t\'a envoyé ici… pour rire 😂' : 'Ici, le staff purge sa petite peine 😜'))),
-      me ? el('p', { class: 'tr-why' }, state.me.trollReason ? `📝 Motif officiel : ${state.me.trollReason}` : '📝 Motif officiel : trop sérieux aujourd\'hui.', el('br'), `⏳ Libération ${trollLeft()}.`) : null,
-      el('h4', {}, '📜 Le règlement très officiel du Coin'),
-      el('ol', { class: 'tr-list' }, ...S.map(([i, t, d]) => el('li', {}, el('span', { class: 'tr-i' }, i), el('div', {}, el('b', {}, t), el('small', {}, d))))),
-      el('p', { class: 'tr-end' }, me ? '😜 Tu peux écrire ici, mais pas sortir, ni faire de vocal, ni de messages privés. Courage, ça passe vite !' : '🤡 Seuls le créateur du site et DJbmwDJ76 peuvent envoyer un membre du staff ici, pour 1 heure maximum.')));
-    return;
-  }
   const R = [['🤝', 'Respecte les autres', 'Tout le monde a le droit d\'être là et d\'être bien accueilli.'], ['🚫', 'Pas d\'insultes, pas de moqueries', 'Ni sur le physique, l\'origine, la religion, la sexualité ou quoi que ce soit.'], ['🔥', 'Pas de provocations', 'On ne cherche pas la bagarre, on ne pousse pas les autres à bout.'], ['📢', 'Pas de spam ni de flood', 'Pas de messages en boucle, pas de pub, pas de majuscules partout.'], ['🔞', 'Pas de contenu choquant', 'Ni photos, ni messages déplacés, surtout sans qu\'on te le demande.'], ['🛡️', 'Écoute le staff', 'Les modérateurs sont là pour que tout le monde passe un bon moment.']];
   const box = el('div', { id: 'trollRules', class: 'troll-rules' },
     el('div', { class: 'tr-head' }, el('span', { class: 'tr-ico' }, '🧌'), el('div', {}, el('b', {}, 'Le Coin des Trolls'), el('small', {}, me ? 'Tu as été envoyé ici par le staff' : 'Les membres envoyés ici ne peuvent rien faire'))),
@@ -299,7 +288,7 @@ function trollPanel(on, staffRoom) {
   $('messages').before(box);
 }
 function joinRoom(slug) {
-  if (trolled() && slug !== trollSlug()) slug = trollSlug(); // 🧌 un troll ne va nulle part ailleurs
+  if (trolled() && slug !== 'troll') slug = 'troll'; // 🧌 un troll ne va nulle part ailleurs
   const fromRoom = state.view?.type === 'room' ? state.view.slug : (state.view ? 'pm' : null);
   socket.emit('join', slug, res => {
     if (res.error) { if (/^🔞/.test(res.error) && window.AgeCheck) return AgeCheck.open(() => joinRoom(slug)); return toast(res.error); }
@@ -314,10 +303,10 @@ function joinRoom(slug) {
     try { localStorage.setItem('lc_room', slug); } catch (e) {}
     $('headProfile').classList.add('hidden');
     setPlaceholder(`Message dans ${res.room.name}…`);
-    lockComposer(slug === 'douane' && !isStaff() && !state.me.dev ? '🔒 Seul le staff écrit ici : attends qu\'on te parle au micro 🎙️' : slug === 'troll' && trolled() && state.me.trollKind !== 'staff' ? '🧌 Au Coin des Trolls, tu ne peux pas écrire' : '');
+    lockComposer(slug === 'douane' && !isStaff() && !state.me.dev ? '🔒 Seul le staff écrit ici : attends qu\'on te parle au micro 🎙️' : slug === 'troll' && trolled() ? '🧌 Au Coin des Trolls, tu ne peux pas écrire' : '');
     $('messages').replaceChildren();
     res.history.forEach(m => addRoomMessage(m, false));
-    trollPanel(slug === 'troll' || slug === 'trollstaff', slug === 'trollstaff');
+    trollPanel(slug === 'troll');
     addSys(slug === 'patchnote' ? '📝 Toutes les nouveautés du site sont ici' : slug === 'suggestions' ? '💡 Une idée pour améliorer le site ? Écris-la ici ! Le staff lit toutes les suggestions, elles sont toujours bonnes à prendre 💜' : 'Bienvenue dans ' + res.room.name + ' ! Sois respectueux 💜');
     if (res.room.station && !Media.isPlaying(res.room.station)) addSys(`📻 Ce salon écoute ${res.room.station.name} — clique sur ${res.room.station.name} ▶ en haut pour l'écouter.`);
     scrollDown(true);
@@ -1370,15 +1359,14 @@ socket.on('connect', () => { if (state.me && !state.me.isGuest && !state.me.code
 socket.on('me_update', d => { if (state.me && d) Object.assign(state.me, d); });
 
 // 🧌 Le Coin des Trolls : on y est envoyé, on en sort
-socket.on('trolled', ({ until, reason, kind }) => {
-  state.me.trolledUntil = until; state.me.trollReason = reason || ''; state.me.trollKind = kind === 'staff' ? 'staff' : 'troll';
+socket.on('trolled', ({ until, reason }) => {
+  state.me.trolledUntil = until; state.me.trollReason = reason || '';
   document.querySelectorAll('.modal-back').forEach(m => m.remove());
   try { window.Island?.isOpen?.() && window.Island.close?.(); } catch (e) {}
-  loadRooms().catch(() => {}); joinRoom(trollSlug());
-  const st = kind === 'staff';
-  const f = el('div', { class: 'ban-flash troll-flash', role: 'alert', onclick: () => f.remove() }, el('b', {}, st ? '🤡 Direction le Coin des Trolls du Staff !' : '🧌 Direction le Coin des Trolls'), el('div', {}, st ? 'Le duo t\'a envoyé au coin… pour rire 😂 Tu ressors bientôt !' : 'Le staff t\'a envoyé au Coin des Trolls : ton comportement a dérangé les autres.'), reason ? el('div', {}, '📝 ' + reason) : null);
+  loadRooms().catch(() => {}); joinRoom('troll');
+  const f = el('div', { class: 'ban-flash troll-flash', role: 'alert', onclick: () => f.remove() }, el('b', {}, '🧌 Direction le Coin des Trolls'), el('div', {}, 'Le staff t\'a envoyé au Coin des Trolls : ton comportement a dérangé les autres.'), reason ? el('div', {}, '📝 ' + reason) : null);
   document.body.append(f); setTimeout(() => f.remove(), 9000);
 });
-function untrolledNow(msg) { const st = state.me.trollKind === 'staff'; state.me.trolledUntil = 0; state.me.trollReason = ''; state.me.trollKind = ''; loadRooms().catch(() => {}); if (state.view?.slug === 'troll' || state.view?.slug === 'trollstaff') joinRoom('general'); toast(st ? '🎉 Libéré du Coin des Trolls du Staff ! Retour au travail 😜' : msg); }
+function untrolledNow(msg) { state.me.trolledUntil = 0; state.me.trollReason = ''; loadRooms().catch(() => {}); if (state.view?.slug === 'troll') joinRoom('general'); toast(msg); }
 socket.on('untrolled', () => untrolledNow('✅ Tu es sorti du Coin des Trolls : bon retour parmi nous ! Respecte les autres 💜'));
-setInterval(() => { const t = state.me?.trolledUntil || 0; if (t && t <= Date.now()) untrolledNow('✅ Ton temps au Coin des Trolls est fini : bon retour parmi nous ! Respecte les autres 💜'); else if (t && (state.view?.slug === 'troll' || state.view?.slug === 'trollstaff')) { const w = document.querySelector('#trollRules .tr-why'); if (w && w.lastChild) w.lastChild.textContent = `⏳ Tu restes ici ${trollLeft()}.`; } }, 30000);
+setInterval(() => { const t = state.me?.trolledUntil || 0; if (t && t <= Date.now()) untrolledNow('✅ Ton temps au Coin des Trolls est fini : bon retour parmi nous ! Respecte les autres 💜'); else if (t && state.view?.slug === 'troll') { const w = document.querySelector('#trollRules .tr-why'); if (w && w.lastChild) w.lastChild.textContent = `⏳ Tu restes ici ${trollLeft()}.`; } }, 30000);

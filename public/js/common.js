@@ -435,8 +435,6 @@ window.LC = {
   badge(u) {
     // 💻 Le Développeur du site : son badge à lui, en plus de son rôle
     // 👑 Miss & Mister Paradise du mois
-    // 🧌 le statut Troll : tout le monde le voit tant que la personne est au Coin des Trolls
-    if (u.trolled) { const r = LC.badge({ ...u, trolled: '' }); const t = LC.el('span', { class: 'badge troll-badge' + (u.trolled === 'staff' ? ' staff' : ''), title: u.trolled === 'staff' ? 'Au Coin des Trolls du Staff (pour rire 😜)' : 'Au Coin des Trolls : ne respecte pas les autres' }, u.trolled === 'staff' ? '🤡 Troll du staff' : '🧌 Troll'); return r ? LC.el('span', { class: 'badge-pair' }, r, ' ', t) : t; }
     if (u.crown) { const r = LC.badge({ ...u, crown: '' }); const c = LC.el('span', { class: 'badge crown', title: u.crown === 'miss' ? 'Miss Paradise du mois' : 'Mister Paradise du mois' }, u.crown === 'miss' ? '👸 Miss' : '🤴 Mister'); return r ? LC.el('span', { class: 'badge-pair' }, r, ' ', c) : c; }
     if (u.dev) { const r = LC.badge({ ...u, dev: false }); const d = LC.el('span', { class: 'badge dev', title: 'Le développeur du site' }, '💻 ', LC.el('span', { class: 'dev-long' }, 'Développeur'), LC.el('span', { class: 'dev-short' }, 'Dev')); return r ? LC.el('span', { class: 'badge-pair' }, r, ' ', d) : d; }
     if (u.role === 'moderation') return LC.el('span', { class: 'badge moderator' }, 'Équipe');
