@@ -467,6 +467,9 @@ if (!db.prepare("SELECT 1 FROM rooms WHERE slug='troll'").get()) {
   db.prepare('INSERT INTO rooms (slug,name,description,icon,sort,members_only,created_at) VALUES (?,?,?,?,?,?,?)')
     .run('troll', 'Le Coin des Trolls', 'Ici, on réfléchit à sa façon de se comporter avec les autres 🧌', '🧌', 9999, 0, Date.now());
 }
+// 🤡 l'ancien « Coin des Trolls du Staff » (version retirée) : on le supprime s'il existe encore, et on libère ceux qui y étaient
+try { db.prepare("DELETE FROM rooms WHERE slug='trollstaff'").run(); } catch (e) {}
+try { db.prepare("UPDATE users SET troll_until=0, troll_kind='' WHERE troll_kind='staff'").run(); } catch (e) {}
 // Espace « Arc-en-ciel » : un univers bienveillant pour la communauté LGBTQ+ et ses allié·e·s
 if (!db.prepare("SELECT 1 FROM rooms WHERE slug='fierte'").get()) {
   const g = db.prepare("SELECT sort FROM rooms WHERE slug='general'").get();
