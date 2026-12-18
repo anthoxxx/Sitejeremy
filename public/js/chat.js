@@ -297,7 +297,7 @@ function trollPanel(on) {
     me ? el('p', { class: 'tr-why' }, state.me.trollReason ? `📝 Raison : ${state.me.trollReason}` : '📝 Ton comportement a dérangé les autres membres.', el('br'), `⏳ Tu restes ici ${trollLeft()}.`) : null,
     el('h4', {}, '📜 Le règlement du Paradise'),
     el('ol', { class: 'tr-list' }, ...R.map(([i, t, d]) => el('li', {}, el('span', { class: 'tr-i' }, i), el('div', {}, el('b', {}, t), el('small', {}, d))))),
-    me ? el('p', { class: 'tr-end' }, '💜 Ici, tu ne peux ni écrire, ni parler en vocal, ni envoyer de messages privés, ni aller dans les autres salons. Profite de ce moment pour réfléchir : quand tu sortiras, respecte les autres et tout ira bien.') : el('p', { class: 'tr-end' }, '🛡️ Tu vois ce salon parce que tu fais partie du staff. Pour envoyer quelqu\'un ici ou l\'en sortir : touche son pseudo → 🧌 Coin des Trolls.'));
+    me ? el('p', { class: 'tr-end' }, '💜 Ici, tu ne peux ni écrire, ni parler en vocal, ni envoyer de messages privés, ni aller dans les autres salons. Profite de ce moment pour réfléchir : quand tu sortiras, respecte les autres et tout ira bien.') : el('p', { class: 'tr-end' }, '🛡️ Tu vois ce salon parce que tu fais partie du staff. Seuls les super-admins peuvent envoyer quelqu\'un ici ou l\'en sortir, même s\'il est déconnecté : touche son pseudo → 🧌 Coin des Trolls.'));
   $('messages').before(box);
 }
 function joinRoom(slug) {

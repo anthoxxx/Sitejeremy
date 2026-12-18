@@ -2591,7 +2591,8 @@ admin.post('/users/:id/mute', (req, res) => {
 admin.post('/users/:id/troll', (req, res) => {
   const target = getUser(req.params.id);
   if (!target) return res.status(404).json({ error: 'Membre introuvable' });
-  if (!canModerate(req.user, target) || isStaff(target)) return res.status(403).json({ error: 'Action non autorisée' });
+  if (req.user.role !== 'superadmin') return res.status(403).json({ error: '🧌 Seuls les super-admins peuvent envoyer quelqu\'un au Coin des Trolls' });
+  if (isStaff(target)) return res.status(403).json({ error: 'On ne peut pas envoyer un membre du staff au Coin des Trolls' });
   const m = parseInt(req.body.minutes, 10) || 0, reason = clean(req.body.reason, 200);
   const until = m < 0 ? TROLL_FOREVER : m > 0 ? now() + Math.min(m, 525600) * 60000 : 0;
   const was = isTrolled(target);

@@ -357,7 +357,7 @@ window.LC = {
     const isMod = me.role === 'moderator';
     const L = LC.MOD_LEVELS[me.modLevel || 1];
     const label = (t, min) => ({ kick: '👢 Expulser', exclusion: '🚪 Exclure', ban: '⛔ Bannir' }[t]) + (t === 'kick' && !min ? ' (peut revenir)' : ' ' + LC.dur(min));
-    const TYPES = [['warn', '⚠️ Avertir'], ['mute', '🔇 Rendre muet'], ['troll', '🧌 Coin des Trolls'],
+    const TYPES = [['warn', '⚠️ Avertir'], ['mute', '🔇 Rendre muet'], ...(me.role === 'superadmin' && !['admin', 'superadmin', 'moderator'].includes(u.role) ? [['troll', '🧌 Coin des Trolls']] : []),
       ...(isMod ? ['kick', 'exclusion', 'ban'].map(t => [t, label(t, L[t])]) : [['kick', '👢 Expulser'], ['exclusion', '🚪 Exclure'], ['ban', '⛔ Bannir']])];
     const QUICK = ['Insultes', 'Spam / flood', 'Harcèlement', 'Contenu inapproprié', 'Pseudo inapproprié', 'Publicité', 'Non-respect des règles'];
     const CHOICES = {
