@@ -6067,3 +6067,8 @@ html.pk-spin body { animation: pkSpin 2s ease-in-out 2; }
 html.pk-shake body { animation: pkShake .18s linear infinite; }
 @keyframes pkSpin { to { transform: rotate(360deg); } }
 @keyframes pkShake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-6px, 3px); } 50% { transform: translate(5px, -4px); } 75% { transform: translate(-3px, -3px); } }
+/* 🧌 un troll ne peut rien toucher : seulement lire le règlement, faire défiler les messages et se déconnecter */
+body.trolled * { pointer-events: none !important; }
+body.trolled #trollRules, body.trolled #trollRules *, body.trolled #messages, body.trolled #messages *, body.trolled .toast, body.trolled .troll-flash { pointer-events: auto !important; }
+body.trolled .bnav, body.trolled #rstories, body.trolled .room-head .head-actions, body.trolled #composer { opacity: .35; filter: grayscale(1); }
+.tr-logout { margin-top: 10px; pointer-events: auto !important; }

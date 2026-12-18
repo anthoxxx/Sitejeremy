@@ -287,7 +287,7 @@ function prankPanel() {
     sel, el('div', { class: 'pk-grid' }, ...PRANKS.map(([k, i, t]) => el('button', { type: 'button', class: 'pk-btn', onclick: () => go(k) }, el('span', {}, i), t))), txt);
 }
 function trollPanel(on) {
-  $('trollRules')?.remove(); document.body.classList.toggle('troll-room', on);
+  $('trollRules')?.remove(); document.body.classList.toggle('troll-room', on); document.body.classList.toggle('trolled', on && trolled());
   if (!on) return;
   const me = trolled();
   const R = [['🤝', 'Respecte les autres', 'Tout le monde a le droit d\'être là et d\'être bien accueilli.'], ['🚫', 'Pas d\'insultes, pas de moqueries', 'Ni sur le physique, l\'origine, la religion, la sexualité ou quoi que ce soit.'], ['🔥', 'Pas de provocations', 'On ne cherche pas la bagarre, on ne pousse pas les autres à bout.'], ['📢', 'Pas de spam ni de flood', 'Pas de messages en boucle, pas de pub, pas de majuscules partout.'], ['🔞', 'Pas de contenu choquant', 'Ni photos, ni messages déplacés, surtout sans qu\'on te le demande.'], ['🛡️', 'Écoute le staff', 'Les modérateurs sont là pour que tout le monde passe un bon moment.']];
@@ -297,7 +297,8 @@ function trollPanel(on) {
     me ? el('p', { class: 'tr-why' }, state.me.trollReason ? `📝 Raison : ${state.me.trollReason}` : '📝 Ton comportement a dérangé les autres membres.', el('br'), `⏳ Tu restes ici ${trollLeft()}.`) : null,
     el('h4', {}, '📜 Le règlement du Paradise'),
     el('ol', { class: 'tr-list' }, ...R.map(([i, t, d]) => el('li', {}, el('span', { class: 'tr-i' }, i), el('div', {}, el('b', {}, t), el('small', {}, d))))),
-    me ? el('p', { class: 'tr-end' }, '💜 Ici, tu ne peux ni écrire, ni parler en vocal, ni envoyer de messages privés, ni aller dans les autres salons. Profite de ce moment pour réfléchir : quand tu sortiras, respecte les autres et tout ira bien.') : el('p', { class: 'tr-end' }, '🛡️ Tu vois ce salon parce que tu fais partie du staff. Seuls les super-admins peuvent envoyer quelqu\'un ici ou l\'en sortir, même s\'il est déconnecté : touche son pseudo → 🧌 Coin des Trolls.'));
+    me ? el('button', { type: 'button', class: 'btn btn-ghost btn-sm tr-logout', onclick: () => logout() }, '🚪 Me déconnecter') : null,
+    me ? el('p', { class: 'tr-end' }, '💜 Tu es bloqué de A à Z : tu ne peux ni écrire, ni parler en vocal, ni mettre ta caméra, ni appeler, ni jouer, ni envoyer de messages privés, ni aller dans les autres salons. Profite de ce moment pour réfléchir : quand tu sortiras, respecte les autres et tout ira bien.') : el('p', { class: 'tr-end' }, '🛡️ Tu vois ce salon parce que tu fais partie du staff. Seuls les super-admins peuvent envoyer quelqu\'un ici ou l\'en sortir, même s\'il est déconnecté : touche son pseudo → 🧌 Coin des Trolls.'));
   $('messages').before(box);
 }
 function joinRoom(slug) {
@@ -1378,9 +1379,10 @@ socket.on('trolled', ({ until, reason }) => {
   try { window.Island?.isOpen?.() && window.Island.close?.(); } catch (e) {}
   loadRooms().catch(() => {}); joinRoom('troll');
   const f = el('div', { class: 'ban-flash troll-flash', role: 'alert', onclick: () => f.remove() }, el('b', {}, '🧌 Direction le Coin des Trolls'), el('div', {}, 'Le staff t\'a envoyé au Coin des Trolls : ton comportement a dérangé les autres.'), reason ? el('div', {}, '📝 ' + reason) : null);
-  document.body.append(f); setTimeout(() => f.remove(), 9000);
+  document.body.append(f);
+  setTimeout(() => location.reload(), 3500); // on recharge : caméra, vocal, appels et lives coupés net
 });
-function untrolledNow(msg) { state.me.trolledUntil = 0; state.me.trollReason = ''; loadRooms().catch(() => {}); if (state.view?.slug === 'troll') joinRoom('general'); toast(msg); }
+function untrolledNow(msg) { document.body.classList.remove('trolled'); state.me.trolledUntil = 0; state.me.trollReason = ''; loadRooms().catch(() => {}); if (state.view?.slug === 'troll') joinRoom('general'); toast(msg); }
 socket.on('untrolled', () => untrolledNow('✅ Tu es sorti du Coin des Trolls : bon retour parmi nous ! Respecte les autres 💜'));
 setInterval(() => { const t = state.me?.trolledUntil || 0; if (t && t <= Date.now()) untrolledNow('✅ Ton temps au Coin des Trolls est fini : bon retour parmi nous ! Respecte les autres 💜'); else if (t && state.view?.slug === 'troll') { const w = document.querySelector('#trollRules .tr-why'); if (w && w.lastChild) w.lastChild.textContent = `⏳ Tu restes ici ${trollLeft()}.`; } }, 30000);
 

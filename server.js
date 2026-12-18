@@ -301,8 +301,11 @@ function auth(req, res, next) {
   const ev = identGate(req, u);
   if (ev) return res.status(403).json({ error: ev });
   req.user = u;
+  // 🧌 un troll est bloqué de A à Z : il peut regarder, mais aucune action (sauf se déconnecter)
+  if (req.method !== 'GET' && isTrolled(u) && !TROLL_API_OK.test(req.originalUrl)) return res.status(403).json({ error: TROLL_BLOCK });
   next();
 }
+const TROLL_API_OK = /^\/api\/(logout|visit)\b/;
 // requireRole('admin') laisse aussi passer les rôles au-dessus (super-admin)
 const requireRole = (...roles) => (req, res, next) =>
   rank(req.user) >= Math.min(...roles.map(r => ROLES.indexOf(r))) ? next() : res.status(403).json({ error: 'Accès refusé' });
@@ -1354,6 +1357,8 @@ try { if (!db.prepare('PRAGMA table_info(users)').all().some(x => x.name === 'tr
 const TROLL_SLUG = 'troll', TROLL_FOREVER = 8.64e15;
 const isTrolled = u => !!u && !isStaff(u) && (u.troll_until || 0) > Date.now();
 const TROLL_PRANKS = { duck: '🦆 Coin-coin', fart: '💨 Prout', poop: '💩 Pluie de cacas', flip: '🙃 Écran à l\'envers', spin: '🌀 Le tournis', shake: '🫨 Tremblement de terre', eyes: '👀 On te surveille', clown: '🤡 Pluie de clowns', shout: '📢 Message géant' };
+const TROLL_BLOCK = '🧌 Tu es au Coin des Trolls : tu es bloqué, tu ne peux rien faire pour le moment.';
+const TROLL_SOCKET_OK = new Set(['join', 'idle', 'presence_set', 'pm_read', 'event_refresh']); // le strict minimum pour rester connecté au Coin
 const TROLL_MSG = '🧌 Tu es au Coin des Trolls : tu ne peux aller nulle part ailleurs pour le moment. Lis le règlement et patiente.';
 const NOT_VERIFIED = '🛂 Passe d\'abord par la Douane : un super-admin doit valider ta voix 🎙️ et ta caméra 📷.';
 function roomAccess(user, room) {
@@ -3627,6 +3632,11 @@ io.on('connection', socket => {
   const uid = socket.data.userId;
   let entry = online.get(uid);
   socket.data.staff = isStaff(getUser(uid));
+  // 🧌 un troll ne peut rien faire : toutes les actions en direct sont refusées (écrire, vocal, caméra, appels, jeux, Ville, lives…)
+  socket.use(([ev, ...args], next) => {
+    if (TROLL_SOCKET_OK.has(ev) || !isTrolled(getUser(uid))) return next();
+    const ack = args[args.length - 1]; if (typeof ack === 'function') try { ack({ error: TROLL_BLOCK }); } catch (e) {}
+  });
   if (!entry) {
     const u0 = getUser(uid);
     entry = { user: u0, sockets: new Set(), room: null, ghost: !!(u0.ghost && u0.role === 'superadmin'), ghostAnon: !!u0.ghost_anon };
