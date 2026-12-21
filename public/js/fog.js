@@ -31,10 +31,20 @@ const RoomFog = (() => {
   const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
   let running = null;
+  // (indépendant des « Effets de fête » : couper la neige ne coupe plus le brouillard)
+  const calm = () => { try { if (localStorage.getItem('lc_fog') === '1') return false; } catch (e) {} return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  // téléphone réglé sur « réduire les animations » : un simple fondu de la couleur du salon, sans tourbillon
+  function soft(colors) {
+    const d = document.createElement('div'); d.className = 'room-fog room-fog-soft';
+    d.style.background = colors.length > 1 ? `linear-gradient(135deg, ${colors.map(c => hexA(c, .55)).join(', ')})` : `radial-gradient(circle at 50% 50%, ${hexA(colors[0], .55)}, ${hexA(shade(colors[0], .35), .7)})`;
+    document.body.append(d); setTimeout(() => d.remove(), 900);
+  }
   function play(slug) {
-    if (!LC.fxEnabled() || document.visibilityState !== 'visible') return;
+    try { if (localStorage.getItem('lc_fog') === '0') return; } catch (e) {}
+    if (document.visibilityState !== 'visible') return;
     if (running) running.stop();
     const colors = COLORS[slug] || DEFAULT;
+    if (calm()) return soft(colors);
     const cv = document.createElement('canvas');
     cv.className = 'room-fog';
     const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
