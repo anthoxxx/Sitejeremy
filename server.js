@@ -1,5 +1,8 @@
 // The Paradise — serveur principal (Express + Socket.io)
 const path = require('path');
+// 🛟 filet de sécurité : une erreur imprévue dans une action (jeu, vocal…) est notée dans le journal, sans faire tomber tout le site
+process.on('uncaughtException', e => { console.error('⚠️ Erreur imprévue (le site continue) :', e && e.stack || e); });
+process.on('unhandledRejection', e => { console.error('⚠️ Promesse rejetée (le site continue) :', e && e.stack || e); });
 const http = require('http');
 const crypto = require('crypto');
 const express = require('express');
@@ -1358,7 +1361,7 @@ const TROLL_SLUG = 'troll', TROLL_FOREVER = 8.64e15;
 const isTrolled = u => !!u && !isStaff(u) && (u.troll_until || 0) > Date.now();
 const TROLL_PRANKS = { duck: '🦆 Coin-coin', fart: '💨 Prout', poop: '💩 Pluie de cacas', flip: '🙃 Écran à l\'envers', spin: '🌀 Le tournis', shake: '🫨 Tremblement de terre', eyes: '👀 On te surveille', clown: '🤡 Pluie de clowns', shout: '📢 Message géant' };
 const TROLL_BLOCK = '🧌 Tu es au Coin des Trolls : tu es bloqué, tu ne peux rien faire pour le moment.';
-const TROLL_SOCKET_OK = new Set(['join', 'idle', 'presence_set', 'pm_read', 'event_refresh']); // le strict minimum pour rester connecté au Coin
+const TROLL_SOCKET_OK = new Set(['join', 'idle', 'presence_set', 'pm_read', 'event_refresh', 'voice_leave', 'call_end', 'call_decline', 'live_leave', 'island_leave', 'pv_leave', 'game_leave']); // + pouvoir quitter ce qu'il faisait // le strict minimum pour rester connecté au Coin
 const TROLL_MSG = '🧌 Tu es au Coin des Trolls : tu ne peux aller nulle part ailleurs pour le moment. Lis le règlement et patiente.';
 const NOT_VERIFIED = '🛂 Passe d\'abord par la Douane : un super-admin doit valider ta voix 🎙️ et ta caméra 📷.';
 function roomAccess(user, room) {

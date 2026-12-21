@@ -22,12 +22,17 @@ const Shield = (() => {
   const show = (ms = 1800) => { if (free()) return; if (!box) { box = el('div', { class: 'sc-shield' }, el('div', {}, el('b', {}, '🔒 Capture d\'écran bloquée'), el('small', {}, 'Le contenu de The Paradise est protégé'))); document.body.append(box); } box.classList.add('on'); clearTimeout(tm); if (ms) tm = setTimeout(() => box.classList.remove('on'), ms); };
   const hide = () => { clearTimeout(tm); box?.classList.remove('on'); };
   const wipe = () => { if (free()) return; try { navigator.clipboard?.writeText?.('🔒 Capture bloquée par The Paradise').catch(() => {}); } catch (e) {} };
-  // le site se floute quand la fenêtre perd la main (outil capture d'écran, enregistreur…) et redevient net quand on revient
-  // (sauf si on vient juste de cliquer dans une vidéo YouTube intégrée : la page reste nette)
-  addEventListener('blur', () => setTimeout(() => { if (!free() && document.activeElement?.tagName !== 'IFRAME') document.body.classList.add('sc-blur'); }, 0));
-  setInterval(() => document.body.classList.toggle('sc-admin', free()), 2000);
-  addEventListener('focus', () => document.body.classList.remove('sc-blur'));
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !free()) document.body.classList.add('sc-blur'); else if (!document.hidden && document.hasFocus()) document.body.classList.remove('sc-blur'); });
+  // le site se floute quand la fenêtre perd la main (outil capture d'écran, enregistreur…) et redevient net dès qu'on revient.
+  // Sur téléphone et tablette, on ne floute que quand l'appli passe en arrière-plan (un site ne peut pas bloquer les captures du téléphone).
+  // On enlève le flou au moindre signe de retour (toucher, souris, clavier, retour sur l'onglet) : personne ne doit rester coincé derrière.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const unblur = () => document.body.classList.remove('sc-blur');
+  const inFrame = () => document.activeElement?.tagName === 'IFRAME';
+  addEventListener('blur', () => setTimeout(() => { if (!free() && !touch && !inFrame() && !document.hasFocus()) document.body.classList.add('sc-blur'); }, 120));
+  setInterval(() => { document.body.classList.toggle('sc-admin', free()); if (document.body.classList.contains('sc-blur') && !document.hidden && (document.hasFocus() || inFrame() || touch)) unblur(); }, 1000);
+  addEventListener('focus', unblur);
+  for (const ev of ['pointerdown', 'pointermove', 'touchstart', 'keydown', 'wheel', 'pageshow']) addEventListener(ev, unblur, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!free()) document.body.classList.add('sc-blur'); } else setTimeout(unblur, 150); });
   // pas de clic droit « Enregistrer l'image » ni de glisser-déposer sur les photos et les vidéos
   document.addEventListener('contextmenu', e => { if (!free() && e.target.closest?.('img, video, canvas')) e.preventDefault(); });
   document.addEventListener('dragstart', e => { if (!free() && e.target.closest?.('img, video')) e.preventDefault(); });

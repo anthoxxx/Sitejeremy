@@ -78,10 +78,15 @@ const Voice = {
       }
     }
     if (!this.ice) {
-      try { this.ice = (await api('/api/ice')).iceServers; } catch (e) { this.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
+      try { this.ice = (await Promise.race([api('/api/ice'), new Promise((_, no) => setTimeout(() => no(new Error('lent')), 6000))])).iceServers; } catch (e) { this.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
     }
     const slug = state.view?.slug;
+    // ⏱️ si le serveur ne répond pas (connexion qui saute), on ne reste pas coincé sur « connexion au vocal… »
+    let answered = false;
+    const guard = setTimeout(() => { if (answered) return; answered = true; this.joining = false; this.stopLocal(); renderVoice(); toast('🎤 Le vocal ne répond pas : vérifie ta connexion et réessaie'); socket.emit('voice_leave'); }, 12000);
     socket.emit('voice_join', ghost ? { listen: true, ghost: true } : listen ? { listen: true } : null, res => {
+      if (answered) { if (res && !res.error) socket.emit('voice_leave'); return; } // réponse trop tardive : on ressort proprement
+      answered = true; clearTimeout(guard);
       this.joining = false;
       if (!res || res.error) { this.stopLocal(); renderVoice(); return res?.needVoice ? askVerify('voice') : toast(res ? res.error : 'Erreur vocal'); }
       this.slug = slug;
