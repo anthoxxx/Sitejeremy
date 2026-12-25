@@ -724,6 +724,7 @@ app.post('/api/register/google', vpnGuard, (req, res) => {
   { const c = Ident.fromReq(req); Ident.trace(info.lastInsertRowid, c); Ident.hint(c, getUser(info.lastInsertRowid)); }
   shieldAfterSignup(req, info.lastInsertRowid);
   for (const a of db.prepare("SELECT id FROM users WHERE role IN ('admin','superadmin') AND id<>?").all(info.lastInsertRowid)) notify(a.id, { type: 'new_member', icon: '🆕', title: `Nouveau membre (Google) : ${username}`, text: `${parseInt(req.body.age, 10)} ans${req.body.city ? ' · ' + clean(req.body.city, 40) : ''}`, data: { userId: info.lastInsertRowid } });
+  signupMailAlert(info.lastInsertRowid, 'Google');
   log(getUser(info.lastInsertRowid), 'register', `Inscription avec Google (${GENDER_FR[req.body.gender] || 'Autre'}, ${parseInt(req.body.age, 10)} ans)`, { ip: req.ip });
   res.json({ user: publicUser(getUser(info.lastInsertRowid)) });
 });
@@ -775,6 +776,7 @@ app.post('/api/register', vpnGuard, (req, res) => {
   { const c = Ident.fromReq(req); Ident.trace(info.lastInsertRowid, c); Ident.hint(c, getUser(info.lastInsertRowid)); }
   shieldAfterSignup(req, info.lastInsertRowid);
   for (const a of db.prepare("SELECT id FROM users WHERE role IN ('admin','superadmin') AND id<>?").all(info.lastInsertRowid)) notify(a.id, { type: 'new_member', icon: '🆕', title: `Nouveau membre : ${username}`, text: `${parseInt(req.body.age, 10)} ans${req.body.city ? ' · ' + clean(req.body.city, 40) : ''}`, data: { userId: info.lastInsertRowid } });
+  signupMailAlert(info.lastInsertRowid, '');
   log(getUser(info.lastInsertRowid), 'register', `Inscription (${GENDER_FR[req.body.gender] || 'Autre'}, ${parseInt(req.body.age, 10)} ans${req.body.city ? ', ' + clean(req.body.city, 40) : ''})`, { ip: req.ip });
   if (role === 'superadmin') log(null, 'admin_auto', `${username} est devenu super-administrateur`);
   res.json({ user: publicUser(getUser(info.lastInsertRowid)) });
@@ -3281,6 +3283,32 @@ var Outfits = require('./outfits')({ db, coins: Coins, onChange: uid => { try { 
 Outfits.routes(app, auth);
 // 🔑 Mot de passe oublié (lien par e-mail, ou demande à l'équipe)
 const PassReset = require('./passreset')({ db, bcrypt, getUser: id => getUser(id), getUserByName: n => getUserByName(n), tooMany: (...a) => tooMany(...a), emitToStaff: (...a) => emitToStaff(...a), log: (...a) => log(...a), createSession: (...a) => createSession(...a), publicUser: u => publicUser(u), isSuper: u => isSuper(u), rank: u => rank(u), banBlock: u => banBlock(u) });
+// 📧 Nouvel inscrit alors qu'aucun membre du staff n'est connecté : un e-mail part sur la boîte du site (1 e-mail max toutes les 15 min, qui regroupe les inscrits)
+const SIGNUP_MAIL_TO = () => process.env.STAFF_ALERT_EMAIL || 'theparadise.js@gmail.com', SIGNUP_MAIL_GAP = 15 * 60 * 1000;
+const signupQueue = []; let signupLastMail = 0, signupTimer = null;
+const staffOnline = () => [...online.values()].some(e => e.user && isStaff(getUser(e.user.id) || e.user));
+function signupMailAlert(uid, via) {
+  const u = getUser(uid);
+  if (!u || u.is_guest || staffOnline()) return;
+  signupQueue.push({ name: u.username, age: u.age, city: u.city || '', via, at: now() });
+  if (!signupTimer) signupTimer = setTimeout(flushSignupMail, Math.max(3000, signupLastMail + SIGNUP_MAIL_GAP - now()));
+}
+function flushSignupMail() {
+  signupTimer = null;
+  const list = signupQueue.splice(0);
+  if (!list.length || staffOnline()) return; // quelqu'un du staff s'est connecté entre-temps : il a l'alerte sur le site
+  signupLastMail = now();
+  const site = getSettings().siteName || 'The Paradise';
+  const hm = t => new Date(t).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+  const lines = list.map(x => `• ${x.name} (${x.age} ans${x.city ? ', ' + x.city : ''}${x.via ? ', ' + x.via : ''}) à ${hm(x.at)}`);
+  const subject = list.length === 1 ? `🆕 ${list[0].name} vient de s'inscrire sur ${site}` : `🆕 ${list.length} nouveaux inscrits sur ${site}`;
+  const text = `Aucun membre du staff n'est connecté en ce moment.\n\n${lines.join('\n')}\n\n${customsOn() ? (list.length === 1 ? 'Il attend sa vérification' : 'Ils attendent leur vérification') + ' dans le salon Vérification 🛂.\n\n' : ''}https://theparadise.fr/chat.html`;
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const html = esc(text).replace(/\n/g, '<br>');
+  if (process.env.MAIL_LOG === '1' && process.env.NODE_ENV !== 'production') return console.log(`📧 [MAIL_LOG] à ${SIGNUP_MAIL_TO()} : ${subject}\n${text}`);
+  if (!PassReset.mailOn()) return console.error('📧 alerte inscription : envoi d\'e-mails pas réglé sur Render');
+  PassReset.sendMail(SIGNUP_MAIL_TO(), subject, html, text).catch(() => {});
+}
 var EmailCode = require('./emailcode')({ app, auth, db, getUser: id => getUser(id), sendMail: (...a) => PassReset.sendMail(...a), mailOn: () => PassReset.mailOn(), cleanEmail: e => cleanEmail(e), tooMany: (...a) => tooMany(...a), refresh: id => { const u = getUser(id); if (u) refreshOnline(u); } }); // 🔞 la vérification par e-mail (code à 4 chiffres)
 PassReset.routes(app, admin, requireRole);
 // ✈️ Le vol pour The Paradise à la connexion (la personne écrit elle-même sa ville, pas de géolocalisation)
