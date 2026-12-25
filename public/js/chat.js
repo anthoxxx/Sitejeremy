@@ -176,13 +176,13 @@ const NEON = { general: 'red', suggestions: 'orange', thevoice: 'red', rencontre
 const GOLD_LOGO = new Set(['paroles', 'motdor']);
 const GAME_ROOMS = new Set(['roue', 'blindtest', 'sommet', 'paroles', 'motdor', 'bingo']);
 // entrer dans un salon (en vérifiant douane, membres, -18) : utilisé par la liste ☰ et par les bulles du haut
-function roomLocked(r) { const customsLock = needsCustoms() && r.slug !== 'douane'; return { customsLock, locked: (r.membersOnly && state.me.isGuest) || customsLock }; }
+function roomLocked(r) { const customsLock = needsCustoms() && r.slug !== 'douane' && !visitOk(r.slug); return { customsLock, locked: (r.membersOnly && state.me.isGuest) || customsLock }; }
 function roomClick(r) {
   const { customsLock, locked } = roomLocked(r);
   return customsLock ? toast('🛂 Passe d\'abord par la Douane : un membre du staff va te vérifier') : locked ? toast('🔒 Salon réservé aux membres inscrits') : r.adult && !state.me.adultOk && !isStaff() && r.ownerId !== state.me.id ? window.AgeCheck?.open(() => joinRoom(r.slug)) : joinRoom(r.slug);
 }
 function roomItem(r, counts) {
-  const customsLock = needsCustoms() && r.slug !== 'douane';
+  const customsLock = needsCustoms() && r.slug !== 'douane' && !visitOk(r.slug);
   const locked = (r.membersOnly && state.me.isGuest) || customsLock;
   const v = (state.voice.get(r.slug) || []).filter(p => !p.listener).length;
   return el('div', {
@@ -332,8 +332,10 @@ function joinRoom(slug) {
 }
 // La personne doit-elle passer par la douane ?
 const needsCustoms = () => !!(state.customs?.enabled && state.me && !state.me.verified && !isStaff());
+// 👀 visite de jour (6h → minuit) : un nouveau pas encore vérifié peut écrire dans le Général, sans micro
+const visitOk = slug => slug === 'general' && !!state.customs?.dayVisit && !state.me?.refused;
 function joinDefaultRoom() {
-  if (needsCustoms()) return joinRoom('douane');
+  if (needsCustoms()) return joinRoom(visitOk('general') && state.rooms.some(r => r.slug === 'general') ? 'general' : 'douane');
   const r = state.rooms.find(x => !x.ownerId && x.slug !== 'douane' && x.slug !== 'patchnote' && !(x.membersOnly && state.me.isGuest)) || state.rooms[0];
   if (r) joinRoom(r.slug);
 }
@@ -1013,7 +1015,7 @@ socket.on('hello', async ({ user, announcement, ghost, ghostAnon }) => {
   try { slug = slug || localStorage.getItem('lc_room'); } catch (e) {}
   Media.load();
   if (!user.isGuest && !user.code) requireCode();
-  if (needsCustoms() || slug === 'douane' && !state.customs?.enabled) return joinDefaultRoom();
+  if ((needsCustoms() && !visitOk(slug)) || slug === 'douane' && !state.customs?.enabled) return joinDefaultRoom();
   if (!state.rooms.find(r => r.slug === slug && !(r.membersOnly && user.isGuest))) return joinDefaultRoom();
   joinRoom(slug);
 });
@@ -1124,7 +1126,7 @@ socket.on('room_deleted', ({ slug }) => {
 });
 socket.on('room_ejected', ({ slug, reason }) => {
   if (Voice.slug === slug) { Voice.leave(false); if (state.view?.slug !== slug) toast('🎙️ ' + (reason || 'Tu as quitté le vocal')); }
-  if (state.view?.slug === slug) { state.view = null; state.currentRoom = null; joinDefaultRoom(); }
+  if (state.view?.slug === slug) { if (reason) toast(reason); state.view = null; state.currentRoom = null; joinDefaultRoom(); }
 });
 // L'invitation arrive aussi comme notification (voir notifications.js)
 socket.on('room_invite', () => loadRooms());
@@ -1287,6 +1289,11 @@ function renderCustoms() {
       el('div', { style: 'flex:1;min-width:0' }, el('b', {}, `Douane ${c.open ? 'ouverte' : 'fermée'}`),
         el('div', { class: 'help' }, waiting ? `${waiting} personne(s) attendent. ${isSuperMe() ? 'Fais-les venir au vocal avec la caméra, puis valide 🎙️ la voix et 📷 la caméra à côté de leur pseudo (les deux sont nécessaires), ou ❌ pour refuser.' : 'Seul un super-admin peut les valider.'}` : 'Personne n\'attend pour le moment.')),
       el('button', { class: 'btn btn-sm ' + (c.open ? 'btn-danger' : 'btn-primary'), onclick: () => setCustomsOpen(!c.open) }, c.open ? '🔒 Fermer la douane' : '🔓 Ouvrir la douane'));
+  } else if (!state.me.refused && c.dayVisit && state.currentRoom?.slug === 'general') {
+    b.replaceChildren(el('span', { class: 'ghost-ico' }, '👀'),
+      el('div', { style: 'flex:1;min-width:0' }, el('b', {}, 'Tu visites le site'),
+        el('div', { class: 'help' }, 'Tu n\'es pas encore vérifié : tu peux écrire ici dans le salon Général, sans micro, jusqu\'à minuit. Pour tout débloquer (salons, micro, messages privés), passe au ',
+          el('a', { href: '#', onclick: e => { e.preventDefault(); joinRoom('douane'); } }, 'salon Vérification 🛂'), '.')));
   } else {
     b.replaceChildren(el('span', { class: 'ghost-ico' }, '🛂'),
       el('div', { style: 'flex:1;min-width:0' }, el('b', {}, state.me.refused ? '❌ Ta demande a été refusée' : c.open ? 'Bienvenue à la douane !' : 'La douane est fermée pour le moment'),
@@ -1296,7 +1303,8 @@ function renderCustoms() {
           ? 'Un super-admin a refusé ton accès : tu n\'as aucun rôle et tu ne peux pas écrire pour le moment.'
           : c.open
             ? `Rejoins le vocal 🎙️ de la douane avec ta caméra 📷 allumée : un super-admin valide ta voix puis ta caméra. Il faut les deux badges pour accéder au site. Tes badges : 🎙️ ${state.me.voiceOk ? '✅' : '⏳'} · 📷 ${state.me.camOk ? '✅' : '⏳'}`
-            : 'Un membre du staff va bientôt l\'ouvrir. Reste ici, tu pourras écrire dès qu\'elle sera ouverte.')));
+            : 'Un membre du staff va bientôt l\'ouvrir. Reste ici, tu pourras écrire dès qu\'elle sera ouverte.'),
+        !state.me.refused ? el('div', { class: 'help' }, c.dayVisit ? el('span', {}, '☀️ En attendant, tu peux discuter dans le ', el('a', { href: '#', onclick: e => { e.preventDefault(); joinRoom('general'); } }, 'salon Général'), ' (sans micro) jusqu\'à minuit.') : '🌙 De minuit à 6h, tu restes ici. Le salon Général rouvre pour toi à 6h.') : null));
   }
   renderMuteBanner();
 }

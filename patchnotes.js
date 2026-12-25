@@ -409,4 +409,16 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 176,
+    date: '2026-12-25',
+    title: '👀 Les nouveaux peuvent visiter le site',
+    added: [
+      '☀️ De 6h à minuit, un nouveau membre pas encore vérifié n\'est plus bloqué dans le salon Vérification : il peut visiter le site et écrire dans le salon Général pour faire connaissance',
+      '🔒 En attendant sa vérification, il n\'a pas le micro, pas la caméra, pas les messages privés, et n\'a pas accès aux autres salons',
+      '🌙 De minuit à 6h (heure de France), les nouveaux restent dans le salon Vérification. À minuit, ceux qui sont dans le Général y retournent automatiquement',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];

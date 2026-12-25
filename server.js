@@ -1364,6 +1364,13 @@ const TROLL_BLOCK = '🧌 Tu es au Coin des Trolls : tu es bloqué, tu ne peux r
 const TROLL_SOCKET_OK = new Set(['join', 'idle', 'presence_set', 'pm_read', 'event_refresh', 'voice_leave', 'call_end', 'call_decline', 'live_leave', 'island_leave', 'pv_leave', 'game_leave']); // + pouvoir quitter ce qu'il faisait // le strict minimum pour rester connecté au Coin
 const TROLL_MSG = '🧌 Tu es au Coin des Trolls : tu ne peux aller nulle part ailleurs pour le moment. Lis le règlement et patiente.';
 const NOT_VERIFIED = '🛂 Passe d\'abord par la Douane : un super-admin doit valider ta voix 🎙️ et ta caméra 📷.';
+// 👀 Visite de jour : de 6h à minuit (heure de France), un nouveau pas encore vérifié peut écrire dans le salon Général (sans micro).
+// De minuit à 6h, l'équipe dort : il reste dans le salon Vérification seulement.
+const VISIT_ROOM = 'general', NIGHT_END = 6;
+const parisHour = () => process.env.TEST_PARIS_HOUR ? +process.env.TEST_PARIS_HOUR : parseInt(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }), 10) % 24;
+const dayVisitOpen = () => customsOn() && parisHour() >= NIGHT_END;
+const canVisit = (u, room) => !!u && !!room && room.slug === VISIT_ROOM && !isVerified(u) && !u.refused && dayVisitOpen();
+const NIGHT_LOCK = '🌙 De minuit à 6h, les nouveaux restent dans le salon Vérification. Le salon Général rouvre pour toi à 6h !';
 function roomAccess(user, room) {
   if (!room) return 'Salon introuvable';
   if (room.slug === TROLL_SLUG) return isStaff(user) || isTrolled(user) ? null : 'Salon introuvable'; // 🧌 caché pour tout le monde sauf le staff et les trolls
@@ -1371,7 +1378,7 @@ function roomAccess(user, room) {
   if (room.slug === 'douane' && !customsOn() && !mediaVerifyOn() && !isStaff(user)) return 'Ce salon est fermé';
   // ✅ une fois vérifié, on ne retourne plus dans le salon Vérification (sauf le staff et le développeur)
   if (room.slug === 'douane' && !isStaff(user) && !user.is_dev && fullyVerified(user)) return '✅ Tu es déjà vérifié : le salon Vérification est seulement pour les nouveaux';
-  if (!isVerified(user) && room.slug !== 'douane') return NOT_VERIFIED;
+  if (!isVerified(user) && room.slug !== 'douane' && !canVisit(user, room)) return room.slug === VISIT_ROOM && customsOn() && !user.refused ? NIGHT_LOCK : NOT_VERIFIED;
   if (isStaff(user) || room.owner_id === user.id || isRoomManager(room.id, user.id)) return null;
   if (room.adult && !(user.email_verified && user.adult_ok)) return '🔞 Salon -18 : vérifie d\'abord ton adresse e-mail (code à 4 chiffres)';
   if (room.members_only && user.is_guest) return 'Ce salon est réservé aux membres inscrits';
@@ -1411,13 +1418,13 @@ app.get('/api/rooms', auth, (req, res) => {
   // Pas encore validé : on ne voit que la douane
   const pending = !isVerified(req.user);
   if (isTrolled(req.user)) { const tr = rooms.filter(r => r.slug === TROLL_SLUG); return res.json({ rooms: tr.map(roomOut), canCreate: false, canCreateTemp: false, customs: {}, tempMinutes: 5, maxUserRooms: 0, voiceEnabled: false, patchLast: patchLast(), trolled: true }); }
-  const visible = rooms.filter(r => r.slug === TROLL_SLUG ? isStaff(req.user) : (r.slug === 'douane' ? customsOn() || mediaVerifyOn() || isStaff(req.user) : !pending && (!r.is_private || !roomAccess(req.user, r))));
+  const visible = rooms.filter(r => r.slug === TROLL_SLUG ? isStaff(req.user) : (r.slug === 'douane' ? customsOn() || mediaVerifyOn() || isStaff(req.user) : (!pending || canVisit(req.user, r)) && (!r.is_private || !roomAccess(req.user, r))));
   const s = getSettings();
   res.json({
     rooms: visible.map(roomOut),
     canCreate: s.userRoomsEnabled === '1' && !req.user.is_guest && isVerified(req.user),
     canCreateTemp: s.tempRoomsEnabled === '1' && isVerified(req.user),
-    customs: { enabled: s.customsEnabled === '1', open: s.customsOpen === '1', media: s.mediaVerify === '1' },
+    customs: { enabled: s.customsEnabled === '1', open: s.customsOpen === '1', media: s.mediaVerify === '1', dayVisit: dayVisitOpen() },
     tempMinutes: parseInt(s.tempRoomMinutes, 10) || 5,
     maxUserRooms: parseInt(s.maxUserRooms, 10) || 0,
     voiceEnabled: s.voiceEnabled === '1',
@@ -2255,7 +2262,7 @@ app.post('/api/customs/open', auth, (req, res) => {
   const open = !!req.body.open;
   setSetting('customsOpen', open ? '1' : '0');
   log(req.user, 'customs', open ? '🛂 Douane ouverte' : '🛂 Douane fermée');
-  io.emit('customs', { enabled: customsOn(), open, media: mediaVerifyOn() });
+  io.emit('customs', { enabled: customsOn(), open, media: mediaVerifyOn(), dayVisit: dayVisitOpen() });
   io.to('room:douane').emit('system', { room: 'douane', text: open ? `🛂 La douane est ouverte par ${displayName(req.user)} : présente-toi !` : '🛂 La douane est fermée pour le moment.' });
   res.json({ open });
 });
@@ -2947,7 +2954,7 @@ admin.put('/settings', requireRole('admin'), (req, res) => {
   const b = req.body;
   if (b.announcement !== undefined) setSetting('announcement', clean(b.announcement, 300));
   if (b.bannedWords !== undefined) setSetting('bannedWords', clean(b.bannedWords, 2000));
-  if (b.mediaVerify !== undefined) { setSetting('mediaVerify', b.mediaVerify ? '1' : '0'); roomsChanged(); io.emit('customs', { enabled: customsOn(), open: customsOpen(), media: mediaVerifyOn() }); }
+  if (b.mediaVerify !== undefined) { setSetting('mediaVerify', b.mediaVerify ? '1' : '0'); roomsChanged(); io.emit('customs', { enabled: customsOn(), open: customsOpen(), media: mediaVerifyOn(), dayVisit: dayVisitOpen() }); }
   if (b.modBotEnabled !== undefined) setSetting('modBotEnabled', b.modBotEnabled ? '1' : '0');
   if (b.modBotWarnings !== undefined) setSetting('modBotWarnings', Math.min(10, Math.max(1, parseInt(b.modBotWarnings, 10) || 3)));
   if (b.modBotMuteMinutes !== undefined) setSetting('modBotMuteMinutes', Math.min(1440, Math.max(1, parseInt(b.modBotMuteMinutes, 10) || 5)));
@@ -2972,7 +2979,7 @@ admin.put('/settings', requireRole('admin'), (req, res) => {
     setSetting('customsEnabled', b.customsEnabled ? '1' : '0');
     if (customsOn() !== was) {
       log(req.user, 'customs', customsOn() ? '🛂 Douane activée' : '🛂 Douane désactivée');
-      io.emit('customs', { enabled: customsOn(), open: customsOpen(), media: mediaVerifyOn() });
+      io.emit('customs', { enabled: customsOn(), open: customsOpen(), media: mediaVerifyOn(), dayVisit: dayVisitOpen() });
       for (const [id] of online) {
         const ok = isVerified(getUser(id));
         if (!ok) sendToCustoms(id);
@@ -3454,6 +3461,18 @@ function disconnectUser(id, ev, reason) {
 }
 
 // Faire sortir quelqu'un d'un salon (tous ses onglets)
+// 🌙 à minuit, les nouveaux non vérifiés quittent le Général ; à 6h, le Général se rouvre pour eux
+let lastDayVisit = null;
+setInterval(() => {
+  const open = dayVisitOpen();
+  if (open === lastDayVisit) return;
+  const first = lastDayVisit === null;
+  lastDayVisit = open;
+  if (first) return;
+  io.emit('customs', { enabled: customsOn(), open: customsOpen(), media: mediaVerifyOn(), dayVisit: open });
+  roomsChanged();
+  if (!open) for (const [id, e] of online) { const u = getUser(id); if (u && !isVerified(u) && e.room === VISIT_ROOM) ejectFromRoom(id, VISIT_ROOM, NIGHT_LOCK); }
+}, 30 * 1000);
 function ejectFromRoom(userId, slug, reason) {
   const e = online.get(userId);
   if (!e) return;
@@ -4102,6 +4121,7 @@ io.on('connection', socket => {
     if (roomAccess(u, room)) return ack && ack({ error: roomAccess(u, room) });
     if (!listen && u.muted_until && u.muted_until > now()) return ack && ack({ error: 'Tu es rendu muet pour le moment' });
     if (u.refused && !isVerified(u)) return ack && ack({ error: '❌ Ta demande a été refusée' });
+    if (slug !== 'douane' && !isVerified(u)) return ack && ack({ error: '🎙️ Pas de micro tant que tu n\'es pas vérifié : passe par le salon Vérification 🛂' });
     if (!listen && slug !== 'douane' && !voiceAllowed(u)) return ack && ack({ error: VOICE_NEEDED, needVoice: true });
     const mine = voice.get(slug)?.get(socket.id);
     if (mine && !!mine.listener === listen && !!mine.hidden === ghost) return ack && ack({ peers: voiceList(slug).filter(p => p.socketId !== socket.id && (!listen || !p.listener || p.camEver)) });
