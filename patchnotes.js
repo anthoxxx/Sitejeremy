@@ -1,5 +1,6 @@
 // The Paradise — Patch notes publiées par le bot dans le salon « Patch note »
 // Pour annoncer une nouveauté : ajouter une entrée À LA FIN de la liste (id unique, date AAAA-MM-JJ).
+// 🛡️ Ajouter « staff: true » pour une patch note visible seulement par le staff (ni les membres, ni Discord).
 // Le bot commence chaque message par « theparadise bonjour » et le termine par « create by Anthony ».
 // 🧹 Liste vidée le 1er décembre 2026 (l'historique reste dans git). La prochaine patch note prend l'id 138 (les ids doivent toujours augmenter).
 module.exports = [
@@ -417,6 +418,19 @@ module.exports = [
       '☀️ De 6h à minuit, un nouveau membre pas encore vérifié n\'est plus bloqué dans le salon Vérification : il peut visiter le site et écrire dans le salon Général pour faire connaissance',
       '🔒 En attendant sa vérification, il n\'a pas le micro, pas la caméra, pas les messages privés, et n\'a pas accès aux autres salons',
       '🌙 De minuit à 6h (heure de France), les nouveaux restent dans le salon Vérification. À minuit, ceux qui sont dans le Général y retournent automatiquement',
+    ],
+    changed: [],
+    removed: [],
+  },
+  {
+    id: 177,
+    date: '2026-12-25',
+    staff: true,
+    title: '📧 Alerte e-mail des nouveaux inscrits',
+    added: [
+      '📧 Quand un nouveau s\'inscrit et qu\'aucun membre du staff n\'est connecté, un e-mail part sur theparadise.js@gmail.com avec son pseudo, son âge, sa ville et l\'heure d\'inscription',
+      '🧺 Pour ne pas spammer : 1 e-mail maximum toutes les 15 minutes, qui regroupe tous les nouveaux inscrits de ce moment-là',
+      '🛡️ Si quelqu\'un du staff est connecté, pas d\'e-mail : il a déjà l\'alerte sur le site. Les invités ne déclenchent pas d\'e-mail',
     ],
     changed: [],
     removed: [],

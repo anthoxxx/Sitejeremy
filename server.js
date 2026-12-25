@@ -12,7 +12,7 @@ const { Server } = require('socket.io');
 const fs = require('fs');
 const { db, dataDir, getSettings, setSetting, log } = require('./db');
 // 📣 Discord : la pub du site et les journaux du serveur à distance (les adresses secrètes sont dans Render : DISCORD_PROMO_WEBHOOK, DISCORD_LOG_WEBHOOK)
-const Discord = require('./discord')({ db, patchnotes: require('./patchnotes'), online: () => { try { return online.size; } catch (e) { return 0; } }, rooms: () => { try { return db.prepare('SELECT COUNT(*) n FROM rooms').get().n; } catch (e) { return 0; } } });
+const Discord = require('./discord')({ db, patchnotes: require('./patchnotes').filter(p => !p.staff), online: () => { try { return online.size; } catch (e) { return 0; } }, rooms: () => { try { return db.prepare('SELECT COUNT(*) n FROM rooms').get().n; } catch (e) { return 0; } } });
 // le journal du site (inscriptions, connexions admin, bannissements…) part aussi dans Discord, sans adresse IP ni e-mail
 log.onEntry(e => Discord.event('📋', `${e.actor_name} · ${e.action}${e.details ? ' · ' + String(e.details).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-mail]').slice(0, 300) : ''}`));
 const envText = v => String(v || '').trim().replace(/^(["'])(.*)\1$/, '$2').trim(); // tolère les espaces et guillemets autour
@@ -1419,7 +1419,7 @@ app.get('/api/rooms', auth, (req, res) => {
   // Les salons fermés ne sont visibles que par les personnes qui peuvent y entrer
   // Pas encore validé : on ne voit que la douane
   const pending = !isVerified(req.user);
-  if (isTrolled(req.user)) { const tr = rooms.filter(r => r.slug === TROLL_SLUG); return res.json({ rooms: tr.map(roomOut), canCreate: false, canCreateTemp: false, customs: {}, tempMinutes: 5, maxUserRooms: 0, voiceEnabled: false, patchLast: patchLast(), trolled: true }); }
+  if (isTrolled(req.user)) { const tr = rooms.filter(r => r.slug === TROLL_SLUG); return res.json({ rooms: tr.map(roomOut), canCreate: false, canCreateTemp: false, customs: {}, tempMinutes: 5, maxUserRooms: 0, voiceEnabled: false, patchLast: patchLast(req.user), trolled: true }); }
   const visible = rooms.filter(r => r.slug === TROLL_SLUG ? isStaff(req.user) : (r.slug === 'douane' ? customsOn() || mediaVerifyOn() || isStaff(req.user) : (!pending || canVisit(req.user, r)) && (!r.is_private || !roomAccess(req.user, r))));
   const s = getSettings();
   res.json({
@@ -1430,7 +1430,7 @@ app.get('/api/rooms', auth, (req, res) => {
     tempMinutes: parseInt(s.tempRoomMinutes, 10) || 5,
     maxUserRooms: parseInt(s.maxUserRooms, 10) || 0,
     voiceEnabled: s.voiceEnabled === '1',
-    patchLast: patchLast(),
+    patchLast: patchLast(req.user),
   });
 });
 
@@ -3730,7 +3730,7 @@ io.on('connection', socket => {
     entry.room = room.slug;
     const history = db.prepare(`SELECT m.*, u.username, u.color, u.gender, u.role, u.avatar, u.name_effect, u.avatar_frame, u.avatar_fx, u.is_dev, u.grey_heart, u.identity, u.msg_font, u.msg_color, u.name_ring, u.shop_badge, u.coins, u.birth_day, u.birth_month, u.show_birthday, u.verified, u.is_guest, u.mod_level, u.msg_neon FROM messages m JOIN users u ON u.id=m.user_id
       WHERE m.room_id=? ${isAdminRole(u) ? '' : 'AND m.staff_only=0'} ORDER BY m.id DESC LIMIT 60`).all(room.id).reverse();
-    ack && ack({ room: roomOut(room), history: room.slug === PATCH_SLUG ? patchHistory() : withReactions(history.map(msgOut)), voice: voicePublic(room.slug, isStaff(current())), voiceLock: voiceLock.get(room.slug) || null });
+    ack && ack({ room: roomOut(room), history: room.slug === PATCH_SLUG ? patchHistory(current()) : withReactions(history.map(msgOut)), voice: voicePublic(room.slug, isStaff(current())), voiceLock: voiceLock.get(room.slug) || null });
     // Le propriétaire d'un salon de membre est prévenu quand quelqu'un y entre
     if (room.owner_id && room.owner_id !== uid && prev !== room.slug && !entry.ghost && !throttled(`visit:${uid}:${room.id}`, 1800000))
       notifyLive(room.owner_id, { type: 'room_visit', icon: '🚪', title: `${u.username} est entré dans ton salon « ${room.name} »`, data: { slug: room.slug } });
@@ -4388,22 +4388,27 @@ const PATCH_BOT = { username: 'Soldat76-Patch', color: '#7cc8ff', icon: '📝' }
 function patchText(n) {
   const d = new Date(n.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
   const part = (t, list) => list && list.length ? `\n\n${t}\n` + list.map(x => '• ' + x).join('\n') : '';
-  return `theparadise bonjour\n\n📝 Patch note n°${n.id} du ${d}${n.title ? ' : ' + n.title : ''}`
+  return `theparadise bonjour\n\n${n.staff ? '🛡️ Réservé au staff (les membres ne voient pas cette patch note)\n\n' : ''}📝 Patch note n°${n.id} du ${d}${n.title ? ' : ' + n.title : ''}`
     + part('✨ Ajouts', n.added) + part('🔧 Modifications', n.changed) + part('🗑️ Retraits', n.removed)
     + '\n\ncreate by Anthony';
 }
 const patchMsg = n => ({ room: PATCH_SLUG, id: 'patch' + n.id, userId: 0, username: PATCH_BOT.username, color: PATCH_BOT.color, gender: 'x', role: 'bot', avatar: '', bot: true, botIcon: PATCH_BOT.icon, content: patchText(n), createdAt: new Date(n.date + 'T12:00:00Z').getTime(), kind: 'text' });
-const patchHistory = () => { try { delete require.cache[require.resolve('./patchnotes')]; return [...require('./patchnotes')].sort((a, b) => a.id - b.id).slice(-PATCH_SHOWN).map(patchMsg); /* seulement les plus récentes, pour que le salon reste lisible */ /* toujours dans l'ordre des numéros */ } catch (e) { console.error('patchnotes.js', e.message); return []; } };
-const patchLast = () => { try { return Math.max(0, ...require('./patchnotes').map(n => n.id)); } catch (e) { return 0; } };
+// 🛡️ une patch note avec « staff: true » n'est visible que par le staff
+const patchFor = u => require('./patchnotes').filter(n => !n.staff || isStaff(u));
+const patchHistory = u => { try { delete require.cache[require.resolve('./patchnotes')]; return [...patchFor(u)].sort((a, b) => a.id - b.id).slice(-PATCH_SHOWN).map(patchMsg); /* seulement les plus récentes, pour que le salon reste lisible */ /* toujours dans l'ordre des numéros */ } catch (e) { console.error('patchnotes.js', e.message); return []; } };
+const patchLast = u => { try { return Math.max(0, ...(u === undefined ? require('./patchnotes') : patchFor(u)).map(n => n.id)); } catch (e) { return 0; } };
 // Nouvelle patch note : tous les membres venus ces 30 derniers jours reçoivent une notification (une seule fois)
 setTimeout(() => {
   const last = patchLast(), done = parseInt(getSettings().patchNotified || '0', 10);
   if (!last || last <= done) return;
   setSetting('patchNotified', String(last));
   if (!done) return; // première installation : pas d'avalanche de notifications
-  let n; try { n = require('./patchnotes').find(x => x.id === last); } catch (e) { return; }
-  const users = db.prepare('SELECT id FROM users WHERE is_guest=0 AND last_seen>?').all(now() - 30 * 24 * 3600 * 1000);
-  for (const u of users) notify(u.id, { type: 'patch', icon: '📝', title: `Nouveauté sur le site : ${n?.title || 'patch note n°' + last}`, text: 'Va voir le salon 📝 Patch note pour tout découvrir !', data: { slug: 'patchnote' } });
+  let news; try { news = require('./patchnotes').filter(x => x.id > done).sort((a, b) => b.id - a.id); } catch (e) { return; }
+  const users = db.prepare('SELECT * FROM users WHERE is_guest=0 AND last_seen>?').all(now() - 30 * 24 * 3600 * 1000);
+  for (const u of users) {
+    const n = news.find(x => !x.staff || isStaff(u)); // la plus récente que cette personne a le droit de voir
+    if (n) notify(u.id, { type: 'patch', icon: '📝', title: `Nouveauté sur le site : ${n.title || 'patch note n°' + n.id}`, text: 'Va voir le salon 📝 Patch note pour tout découvrir !', data: { slug: 'patchnote' } });
+  }
 }, 15000).unref();
 
 // ❤️ les réactions possibles, et celles de chaque message : { emoji: [ids des membres] }
