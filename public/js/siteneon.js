@@ -27,7 +27,7 @@ const SiteNeon = (() => {
   }
   // 🎄 la guirlande autour de chaque message : « 1 » oui, « 0 » non, rien = automatique (allumée pendant Noël)
   const XK = 'lc_xm_msgs';
-  const xmasMsgs = () => { let v = null; try { v = localStorage.getItem(XK); } catch (e) {} return v === '1' || (v !== '0' && document.documentElement.dataset.season === 'noel'); };
+  const xmasMsgs = () => { let v = null; try { v = localStorage.getItem(XK); } catch (e) {} return v === '1' || (v !== '0' && ['noel', 'nouvel-an'].includes(document.documentElement.dataset.season)); }; // automatique pendant les fêtes de fin d'année
   function applyXmas() { document.documentElement.classList.toggle('xm-msgs', xmasMsgs()); }
   const setXmas = on => { try { localStorage.setItem(XK, on ? '1' : '0'); } catch (e) {} applyXmas(); };
   // tout en mode Noël d'un coup : autour du site, autour de « Message » et autour des messages
