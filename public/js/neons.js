@@ -23,7 +23,12 @@
   ]; // le dernier 1 = au milieu de l'écran : caché sur téléphone pour ne pas passer derrière le texte
   const wrap = document.createElement('div');
   wrap.className = 'home-neons'; wrap.setAttribute('aria-hidden', 'true');
-  wrap.innerHTML = '<div class="hn-frame"></div>' + SPOTS.map(([k, x, y, s, d, mid], i) =>
-    `<svg class="hn-sign${i % 2 ? ' hn-alt' : ''}${mid ? ' hn-mid' : ''}" viewBox="0 0 64 64" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;--d:${-d}s;--h:${(i * 36) % 360}deg">${P[k]}</svg>`).join('');
-  land.prepend(wrap);
+  // chaque enseigne = un tube de verre coloré + un fil blanc brûlant au milieu (comme un vrai néon)
+  wrap.innerHTML = SPOTS.map(([k, x, y, s, d, mid], i) =>
+    `<div class="hn-sign${i % 2 ? ' hn-alt' : ''}${mid ? ' hn-mid' : ''}" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;--d:${-d}s;--h:${(i * 36) % 360}deg"><svg viewBox="0 0 64 64"><g class="tube">${P[k]}</g><g class="core">${P[k]}</g></svg></div>`).join('');
+  const frame = document.createElement('div'); frame.className = 'hn-frame'; frame.setAttribute('aria-hidden', 'true');
+  land.prepend(wrap); land.append(frame);
+  // 🔤 l'enseigne « Bienvenue au Paradise » au-dessus du titre
+  const h1 = land.querySelector('.hero h1');
+  if (h1) { const sign = document.createElement('div'); sign.className = 'neon-sign'; sign.setAttribute('aria-hidden', 'true'); sign.innerHTML = 'Bienvenue <span class="ns-b">au Paradise</span>'; h1.before(sign); }
 })();

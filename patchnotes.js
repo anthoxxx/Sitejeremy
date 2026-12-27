@@ -441,6 +441,7 @@ module.exports = [
     title: '💡 Des néons sur l\'accueil',
     added: [
       '💡 L\'accueil s\'illumine : un cadre néon autour de l\'écran et des enseignes néon (palmier, étoile, cœur, note de musique, cocktail, lune…) qui s\'allument en grésillant, passent par toutes les couleurs en fondu, puis s\'éteignent doucement',
+      '🔤 Une enseigne « Bienvenue au Paradise » en vraies lettres néon, avec « au Paradise » qui grésille de temps en temps comme une vieille enseigne de bar',
     ],
     changed: [
       '✨ Sur l\'accueil, les néons remplacent les emojis de saison qui tombaient',

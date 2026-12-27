@@ -6076,26 +6076,37 @@ body.trolled .bnav, body.trolled #rstories, body.trolled .room-head .head-action
 .room-fog-soft { pointer-events: none; animation: fogSoft .9s ease-out forwards; }
 @keyframes fogSoft { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 
-/* 💡 Néons de l'accueil : cadre lumineux + enseignes qui changent de couleur en fondu (voir neons.js) */
+/* 💡 Néons de l'accueil : de vrais tubes (verre coloré + cœur blanc brûlant + halo sur le mur) qui changent de couleur en fondu (voir neons.js) */
 .home-neons, .landing > .home-neons { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.hn-frame { position: absolute; inset: 10px; border-radius: 26px; border: 2px solid #ff3d7f;
-  box-shadow: 0 0 6px #ff3d7f, 0 0 18px #ff3d7f, inset 0 0 10px #ff3d7f; opacity: .55;
-  animation: hnHue 12s linear infinite, hnBreath 6s ease-in-out infinite; }
-.hn-sign { position: absolute; transform: translate(-50%, -50%); fill: none; stroke: #ff3d7f; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
-  filter: hue-rotate(var(--h)) drop-shadow(0 0 2px #ff3d7f) drop-shadow(0 0 7px #ff3d7f) drop-shadow(0 0 16px #ff3d7f);
-  opacity: 0; animation: hnSign 11s ease-in-out infinite; animation-delay: var(--d); }
-.hn-sign.hn-alt { animation-duration: 13s; }
+.landing > .hn-frame { position: fixed; inset: 8px; z-index: 6; pointer-events: none; border-radius: 26px;
+  border: 3px solid #fff4f8; --c: #ff2a6d;
+  box-shadow: 0 0 2px #fff, 0 0 6px var(--c), 0 0 14px var(--c), 0 0 30px var(--c), inset 0 0 4px var(--c), inset 0 0 14px var(--c), inset 0 0 28px rgba(255, 42, 109, .35);
+  animation: hnHue 14s linear infinite; }
+.hn-sign { position: absolute; transform: translate(-50%, -50%); animation: hnLife 12s ease-in-out infinite; animation-delay: var(--d); filter: hue-rotate(var(--h)); }
+.hn-sign.hn-alt { animation-duration: 15s; }
+.hn-sign::before { content: ''; position: absolute; inset: -70%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 42, 109, .45), rgba(255, 42, 109, .12) 55%, transparent); animation: hnGlow 12s ease-in-out infinite; animation-delay: var(--d); }
+.hn-sign svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px #ff2a6d) drop-shadow(0 0 6px #ff2a6d) drop-shadow(0 0 14px #ff2a6d) drop-shadow(0 0 28px #ff2a6d); animation: hnGlow 12s ease-in-out infinite; animation-delay: var(--d); }
+.hn-sign .tube { stroke: #ff2a6d; stroke-width: 5; }
+.hn-sign .core { stroke: #fff6fa; stroke-width: 1.7; }
+.hn-sign.hn-alt::before, .hn-sign.hn-alt svg { animation-duration: 15s; }
+/* la couleur glisse doucement sur tout le cercle des couleurs */
 @keyframes hnHue { to { filter: hue-rotate(360deg); } }
-@keyframes hnBreath { 0%, 100% { opacity: .35; } 50% { opacity: .7; } }
-/* elle s'allume (avec un petit grésillement), change de couleur en fondu, puis s'éteint doucement */
-@keyframes hnSign {
-  0% { opacity: 0; filter: hue-rotate(var(--h)) drop-shadow(0 0 2px #ff3d7f) drop-shadow(0 0 7px #ff3d7f) drop-shadow(0 0 16px #ff3d7f); }
-  6% { opacity: .9; } 7% { opacity: .2; } 9% { opacity: .95; }
-  50% { opacity: .85; filter: hue-rotate(calc(var(--h) + 180deg)) drop-shadow(0 0 2px #ff3d7f) drop-shadow(0 0 7px #ff3d7f) drop-shadow(0 0 16px #ff3d7f); }
-  82% { opacity: .9; }
-  100% { opacity: 0; filter: hue-rotate(calc(var(--h) + 360deg)) drop-shadow(0 0 2px #ff3d7f) drop-shadow(0 0 7px #ff3d7f) drop-shadow(0 0 16px #ff3d7f); }
+@keyframes hnLife { to { filter: hue-rotate(calc(var(--h) + 360deg)); } }
+/* allumage qui grésille, lumière stable, puis extinction douce : éteint, on devine encore le tube de verre */
+@keyframes hnGlow {
+  0% { opacity: .14; } 4% { opacity: 1; } 5% { opacity: .25; } 6.5% { opacity: 1; } 7.5% { opacity: .4; } 9% { opacity: 1; }
+  70% { opacity: 1; } 71% { opacity: .5; } 72% { opacity: 1; }
+  88% { opacity: 1; } 100% { opacity: .14; }
 }
+/* 🔤 l'enseigne « Bienvenue au Paradise » en lettres néon */
+.neon-sign { margin: 6px 0 14px; font-family: 'Neonderthaw', 'Outfit', cursive; font-size: clamp(36px, 6vw, 66px); white-space: nowrap; line-height: 1.1; color: #fff7fb; --c: #ff2a6d;
+  text-shadow: 0 0 1px #fff, 0 0 3px #fff, 0 0 5px var(--c), 0 0 9px var(--c), 0 0 14px var(--c), 0 0 22px var(--c), 0 0 34px var(--c), 0 0 54px var(--c), 0 0 90px var(--c);
+  -webkit-text-stroke: .6px #fff;
+  animation: hnHue 16s linear infinite; user-select: none; }
+.neon-sign .ns-b { display: inline-block; animation: nsFlick 7s steps(1) infinite; }
+@keyframes nsFlick { 0%, 100% { opacity: 1; } 61% { opacity: .25; } 62% { opacity: 1; } 64% { opacity: .2; } 65% { opacity: 1; } 66.5% { opacity: .55; } 68% { opacity: 1; } }
 body:has(.home-neons) #seasonFx { display: none; } /* sur l'accueil, les néons remplacent les emojis de saison qui tombent */
-@media (max-width: 760px) { .hn-sign { transform: translate(-50%, -50%) scale(.7); } .hn-mid { display: none; } .hn-frame { inset: 6px; border-radius: 18px; } }
-.lite .hn-sign { animation: none; opacity: .55; } .lite .hn-frame { animation: none; }
-@media (prefers-reduced-motion: reduce) { .hn-sign { animation: none !important; opacity: .55; } .hn-frame { animation: none !important; } }
+@media (max-width: 760px) { .hn-sign { scale: .7; } .hn-mid { display: none; } .landing > .hn-frame { inset: 5px; border-radius: 18px; border-width: 2px; } }
+.lite .hn-sign, .lite .hn-sign::before, .lite .hn-sign svg, .lite .neon-sign, .lite .neon-sign .ns-b, .lite .hn-frame { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .hn-sign, .hn-sign::before, .hn-sign svg, .neon-sign, .neon-sign .ns-b, .hn-frame { animation: none !important; } }
