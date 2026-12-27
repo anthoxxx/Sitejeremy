@@ -6111,8 +6111,8 @@ body:has(.home-neons) #seasonFx { display: none; } /* sur l'accueil, les néons 
 .lite .hn-sign, .lite .hn-sign::before, .lite .hn-sign svg, .lite .neon-sign, .lite .neon-sign .ns-b, .lite .hn-frame { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .hn-sign, .hn-sign::before, .hn-sign svg, .neon-sign, .neon-sign .ns-b, .hn-frame { animation: none !important; } }
 
-/* ✨ Fêtes de fin d'année (Noël et Nouvel An) : la guirlande passe en doré — fil doré qui scintille, et des ampoules dorées et champagne en plus des couleurs */
-:root:is([data-season="noel"], [data-season="nouvel-an"]) { --xmA: radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 0px 0/132px 14px repeat-x,
+/* ✨ À Noël : la guirlande a un fil doré — fil doré qui scintille, et des ampoules dorées et champagne en plus des couleurs */
+:root[data-season="noel"] { --xmA: radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 0px 0/132px 14px repeat-x,
     radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 11px 100%/132px 14px repeat-x,
     radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 0 7px/14px 132px repeat-y,
     radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 100% 14px/14px 132px repeat-y,
@@ -6160,12 +6160,41 @@ body:has(.home-neons) #seasonFx { display: none; } /* sur l'accueil, les néons 
     radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 132px 100%/132px 14px repeat-x,
     radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 0 128px/14px 132px repeat-y,
     radial-gradient(circle,#ff3d3d 0 2.3px,rgba(255,61,61,0.55) 3.3px,transparent 6.5px) 100% 135px/14px 132px repeat-y; }
-:root:is([data-season="noel"], [data-season="nouvel-an"]).xm-msgs #messages > .msg:not(.sys) { border: 2px solid #e2b23f !important; background: linear-gradient(180deg, rgba(214, 169, 58, .14), rgba(40, 28, 6, .1)); box-shadow: 0 0 0 1px rgba(255, 225, 130, .35), 0 0 16px -2px rgba(255, 196, 58, .55), inset 0 0 14px -6px rgba(255, 210, 90, .5), 0 6px 18px -10px rgba(0, 0, 0, .6); }
-:root:is([data-season="noel"], [data-season="nouvel-an"]).xm-on .landing .card, :root:is([data-season="noel"], [data-season="nouvel-an"]).xm-on .landing :is(.feature, .sc-card, .sc-chips > span) { border-color: rgba(230, 180, 60, .6); box-shadow: 0 0 16px -6px rgba(255, 200, 70, .45); }
-:root:is([data-season="noel"], [data-season="nouvel-an"]) .site-neon[data-style="guirlande"] { box-shadow: inset 0 0 0 2px #d6a93a, inset 0 0 26px rgba(255, 200, 70, .28); }
-:root:is([data-season="noel"], [data-season="nouvel-an"]) .composer #input.inn-guirlande { border-color: #d6a93a !important; box-shadow: 0 0 16px rgba(255, 200, 70, .4) !important; }
+:root[data-season="noel"].xm-msgs #messages > .msg:not(.sys) { border: 2px solid #e2b23f !important; background: linear-gradient(180deg, rgba(214, 169, 58, .14), rgba(40, 28, 6, .1)); box-shadow: 0 0 0 1px rgba(255, 225, 130, .35), 0 0 16px -2px rgba(255, 196, 58, .55), inset 0 0 14px -6px rgba(255, 210, 90, .5), 0 6px 18px -10px rgba(0, 0, 0, .6); }
+:root[data-season="noel"].xm-on .landing .card, :root[data-season="noel"].xm-on .landing :is(.feature, .sc-card, .sc-chips > span) { border-color: rgba(230, 180, 60, .6); box-shadow: 0 0 16px -6px rgba(255, 200, 70, .45); }
+:root[data-season="noel"] .site-neon[data-style="guirlande"] { box-shadow: inset 0 0 0 2px #d6a93a, inset 0 0 26px rgba(255, 200, 70, .28); }
+:root[data-season="noel"] .composer #input.inn-guirlande { border-color: #d6a93a !important; box-shadow: 0 0 16px rgba(255, 200, 70, .4) !important; }
 /* un reflet doré qui glisse le long du fil */
-:root:is([data-season="noel"], [data-season="nouvel-an"]).xm-msgs #messages > .msg:not(.sys):nth-last-child(-n+6) { background-image: linear-gradient(105deg, transparent 35%, rgba(255, 225, 140, .16) 50%, transparent 65%), linear-gradient(180deg, rgba(214, 169, 58, .14), rgba(40, 28, 6, .1)); background-size: 250% 100%, 100% 100%; animation: xmGoldShine 4.5s linear infinite; }
+:root[data-season="noel"].xm-msgs #messages > .msg:not(.sys):nth-last-child(-n+6) { background-image: linear-gradient(105deg, transparent 35%, rgba(255, 225, 140, .16) 50%, transparent 65%), linear-gradient(180deg, rgba(214, 169, 58, .14), rgba(40, 28, 6, .1)); background-size: 250% 100%, 100% 100%; animation: xmGoldShine 4.5s linear infinite; }
 @keyframes xmGoldShine { from { background-position: 120% 0, 0 0; } to { background-position: -120% 0, 0 0; } }
 .lite .xm-msgs #messages > .msg, .xm-still .xm-msgs #messages > .msg { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { :root:is([data-season="noel"], [data-season="nouvel-an"]).xm-msgs #messages > .msg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root[data-season="noel"].xm-msgs #messages > .msg { animation: none !important; } }
+
+/* 🎆 Nouvel An : à la place de la guirlande, un vrai tube néon doré (fil blanc brûlant + lumière dorée) autour des messages, du site et de « Message » */
+:root[data-season="nouvel-an"] { --gold: #ffb81c; --goldL: #ffe08a; }
+:root[data-season="nouvel-an"].xm-msgs #messages > .msg:not(.sys)::before, :root[data-season="nouvel-an"].xm-msgs #messages > .msg:not(.sys)::after,
+:root[data-season="nouvel-an"] .site-neon[data-style="guirlande"]::before, :root[data-season="nouvel-an"] .site-neon[data-style="guirlande"]::after { background: none !important; animation: none !important; }
+:root[data-season="nouvel-an"].xm-msgs #messages > .msg:not(.sys) { border: 2px solid #fff6dc !important; background: linear-gradient(180deg, rgba(255, 184, 28, .1), rgba(40, 26, 0, .12));
+  box-shadow: 0 0 1px #fff, 0 0 4px var(--gold), 0 0 10px var(--gold), 0 0 22px rgba(255, 184, 28, .55), inset 0 0 4px var(--gold), inset 0 0 14px rgba(255, 184, 28, .35) !important; }
+:root[data-season="nouvel-an"].xm-msgs #messages > .msg:not(.sys):nth-last-child(-n+8) { animation: nyNeon 6s ease-in-out infinite; }
+:root[data-season="nouvel-an"].xm-msgs #messages > .msg:not(.sys):nth-last-child(even) { animation-delay: -3s; }
+@keyframes nyNeon { 0%, 100% { box-shadow: 0 0 1px #fff, 0 0 4px var(--gold), 0 0 10px var(--gold), 0 0 22px rgba(255, 184, 28, .55), inset 0 0 4px var(--gold), inset 0 0 14px rgba(255, 184, 28, .35); }
+  50% { box-shadow: 0 0 2px #fff, 0 0 6px var(--goldL), 0 0 16px var(--gold), 0 0 34px rgba(255, 184, 28, .7), inset 0 0 6px var(--goldL), inset 0 0 20px rgba(255, 184, 28, .45); }
+  71% { box-shadow: 0 0 1px #fff, 0 0 2px var(--gold), inset 0 0 2px var(--gold); } 72% { box-shadow: 0 0 2px #fff, 0 0 6px var(--goldL), 0 0 16px var(--gold), 0 0 34px rgba(255, 184, 28, .7), inset 0 0 6px var(--goldL), inset 0 0 20px rgba(255, 184, 28, .45); } }
+:root[data-season="nouvel-an"] .site-neon[data-style="guirlande"] { box-shadow: inset 0 0 0 2px #fff6dc, inset 0 0 6px 2px var(--gold), inset 0 0 22px rgba(255, 184, 28, .5) !important; }
+:root[data-season="nouvel-an"] .composer #input.inn-guirlande { border: 2px solid #fff6dc !important; background: linear-gradient(var(--inbg), var(--inbg)) !important; box-shadow: 0 0 2px #fff, 0 0 6px var(--gold), 0 0 16px var(--gold), inset 0 0 8px rgba(255, 184, 28, .45) !important; }
+.lite .xm-msgs #messages > .msg { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { :root[data-season="nouvel-an"].xm-msgs #messages > .msg { animation: none !important; } }
+
+/* ✨ Accueil pendant les fêtes : les néons passent en or (de l'or pâle au vieil or), avec des enseignes de fin d'année (voir neons.js) */
+.neon-gold .hn-sign .tube { stroke: #ffb81c; }
+.neon-gold .hn-sign .core { stroke: #fff8e1; }
+.neon-gold .hn-sign svg { filter: drop-shadow(0 0 2px #ffc93c) drop-shadow(0 0 6px #ffb81c) drop-shadow(0 0 14px #ff9f0a) drop-shadow(0 0 28px #ff9f0a); }
+.neon-gold .hn-sign::before { background: radial-gradient(closest-side, rgba(255, 184, 28, .45), rgba(255, 160, 10, .12) 55%, transparent); }
+.neon-gold .hn-sign { animation-name: hnGold; }
+@keyframes hnGold { 0%, 100% { filter: hue-rotate(var(--h)) brightness(1); } 50% { filter: hue-rotate(calc(var(--h) + 14deg)) brightness(1.15); } }
+.neon-gold .landing > .hn-frame { --c: #ffb81c; border-color: #fff6dc; animation: hnGoldFrame 5s ease-in-out infinite; }
+@keyframes hnGoldFrame { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.3) hue-rotate(10deg); } }
+.neon-gold .neon-sign { --c: #ffb81c; color: #fffaf0; animation: hnGoldFrame 4s ease-in-out infinite; }
+.lite.neon-gold .hn-sign, .lite.neon-gold .landing > .hn-frame, .lite.neon-gold .neon-sign { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .neon-gold .hn-sign, .neon-gold .landing > .hn-frame, .neon-gold .neon-sign { animation: none !important; } }

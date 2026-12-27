@@ -451,13 +451,13 @@ module.exports = [
   {
     id: 179,
     date: '2026-12-27',
-    title: '✨ Les guirlandes passent en doré pour les fêtes',
+    title: '✨ Des néons dorés pour les fêtes',
     added: [
-      '✨ Pour les fêtes de fin d\'année, les guirlandes lumineuses (autour des messages, autour du site et autour de « Message ») ont un fil doré qui brille, et des ampoules dorées et champagne en plus des couleurs',
-      '🥂 Un reflet doré glisse sur les derniers messages',
+      '🎆 Jusqu\'au Nouvel An, la guirlande autour des messages, autour du site et autour de « Message » devient un vrai tube néon doré qui brille et respire, avec un petit grésillement de temps en temps',
+      '🥂 Sur l\'accueil, les néons passent en or avec des enseignes de fin d\'année : coupes de champagne, feu d\'artifice, horloge de minuit, cadeau, bouteille, chapeau de fête… et l\'enseigne « Bonne année 2027 » en lettres néon dorées',
     ],
     changed: [
-      '🎆 La guirlande autour des messages reste allumée automatiquement jusqu\'au Nouvel An (on peut toujours la couper dans 💡 Néons)',
+      '🎄 À Noël, la guirlande a un fil doré et des ampoules dorées et champagne en plus des couleurs',
     ],
     removed: [],
   },
