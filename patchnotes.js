@@ -435,4 +435,16 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 178,
+    date: '2026-12-27',
+    title: '💡 Des néons sur l\'accueil',
+    added: [
+      '💡 L\'accueil s\'illumine : un cadre néon autour de l\'écran et des enseignes néon (palmier, étoile, cœur, note de musique, cocktail, lune…) qui s\'allument en grésillant, passent par toutes les couleurs en fondu, puis s\'éteignent doucement',
+    ],
+    changed: [
+      '✨ Sur l\'accueil, les néons remplacent les emojis de saison qui tombaient',
+    ],
+    removed: [],
+  },
 ];
