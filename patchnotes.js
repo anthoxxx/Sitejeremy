@@ -461,4 +461,15 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 180,
+    date: '2026-12-30',
+    title: '✍️ Tu vois toujours ce que tu écris',
+    added: [],
+    changed: [
+      '✍️ Quand tu écris un long message, la zone « Message » ne sort plus de l\'écran : le texte défile dedans et la ligne que tu tapes reste toujours visible, sur PC comme sur téléphone',
+      '📱 Sur téléphone, la barre du bas se cache pendant que tu écris pour laisser de la place, et revient quand tu fermes le clavier',
+    ],
+    removed: [],
+  },
 ];
