@@ -6198,3 +6198,11 @@ body:has(.home-neons) #seasonFx { display: none; } /* sur l'accueil, les néons 
 .neon-gold .neon-sign { --c: #ffb81c; color: #fffaf0; animation: hnGoldFrame 4s ease-in-out infinite; }
 .lite.neon-gold .hn-sign, .lite.neon-gold .landing > .hn-frame, .lite.neon-gold .neon-sign { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .neon-gold .hn-sign, .neon-gold .landing > .hn-frame, .neon-gold .neon-sign { animation: none !important; } }
+
+/* ✍️ Quand on écrit et que la place manque (petite fenêtre, clavier du téléphone) : on range ce qui n'est pas utile pour garder le texte visible (voir fitInput dans chat.js) */
+.main.typing-compact #rstories, .main.typing-compact .rstories, .main.typing-compact #eventBanner, .main.typing-compact .announce, .main.typing-compact .season-banner { display: none !important; }
+.main #messages { min-height: 0; }
+.composer { flex-shrink: 0; }
+body.kb-open .bnav { display: none !important; }
+body.kb-open.has-bnav .app { height: 100dvh; }
+body.kb-open.has-bnav .main { padding-bottom: 0 !important; }

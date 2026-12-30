@@ -789,9 +789,34 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeUserMen
 // ---------- Saisie ----------
 const input = $('input');
 let typingSent = 0;
-input.addEventListener('input', () => {
+// ✍️ la zone « Message » grandit avec le texte, mais sans jamais sortir de l'écran (petite fenêtre, clavier du téléphone ouvert) :
+// quand il manque de place, on range les bulles des salons et la bannière, on cache la barre du bas, et le texte défile dans la zone
+const typeMain = document.querySelector('.main');
+function fitInput() {
+  const typing = document.activeElement === input;
+  const short = typeMain && typeMain.clientHeight < 560;
+  typeMain?.classList.toggle('typing-compact', typing && short);
+  document.body.classList.toggle('kb-open', typing && kbTapped && matchMedia('(hover: none)').matches); // (seulement si on a touché la zone : c'est là que le clavier s'ouvre)
+  let max = 140;
+  if (typeMain) {
+    let used = 0;
+    for (const k of typeMain.children) if (k !== input.closest('.composer') && k.id !== 'messages' && k.offsetHeight && getComputedStyle(k).position !== 'absolute' && getComputedStyle(k).position !== 'fixed') used += k.offsetHeight;
+    const comp = input.closest('.composer'), extra = comp ? comp.offsetHeight - input.offsetHeight : 20;
+    max = Math.max(46, Math.min(140, typeMain.clientHeight - used - extra - 70)); // on garde toujours un peu de place pour voir les derniers messages
+  }
+  input.style.maxHeight = max + 'px';
   input.style.height = 'auto';
-  input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+  input.style.height = Math.min(input.scrollHeight + 2, max) + 'px';
+  if (typing && input.selectionEnd === input.value.length) input.scrollTop = input.scrollHeight; // le curseur reste visible quand on écrit à la fin
+}
+let kbTapped = false;
+for (const ev of ['pointerdown', 'touchstart']) input.addEventListener(ev, () => { kbTapped = true; setTimeout(fitInput, 50); }, { passive: true });
+input.addEventListener('focus', () => { fitInput(); setTimeout(fitInput, 350); });
+input.addEventListener('blur', () => { kbTapped = false; setTimeout(fitInput, 150); });
+addEventListener('resize', () => { if (document.activeElement === input) { fitInput(); scrollDown(); } });
+window.visualViewport?.addEventListener('resize', () => { if (document.activeElement === input) fitInput(); });
+input.addEventListener('input', () => {
+  fitInput();
   if (Date.now() - typingSent > 2000) {
     typingSent = Date.now();
     if (state.view?.type === 'room') socket.emit('typing');
