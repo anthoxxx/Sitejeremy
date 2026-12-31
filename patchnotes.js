@@ -472,4 +472,16 @@ module.exports = [
     ],
     removed: [],
   },
+  {
+    id: 181,
+    date: '2026-12-31',
+    title: '📲 The Paradise s\'installe comme une appli',
+    added: [
+      '📲 En arrivant sur le site, une petite carte propose d\'installer The Paradise sur l\'écran d\'accueil de ton téléphone, ou comme une appli sur ton ordinateur (Chrome, Edge) : il s\'ouvre ensuite en plein écran, avec son icône, comme une vraie appli',
+      '🍏 Sur iPhone, la carte explique les 2 gestes : Partager, puis « Sur l\'écran d\'accueil »',
+      '⏰ « Plus tard » la cache pendant 7 jours',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];
