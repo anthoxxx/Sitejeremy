@@ -6225,3 +6225,51 @@ body.kb-open.has-bnav .main { padding-bottom: 0 !important; }
 body.has-bnav .inst-card { bottom: calc(var(--bn-h, 54px) + 12px + env(safe-area-inset-bottom)); }
 @media (max-width: 380px) { .inst-card { gap: 8px; padding: 10px; } .inst-card img { width: 44px; height: 44px; } .inst-go { padding: 9px 12px; } }
 @media (prefers-reduced-motion: reduce) { .inst-card { transition: opacity .2s; } }
+
+/* 🪩 Le Réveillon : l'écran géant des remix années 80 + compte à rebours (voir nye.js) */
+.nye { position: fixed; inset: 0; z-index: 8500; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.nye.in { opacity: 1; }
+.nye > * { pointer-events: auto; }
+.nye-back { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(60, 20, 90, .78), rgba(5, 3, 12, .93)); backdrop-filter: blur(4px); }
+.nye-box { position: relative; width: min(1100px, 94vw); display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 24px; background: #0b0814;
+  border: 2px solid #ffd76a; box-shadow: 0 0 0 1px #fff3c4 inset, 0 0 18px #ffbf3c, 0 0 60px rgba(255, 79, 154, .55), 0 30px 80px rgba(0, 0, 0, .7); }
+.nye-top { display: flex; align-items: center; gap: 10px; color: #fff; }
+.nye-title { font-size: 1.25rem; letter-spacing: .5px; background: linear-gradient(90deg, #ff4f9a, #ffd76a, #6ae0ff); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+.nye-cd { flex: 1; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: #ffe9a8; text-shadow: 0 0 8px #ffb43c; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nye-top button { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.nye-top button:hover { background: rgba(255, 255, 255, .16); }
+.nye-screen { position: relative; aspect-ratio: 16 / 9; max-height: 68vh; width: 100%; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #000; }
+.nye-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.nye-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #cbbcff; font-size: 1.2rem; }
+.nye-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.nye-big { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; color: #fff; font-weight: 900; text-align: center; }
+.nye-big.on { display: flex; }
+.nye-big.soon { inset: auto 12px 12px auto; width: 74px; height: 74px; border-radius: 50%; background: rgba(0, 0, 0, .55); border: 2px solid #ffd76a; font-size: 2rem; box-shadow: 0 0 18px #ffb43c; }
+.nye-big.count { font-size: min(34vw, 300px); text-shadow: 0 0 20px #ffd76a, 0 0 60px #ff4f9a; background: rgba(0, 0, 0, .45); animation: nyePop 1s ease-out; }
+.nye-big.happy { background: rgba(0, 0, 0, .25); text-shadow: 0 0 18px #ffd76a, 0 0 50px #ff4f9a; animation: nyeGlow 1.6s ease-in-out infinite alternate; }
+.nye-big.happy span { font-size: clamp(1.4rem, 5vw, 3.4rem); }
+.nye-big.happy strong { font-size: clamp(4rem, 18vw, 11rem); line-height: 1; background: linear-gradient(180deg, #fff6d0, #ffd76a 55%, #c8901e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px #ffb43c); }
+@keyframes nyePop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(.9); opacity: .9; } }
+@keyframes nyeGlow { to { filter: brightness(1.25); } }
+.nye-now { color: #d9cff5; font-size: .95rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+.nye-tap { display: none; align-self: center; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 800; font-size: 1rem; color: #1a1020; background: linear-gradient(90deg, #ffd76a, #ff9ad0); cursor: pointer; box-shadow: 0 0 16px rgba(255, 215, 106, .6); }
+.nye.muted .nye-tap { display: block; }
+/* ▁ réduit : un petit écran dans le coin, la musique continue */
+.nye.mini { inset: auto 12px calc(12px + env(safe-area-inset-bottom)) auto; display: block; }
+.nye.mini .nye-back, .nye.mini .nye-tap, .nye.mini .nye-title, .nye.mini .nye-now { display: none; }
+.nye.mini .nye-box { width: 250px; padding: 6px; gap: 5px; border-radius: 16px; cursor: pointer; }
+.nye.mini .nye-top { gap: 4px; }
+.nye.mini .nye-cd { font-size: .78rem; text-align: left; }
+.nye.mini .nye-top button { width: 30px; height: 30px; border-radius: 9px; font-size: .9rem; }
+.nye.mini .nye-screen { border-radius: 10px; }
+.nye.mini .nye-big.soon { width: 40px; height: 40px; font-size: 1.1rem; right: 6px; bottom: 6px; }
+body.has-bnav .nye.mini { bottom: calc(var(--bn-h, 54px) + 10px + env(safe-area-inset-bottom)); }
+body.kb-open .nye.mini { display: none; }
+@media (max-width: 700px) {
+  .nye-box { width: 100vw; border-radius: 18px; padding: 10px; }
+  .nye-title { font-size: 1rem; } .nye-cd { font-size: .95rem; }
+  .nye.mini .nye-box { width: 180px; }
+  .nye.mini .nye-cd { font-size: .68rem; }
+}
+.nye-wait[hidden] { display: none; }
+@media (max-width: 700px) { .nye.mini, body.has-bnav .nye.mini { inset: calc(62px + env(safe-area-inset-top)) 8px auto auto; } } /* sur téléphone : en haut à droite, loin du bouton Envoyer */

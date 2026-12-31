@@ -3349,6 +3349,7 @@ const LaserGame = require('./lasergame')({ outfitOf: id => Outfits.of(id), decoO
 const Clips = require('./clips')({ db, app, io, auth, coins: Coins, search: (q, max) => Jukebox.playableSearch(q, max), notify: (...a) => notify(...a), modScan: t => modScan(t), getUser: id => getUser(id), isStaff: u => isStaff(u), isVerified: u => isVerified(u), uploadDir, tooMany: (...a) => tooMany(...a), log: (...a) => log(...a), online, isEmbeddable: id => Jukebox.isEmbeddable(id) }); // 🎬 clips et 🔴 lives
 const Bowling = require('./bowling')({ outfitOf: id => Outfits.of(id), decoOf: id => Outfits.deco(id), io, coins: Coins, track, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t) });
 const Concert = require('./concert')({ io, search: q => Jukebox.playableSearch(q), isEmbeddable: id => Jukebox.isEmbeddable(id), modScan: t => modScan(t), isStaff: u => isStaff(u) }); // 🎤 le grand concert de la plage
+const Nye = require('./nye')({ io, search: (q, max) => Jukebox.playableSearch(q, max), isEmbeddable: id => Jukebox.isEmbeddable(id), log: (...a) => console.log(...a) }); // 🪩 le Réveillon : écran géant années 80 + compte à rebours
 const Cops = require('./cops')({ io, coins: Coins, island: Island, getUser: id => getUser(id) }); // 🚓 Gendarmes et voleurs dans la Ville
 // 🏀 le panier de basket de l'écran : chaque panier rapporte des pièces (2, ou 3 pour un « swish »), au plus 50 paniers payés par jour
 const hoopLast = new Map();
@@ -3977,6 +3978,7 @@ io.on('connection', socket => {
   Bowling.onConnection(socket, uid, current);
   Clips.onConnection(socket, uid, current);
   Concert.onConnection(socket, uid, current);
+  Nye.onConnection(socket);
   Cops.onConnection(socket, uid, current);
   Casino.onConnection(socket, uid, current);
   ProxVoice.onConnection(socket, uid, current);
