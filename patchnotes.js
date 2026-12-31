@@ -491,6 +491,7 @@ module.exports = [
     added: [
       '🪩 Ce 31 décembre, un écran géant s\'ouvre tout seul quand tu arrives sur le site : des remix des années 80 en continu, la même musique pour tout le monde au même moment',
       '▁ Tu peux le réduire en petit écran dans le coin pour continuer à naviguer, la musique continue ; touche-le pour l\'agrandir',
+      '✋ Tu peux déplacer l\'écran où tu veux, au doigt ou à la souris : le petit écran n\'importe où, le grand par sa barre du haut (la place est gardée)',
       '⏳ Le compte à rebours jusqu\'à minuit est affiché en direct, avec les 10 dernières secondes en géant',
       '🎆 À minuit pile : feu d\'artifice, « Bonne année 2027 » et la chanson du Nouvel An pour tout le monde',
     ],

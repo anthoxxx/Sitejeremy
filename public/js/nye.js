@@ -29,13 +29,58 @@
     wrap.querySelector('.nye-back').onclick = () => setMini(true);
     wrap.querySelector('.nye-snd').onclick = e => { e.stopPropagation(); setSound(!sound); };
     wrap.querySelector('.nye-tap').onclick = e => { e.stopPropagation(); setSound(true); };
-    wrap.querySelector('.nye-box').addEventListener('click', e => { if (mini && !e.target.closest('button')) setMini(false); });
+    wrap.querySelector('.nye-box').addEventListener('click', e => { if (dragged) { dragged = false; return; } if (mini && !e.target.closest('button')) setMini(false); });
+    drag();
     // le navigateur coupe le son tant qu'on n'a pas touché la page : au premier geste, on le met
     const first = () => { if (!sound && !localStorage.getItem('lc_nye_mute')) setSound(true); };
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, first, { once: true, capture: true });
   }
+  // ✋ on peut déplacer l'écran (au doigt ou à la souris) : le petit écran n'importe où, le grand par sa barre du haut
+  let dragged = false, pos = { mini: null, big: null };
+  try { pos = { ...pos, ...JSON.parse(localStorage.getItem('lc_nye_pos') || '{}') }; } catch (e) {}
+  function place() {
+    const box = wrap.querySelector('.nye-box');
+    if (mini) {
+      box.style.transform = '';
+      const p = pos.mini; if (!p) { wrap.style.left = wrap.style.top = wrap.style.right = wrap.style.bottom = ''; return; }
+      const w = box.offsetWidth || 250, h = box.offsetHeight || 150;
+      const x = Math.min(Math.max(4, p.x * innerWidth), innerWidth - w - 4), y = Math.min(Math.max(4, p.y * innerHeight), innerHeight - h - 4);
+      Object.assign(wrap.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+    } else {
+      wrap.style.left = wrap.style.top = wrap.style.right = wrap.style.bottom = '';
+      const p = pos.big; box.style.transform = p ? `translate(${Math.round(p.dx * innerWidth)}px, ${Math.round(p.dy * innerHeight)}px)` : '';
+    }
+  }
+  function drag() {
+    const box = wrap.querySelector('.nye-box');
+    box.addEventListener('pointerdown', e => {
+      if (e.button > 0 || e.target.closest('button, iframe')) return;
+      if (!mini && !e.target.closest('.nye-top')) return;
+      const sx = e.clientX, sy = e.clientY, r = box.getBoundingClientRect(), start = pos.big || { dx: 0, dy: 0 };
+      let moving = false;
+      const move = ev => {
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (!moving && Math.hypot(dx, dy) < 6) return;
+        if (!moving) { moving = true; wrap.classList.add('dragging'); try { box.setPointerCapture(e.pointerId); } catch (er) {} }
+        ev.preventDefault();
+        if (mini) pos.mini = { x: (r.left + dx) / innerWidth, y: (r.top + dy) / innerHeight };
+        else {
+          const lim = (v, size, scr) => Math.max(-(scr + size) / 2 + 60, Math.min((scr + size) / 2 - 60, v)); // il reste toujours un bout visible
+          pos.big = { dx: lim(start.dx * innerWidth + dx, r.width, innerWidth) / innerWidth, dy: lim(start.dy * innerHeight + dy, r.height, innerHeight) / innerHeight };
+        }
+        place();
+      };
+      const up = () => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        wrap.classList.remove('dragging');
+        if (moving) { dragged = true; setTimeout(() => { dragged = false; }, 50); try { localStorage.setItem('lc_nye_pos', JSON.stringify(pos)); } catch (er) {} }
+      };
+      addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+    addEventListener('resize', () => wrap && place());
+  }
   function setMini(v) {
-    mini = v; wrap.classList.toggle('mini', v);
+    mini = v; wrap.classList.toggle('mini', v); requestAnimationFrame(place);
     try { sessionStorage.setItem(MINI_KEY, v ? '1' : ''); } catch (e) {}
     wrap.querySelector('.nye-min').textContent = v ? '⤢' : '▁';
     wrap.querySelector('.nye-min').title = v ? 'Agrandir' : 'Réduire';
@@ -95,7 +140,11 @@
       g.globalAlpha = 1; requestAnimationFrame(frameFx);
     })();
   }
-  socket.on('nye', s => {
+  socket.on('nye', onState);
+  // (l'état envoyé à la connexion a pu arriver avant que ce script soit chargé : on le redemande)
+  const ask = () => socket.emit('nye_get', st0 => st0 && onState(st0));
+  if (socket.connected) ask(); socket.on('connect', ask);
+  function onState(s) {
     st = s; skew = (s?.serverNow || Date.now()) - Date.now();
     if (!s?.active) { if (wrap) { frame?.remove(); wrap.remove(); wrap = null; frame = null; loaded = ''; } return; }
     if (!wrap) {
@@ -107,7 +156,7 @@
       requestAnimationFrame(() => wrap.classList.add('in'));
     }
     load(); tick();
-  });
+  }
   setInterval(tick, 250);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && st?.active) socket.emit('nye_get', s => { if (s) { st = s; skew = s.serverNow - Date.now(); loaded = ''; load(); } }); });
 })();

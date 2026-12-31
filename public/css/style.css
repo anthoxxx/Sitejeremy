@@ -6273,3 +6273,11 @@ body.kb-open .nye.mini { display: none; }
 }
 .nye-wait[hidden] { display: none; }
 @media (max-width: 700px) { .nye.mini, body.has-bnav .nye.mini { inset: calc(62px + env(safe-area-inset-top)) 8px auto auto; } } /* sur téléphone : en haut à droite, loin du bouton Envoyer */
+/* ✋ déplacer l'écran du Réveillon */
+.nye.mini .nye-box { touch-action: none; cursor: grab; }
+.nye-top { touch-action: none; cursor: grab; }
+.nye-top button { cursor: pointer; }
+.nye.dragging .nye-box { cursor: grabbing; transition: none; }
+.nye.dragging iframe { pointer-events: none; }
+.nye-screen iframe { pointer-events: none; } /* l'écran n'a pas de boutons : on le prend pour déplacer */
+.nye.mini .nye-screen, .nye.mini .nye-screen * { pointer-events: none; }
