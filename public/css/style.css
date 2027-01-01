@@ -6226,58 +6226,62 @@ body.has-bnav .inst-card { bottom: calc(var(--bn-h, 54px) + 12px + env(safe-area
 @media (max-width: 380px) { .inst-card { gap: 8px; padding: 10px; } .inst-card img { width: 44px; height: 44px; } .inst-go { padding: 9px 12px; } }
 @media (prefers-reduced-motion: reduce) { .inst-card { transition: opacity .2s; } }
 
-/* 🪩 Le Réveillon : l'écran géant des remix années 80 + compte à rebours (voir nye.js) */
-.nye { position: fixed; inset: 0; z-index: 8500; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .4s; pointer-events: none; }
-.nye.in { opacity: 1; }
-.nye > * { pointer-events: auto; }
-.nye-back { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(60, 20, 90, .78), rgba(5, 3, 12, .93)); backdrop-filter: blur(4px); }
-.nye-box { position: relative; width: min(1100px, 94vw); display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 24px; background: #0b0814;
-  border: 2px solid #ffd76a; box-shadow: 0 0 0 1px #fff3c4 inset, 0 0 18px #ffbf3c, 0 0 60px rgba(255, 79, 154, .55), 0 30px 80px rgba(0, 0, 0, .7); }
-.nye-top { display: flex; align-items: center; gap: 10px; color: #fff; }
-.nye-title { font-size: 1.25rem; letter-spacing: .5px; background: linear-gradient(90deg, #ff4f9a, #ffd76a, #6ae0ff); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
-.nye-cd { flex: 1; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: #ffe9a8; text-shadow: 0 0 8px #ffb43c; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nye-top button { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); color: #fff; font-size: 1.1rem; cursor: pointer; }
-.nye-top button:hover { background: rgba(255, 255, 255, .16); }
-.nye-screen { position: relative; aspect-ratio: 16 / 9; max-height: 68vh; width: 100%; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #000; }
-.nye-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.nye-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #cbbcff; font-size: 1.2rem; }
-.nye-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.nye-big { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; color: #fff; font-weight: 900; text-align: center; }
-.nye-big.on { display: flex; }
-.nye-big.soon { inset: auto 12px 12px auto; width: 74px; height: 74px; border-radius: 50%; background: rgba(0, 0, 0, .55); border: 2px solid #ffd76a; font-size: 2rem; box-shadow: 0 0 18px #ffb43c; }
-.nye-big.count { font-size: min(34vw, 300px); text-shadow: 0 0 20px #ffd76a, 0 0 60px #ff4f9a; background: rgba(0, 0, 0, .45); animation: nyePop 1s ease-out; }
-.nye-big.happy { background: rgba(0, 0, 0, .25); text-shadow: 0 0 18px #ffd76a, 0 0 50px #ff4f9a; animation: nyeGlow 1.6s ease-in-out infinite alternate; }
-.nye-big.happy span { font-size: clamp(1.4rem, 5vw, 3.4rem); }
-.nye-big.happy strong { font-size: clamp(4rem, 18vw, 11rem); line-height: 1; background: linear-gradient(180deg, #fff6d0, #ffd76a 55%, #c8901e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px #ffb43c); }
-@keyframes nyePop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(.9); opacity: .9; } }
-@keyframes nyeGlow { to { filter: brightness(1.25); } }
-.nye-now { color: #d9cff5; font-size: .95rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
-.nye-tap { display: none; align-self: center; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 800; font-size: 1rem; color: #1a1020; background: linear-gradient(90deg, #ffd76a, #ff9ad0); cursor: pointer; box-shadow: 0 0 16px rgba(255, 215, 106, .6); }
-.nye.muted .nye-tap { display: block; }
-/* ▁ réduit : un petit écran dans le coin, la musique continue */
-.nye.mini { inset: auto 12px calc(12px + env(safe-area-inset-bottom)) auto; display: block; }
-.nye.mini .nye-back, .nye.mini .nye-tap, .nye.mini .nye-title, .nye.mini .nye-now { display: none; }
-.nye.mini .nye-box { width: 250px; padding: 6px; gap: 5px; border-radius: 16px; cursor: pointer; }
-.nye.mini .nye-top { gap: 4px; }
-.nye.mini .nye-cd { font-size: .78rem; text-align: left; }
-.nye.mini .nye-top button { width: 30px; height: 30px; border-radius: 9px; font-size: .9rem; }
-.nye.mini .nye-screen { border-radius: 10px; }
-.nye.mini .nye-big.soon { width: 40px; height: 40px; font-size: 1.1rem; right: 6px; bottom: 6px; }
-body.has-bnav .nye.mini { bottom: calc(var(--bn-h, 54px) + 10px + env(safe-area-inset-bottom)); }
-body.kb-open .nye.mini { display: none; }
+
+/* 🖥️ « Mon écran » : musique et télé pour soi, depuis n'importe quel salon (voir screen.js) */
+.scr { position: fixed; right: 16px; bottom: 16px; z-index: 8400; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 90px); display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; border-radius: 20px; background: #0f0b1a; color: #fff; border: 1px solid rgba(255, 215, 106, .55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06) inset, 0 0 22px rgba(255, 79, 154, .28), 0 24px 60px rgba(0, 0, 0, .6); opacity: 0; transform: translateY(14px); transition: opacity .25s, transform .25s; }
+.scr.in { opacity: 1; transform: none; }
+.scr.moved { right: auto; bottom: auto; }
+.scr-top { display: flex; align-items: center; gap: 6px; touch-action: none; cursor: grab; }
+.scr-title { font-size: 1rem; white-space: nowrap; }
+.scr-tabs { flex: 1; display: flex; gap: 4px; justify-content: center; }
+.scr-tabs button, .scr-top > button { border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); color: #fff; border-radius: 11px; cursor: pointer; font: inherit; }
+.scr-tabs button { padding: 6px 10px; font-size: .88rem; font-weight: 700; }
+.scr-tabs button.on { background: linear-gradient(90deg, #ff4f9a, #b44dff); border-color: transparent; }
+.scr-top > button { width: 34px; height: 34px; flex: none; }
+.scr-top > button:hover, .scr-tabs button:hover { filter: brightness(1.2); }
+.scr-screen { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 12px; overflow: hidden; background: #000; flex: none; }
+.scr-screen iframe, .scr-screen video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.scr-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #b9aedb; font-size: .95rem; text-align: center; padding: 10px; }
+.scr-empty[hidden] { display: none; }
+.scr-now { display: none; align-items: center; gap: 6px; font-size: .88rem; color: #e4dcff; }
+.scr.playing .scr-now { display: flex; }
+.scr-now span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.scr-now button { display: none; border: 0; background: rgba(255, 255, 255, .08); color: #fff; border-radius: 9px; width: 32px; height: 28px; cursor: pointer; }
+.scr.has-skip .scr-now button { display: block; }
+.scr-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.scr-search { display: flex; gap: 6px; }
+.scr-search input, .scr-search select { flex: 1; min-width: 0; padding: 9px 11px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, .15); background: #1a1528; color: #fff; font: inherit; font-size: 16px; }
+.scr-search select { flex: 0 1 45%; }
+.scr-search button { border: 0; border-radius: 11px; padding: 0 14px; background: #ffd76a; color: #1a1020; font-weight: 800; cursor: pointer; }
+.scr-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; flex: none; }
+.scr-chips button { flex: none; border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .06); color: #fff; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: .84rem; cursor: pointer; white-space: nowrap; }
+.scr-chips button.on { background: #ffd76a; color: #1a1020; border-color: transparent; font-weight: 700; }
+.scr-list { overflow-y: auto; min-height: 60px; max-height: 32dvh; display: flex; flex-direction: column; gap: 4px; overscroll-behavior: contain; }
+.scr-item { display: flex; align-items: center; gap: 9px; padding: 5px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .04); color: #fff; text-align: left; cursor: pointer; font: inherit; font-size: .88rem; }
+.scr-item:hover { background: rgba(255, 255, 255, .1); }
+.scr-item.on { background: rgba(255, 79, 154, .25); outline: 1px solid #ff4f9a; }
+.scr-item img { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; background: #000; }
+.scr-item.tv img { width: 36px; object-fit: contain; background: #fff; }
+.scr-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.scr-item small { color: #a99fc8; flex: none; }
+.scr-hint { color: #b9aedb; text-align: center; margin: 10px 0; font-size: .9rem; }
+.scr.dragging { transition: none; user-select: none; }
+.scr.dragging iframe, .scr.dragging video { pointer-events: none; }
+/* ▁ réduit : juste l'écran, qu'on peut poser où on veut */
+.scr.mini { width: 250px; padding: 6px; gap: 5px; cursor: grab; touch-action: none; }
+.scr.mini .scr-title, .scr.mini .scr-tabs, .scr.mini .scr-panel, .scr.mini .scr-now { display: none; }
+.scr.mini .scr-top { justify-content: flex-end; }
+.scr.mini .scr-top > button { width: 28px; height: 28px; font-size: .85rem; }
+.scr.mini .scr-screen iframe, .scr.mini .scr-screen video { pointer-events: none; }
+#screenBtn.on { background: rgba(255, 79, 154, .25); }
+body.has-bnav .scr:not(.moved) { bottom: calc(var(--bn-h, 54px) + 10px + env(safe-area-inset-bottom)); }
+body.kb-open .scr.mini { display: none; }
 @media (max-width: 700px) {
-  .nye-box { width: 100vw; border-radius: 18px; padding: 10px; }
-  .nye-title { font-size: 1rem; } .nye-cd { font-size: .95rem; }
-  .nye.mini .nye-box { width: 180px; }
-  .nye.mini .nye-cd { font-size: .68rem; }
+  .scr:not(.moved) { right: 8px; top: calc(60px + env(safe-area-inset-top)); bottom: auto !important; }
+  .scr { max-height: calc(100dvh - 140px); }
+  .scr.mini { width: 180px; }
+  .scr-title { display: none; }
+  .scr-tabs { justify-content: flex-start; }
 }
-.nye-wait[hidden] { display: none; }
-@media (max-width: 700px) { .nye.mini, body.has-bnav .nye.mini { inset: calc(62px + env(safe-area-inset-top)) 8px auto auto; } } /* sur téléphone : en haut à droite, loin du bouton Envoyer */
-/* ✋ déplacer l'écran du Réveillon */
-.nye.mini .nye-box { touch-action: none; cursor: grab; }
-.nye-top { touch-action: none; cursor: grab; }
-.nye-top button { cursor: pointer; }
-.nye.dragging .nye-box { cursor: grabbing; transition: none; }
-.nye.dragging iframe { pointer-events: none; }
-.nye-screen iframe { pointer-events: none; } /* l'écran n'a pas de boutons : on le prend pour déplacer */
-.nye.mini .nye-screen, .nye.mini .nye-screen * { pointer-events: none; }

@@ -176,6 +176,12 @@ module.exports = function setupTvBot({ app, io, auth, isStaff, isVerified, tooMa
     list.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     res.json({ channels: list.slice(0, 200).map(out), more: list.length > 200 });
   });
+  // 🖥️ « Mon écran » : chacun peut regarder une chaîne pour lui seul, depuis n'importe quel salon
+  app.get('/api/tv/stream/:id', auth, (req, res) => {
+    const c = channels.get(String(req.params.id || ''));
+    if (!c || !c.ok) return res.status(404).json({ error: 'Chaîne introuvable' });
+    res.json({ id: c.id, name: c.name, flag: c.flag, logo: c.logo, url: c.url, alts: c.alts || [] });
+  });
   app.post('/api/admin/tv/refresh', auth, (req, res) => {
     if (!isStaff(req.user)) return res.status(403).json({ error: 'Réservé au staff' });
     load();

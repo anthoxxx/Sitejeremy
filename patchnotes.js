@@ -498,4 +498,17 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 183,
+    date: '2027-01-01',
+    title: '🖥️ Mon écran : ta musique et ta télé partout',
+    added: [
+      '🖥️ Nouveau bouton 🖥️ en haut : ouvre « Mon écran » quand tu veux, dans n\'importe quel salon, sur PC comme sur téléphone',
+      '🎵 Musique : choisis une ambiance (Remix 80, Années 80, 90, 2000, Hits du moment, Rap FR, Zouk & Kompa, Latino, Rock, Électro, Chill, Variété) ou cherche une chanson ; les titres s\'enchaînent tout seuls, avec ⏮ et ⏭',
+      '📺 TV : regarde les chaînes de télé du monde entier, pays par pays, pour toi seul',
+      '✋ Réduis-le en petit écran et déplace-le où tu veux (doigt ou souris) pour continuer à discuter, ✕ pour l\'éteindre',
+    ],
+    changed: [],
+    removed: ['🪩 L\'écran géant du Réveillon qui s\'ouvrait tout seul est retiré (la fête est finie 🥂) : la musique est maintenant dans « Mon écran »'],
+  },
 ];
