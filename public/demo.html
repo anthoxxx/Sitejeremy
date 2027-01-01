@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0a1a">
+  <title>Démo — The Paradise</title>
+  <meta name="description" content="Découvre The Paradise avant de t'inscrire : les salons, les messages privés, les jeux, la Ville 3D… La démo se regarde sans compte.">
+  <link rel="icon" href="/favicon.png?v=3" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/common.js"></script>
+</head>
+<body class="demo-page">
+  <header class="dm-bar">
+    <a href="/" class="logo"><img src="/img/logo-mark.webp?v=3" alt=""><span class="word">The <span>Paradise</span></span></a>
+    <span class="dm-tag">👀 Démo</span>
+    <a class="btn btn-primary btn-sm dm-join" href="/?from=demo#authCard">✨ Créer mon compte</a>
+  </header>
+
+  <main class="dm-main">
+    <section class="dm-intro">
+      <h1>Bienvenue dans la démo 👀</h1>
+      <p>Regarde à quoi ressemble The Paradise. Dans la démo, tu ne peux pas écrire : les messages et les personnes sont des exemples.</p>
+    </section>
+
+    <!-- 💬 le chat, comme en vrai (simulé) -->
+    <section class="dm-chat" aria-label="Le chat (démo)">
+      <aside class="dm-rooms" aria-label="Salons"></aside>
+      <div class="dm-center">
+        <div class="dm-head"><b id="dmRoomName"></b><small id="dmRoomDesc"></small></div>
+        <div class="dm-msgs" id="dmMsgs" aria-live="polite"></div>
+        <div class="dm-typing" id="dmTyping"></div>
+        <button type="button" class="dm-composer" data-lock>
+          <span>😊</span><span class="dm-fake-input">✍️ Crée ton compte pour écrire…</span><span class="dm-send">Envoyer</span>
+        </button>
+      </div>
+      <aside class="dm-users" aria-label="Connectés"><b>🟢 Connectés</b><div id="dmUsers"></div></aside>
+    </section>
+
+    <!-- 📸 la visite : de vraies images du site -->
+    <section class="dm-tour" aria-label="Visite du site">
+      <h2>📸 Fais le tour du site</h2>
+      <div class="dm-tabs" role="tablist"></div>
+      <div class="dm-stage">
+        <button type="button" class="dm-arrow prev" aria-label="Précédent">‹</button>
+        <figure class="dm-shot"><picture><source id="dmShotM" media="(max-width: 700px)"><img id="dmShotImg" alt="" width="1366" height="768"></picture><figcaption id="dmCap"></figcaption></figure>
+        <button type="button" class="dm-arrow next" aria-label="Suivant">›</button>
+      </div>
+    </section>
+
+    <section class="dm-more">
+      <h2>✨ Et aussi…</h2>
+      <div class="dm-grid">
+        <div><i>🖥️</i><b>Mon écran</b><span>Musique et télé du monde entier dans un petit écran, pendant que tu discutes.</span></div>
+        <div><i>🎱</i><b>Bingo</b><span>Des parties en direct avec des lots à gagner.</span></div>
+        <div><i>🎯</i><b>Fléchettes 3D</b><span>Défie les autres membres, en solo ou à deux.</span></div>
+        <div><i>🎤</i><b>Karaoké &amp; jukebox</b><span>Chante au micro ou choisis la musique du salon.</span></div>
+        <div><i>📞</i><b>Appels</b><span>Audio ou vidéo, et les salons vocaux.</span></div>
+        <div><i>🎬</i><b>Clips &amp; lives</b><span>Publie tes vidéos et fais des lives.</span></div>
+        <div><i>🛍️</i><b>Boutique</b><span>Gagne des pièces et personnalise ton profil.</span></div>
+        <div><i>📲</i><b>Appli</b><span>Installe The Paradise sur ton téléphone ou ton ordinateur.</span></div>
+      </div>
+      <a class="btn btn-primary dm-big-cta" href="/?from=demo#authCard">🚀 Je crée mon compte gratuit</a>
+      <p class="dm-small">Inscription gratuite en quelques secondes, ou avec Google.</p>
+    </section>
+  </main>
+
+  <div class="dm-lock hidden" id="dmLock" role="dialog" aria-modal="true" aria-labelledby="dmLockT">
+    <div class="dm-lock-card">
+      <div class="dm-lock-i">🔒</div>
+      <b id="dmLockT">C'est une démo</b>
+      <p>Pour écrire, parler aux membres et jouer, crée ton compte : c'est gratuit et ça prend quelques secondes.</p>
+      <a class="btn btn-primary" href="/?from=demo#authCard">✨ Créer mon compte</a>
+      <button type="button" class="btn btn-ghost" id="dmLockClose">Continuer la démo</button>
+    </div>
+  </div>
+  <script src="/js/demo.js"></script>
+</body>
+</html>

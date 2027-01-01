@@ -37,7 +37,7 @@
   document.body.append(btn); paint();
   document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else play(); });
   // 🌴 l'écran d'accueil (pas quand on revient d'un lien « mot de passe oublié » ou de Google)
-  if (q.get('reset') || q.get('google') || calm) { document.body.classList.add('hv-in'); document.documentElement.classList.remove('hv-pre'); return; }
+  if (q.get('reset') || q.get('google') || q.get('from') === 'demo' || calm) { document.body.classList.add('hv-in'); document.documentElement.classList.remove('hv-pre'); return; }
   const intro = document.createElement('div'); intro.className = 'hv-intro';
   intro.innerHTML = `<div class="hv-center">
       <img class="hv-logo" src="/img/logo.webp?v=3" alt="The Paradise">

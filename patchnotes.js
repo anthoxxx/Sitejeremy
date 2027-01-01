@@ -511,4 +511,16 @@ module.exports = [
     changed: [],
     removed: ['🪩 L\'écran géant du Réveillon qui s\'ouvrait tout seul est retiré (la fête est finie 🥂) : la musique est maintenant dans « Mon écran »'],
   },
+  {
+    id: 184,
+    date: '2027-01-01',
+    title: '👀 La démo du site',
+    added: [
+      '👀 Sur la page d\'accueil, un bouton « Voir la démo du site » permet aux nouveaux de découvrir The Paradise avant de s\'inscrire, sur PC comme sur téléphone',
+      '💬 La démo montre un chat qui vit tout seul (salons, messages, connectés) avec des personnes d\'exemple : on peut changer de salon mais pas écrire',
+      '📸 Une visite en images du vrai site : salons, messages privés, profils, mini-jeux, téléphone, Ville 3D',
+    ],
+    changed: [],
+    removed: [],
+  },
 ];

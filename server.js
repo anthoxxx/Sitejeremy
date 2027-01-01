@@ -73,6 +73,7 @@ app.get(['/', '/index.html'], (req, res) => sendPage(res, 'index.html'));
 app.get(['/chat', '/chat.html'], (req, res) => sendPage(res, 'chat.html'));
 app.get(['/admin', '/admin.html'], (req, res) => sendPage(res, 'admin.html'));
 app.get(['/page', '/page.html'], (req, res) => sendPage(res, 'page.html'));
+app.get(['/demo', '/demo.html'], (req, res) => sendPage(res, 'demo.html')); // 👀 la démo : voir le site sans compte (rien n'est réel, on ne peut pas écrire)
 // Les pages se revérifient toujours ; les scripts et styles avec ?v= sont gardés un an (la version change à chaque mise en ligne)
 app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
