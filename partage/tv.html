@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📺 TV du monde</title>
+<!--
+  📺 TV du monde — un lecteur de télé à mettre sur n'importe quel site (un seul fichier, rien à installer).
+  Les chaînes viennent de l'annuaire public iptv-org (https://github.com/iptv-org/iptv) : uniquement des chaînes diffusées librement sur Internet.
+
+  Comment l'utiliser :
+   1) Mets ce fichier sur ton site (par exemple : https://ton-site.fr/tv.html).
+   2) Ou affiche-le dans une page avec :  <iframe src="/tv.html" style="width:100%;height:720px;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+  Réglages possibles dans l'adresse :  tv.html?pays=BE  (pays choisi au départ : FR, BE, CH, CA, MA, DZ, TN, US…)   &titre=Ma%20TV   (le nom affiché en haut)
+-->
+<style>
+  :root { --bg: #0d0a1a; --card: #161126; --line: rgba(255,255,255,.1); --txt: #fff; --mute: #b3a9cf; --a1: #ff4f9a; --a2: #7c5cff; --gold: #ffd76a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: radial-gradient(circle at 15% 0%, #2a1240, var(--bg) 60%) fixed; color: var(--txt); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .tv { max-width: 1280px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: 1fr 340px; gap: 14px; height: 100%; min-height: 520px; }
+  .tv-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .tv-top { display: flex; align-items: center; gap: 10px; }
+  .tv-top h1 { margin: 0; font-size: 1.3rem; background: linear-gradient(90deg, var(--a1), var(--gold), #6ae0ff); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+  .tv-live { margin-left: auto; font-size: .8rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #e5273a; display: none; }
+  .tv-live.on { display: block; animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
+  .tv-screen { position: relative; aspect-ratio: 16/9; width: 100%; border-radius: 16px; overflow: hidden; background: #000; border: 2px solid var(--gold); box-shadow: 0 0 0 1px #fff3c4 inset, 0 0 18px rgba(255,191,60,.6), 0 0 50px rgba(255,79,154,.3); }
+  .tv-screen video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
+  .tv-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; color: var(--mute); font-size: 1.05rem; pointer-events: none; }
+  .tv-msg[hidden] { display: none; }
+  .tv-msg .big { font-size: 3rem; }
+  .tv-msg button { pointer-events: auto; }
+  .tv-now { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); min-height: 54px; }
+  .tv-now img { width: 48px; height: 36px; object-fit: contain; background: #fff; border-radius: 6px; }
+  .tv-now .t { flex: 1; min-width: 0; } .tv-now b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tv-now small { color: var(--mute); }
+  .btn { border: 1px solid var(--line); background: rgba(255,255,255,.07); color: #fff; border-radius: 11px; padding: 8px 12px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: rgba(255,255,255,.15); }
+  .btn.pri { background: linear-gradient(90deg, var(--a1), var(--a2)); border-color: transparent; }
+  .tv-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
+  .tv-side select, .tv-side input { width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); background: #1f1833; color: #fff; font: inherit; font-size: 16px; }
+  .tv-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+  .tv-cats button { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; color: #fff; font: inherit; font-size: .82rem; cursor: pointer; }
+  .tv-cats button.on { background: var(--gold); color: #1a1020; border-color: transparent; font-weight: 700; }
+  .tv-count { color: var(--mute); font-size: .82rem; margin: 0 2px; }
+  .tv-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; overscroll-behavior: contain; }
+  .ch { display: flex; align-items: center; gap: 10px; padding: 6px; border: 0; border-radius: 10px; background: rgba(255,255,255,.04); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .ch:hover { background: rgba(255,255,255,.1); }
+  .ch.on { background: rgba(255,79,154,.25); outline: 1px solid var(--a1); }
+  .ch.bad { opacity: .45; }
+  .ch .logo { width: 44px; height: 32px; flex: none; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #1a1020; font-weight: 800; }
+  .ch .logo img { max-width: 100%; max-height: 100%; }
+  .ch span { flex: 1; min-width: 0; } .ch b { display: block; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ch small { color: var(--mute); font-size: .76rem; }
+  .hint { color: var(--mute); text-align: center; padding: 16px 6px; font-size: .92rem; }
+  .credit { color: #7e759b; font-size: .72rem; text-align: center; } .credit a { color: inherit; }
+  @media (max-width: 860px) {
+    .tv { grid-template-columns: 1fr; height: auto; padding: 8px; gap: 10px; }
+    .tv-side { max-height: 60vh; }
+    .tv-top h1 { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="tv">
+  <div class="tv-main">
+    <div class="tv-top"><h1 id="title">📺 TV du monde</h1><span class="tv-live" id="live">● EN DIRECT</span></div>
+    <div class="tv-screen">
+      <video id="video" playsinline controls></video>
+      <div class="tv-msg" id="msg"><div class="big">📺</div><div id="msgText">Choisis une chaîne dans la liste</div></div>
+    </div>
+    <div class="tv-now" id="now"><div class="t"><b>Aucune chaîne</b><small>Choisis un pays puis une chaîne</small></div></div>
+  </div>
+  <aside class="tv-side">
+    <select id="country" aria-label="Pays"><option value="FR">🇫🇷 France</option></select>
+    <input id="search" type="search" placeholder="🔎 Chercher une chaîne…" aria-label="Chercher une chaîne">
+    <div class="tv-cats" id="cats"></div>
+    <div class="tv-count" id="count"></div>
+    <div class="tv-list" id="list"><p class="hint">Chargement des chaînes…</p></div>
+    <div class="credit">Chaînes libres de l'annuaire <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a></div>
+  </aside>
+</div>
+<script>
+(() => {
+  const BASE = 'https://iptv-org.github.io';
+  const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+  const BLOCKED = /xxx|adult|porn/i;
+  const q = new URLSearchParams(location.search);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const store = (k, v) => { try { localStorage.setItem('tvdm_' + k, v); } catch (e) {} };
+  const read = k => { try { return localStorage.getItem('tvdm_' + k); } catch (e) { return null; } };
+  if (q.get('titre')) { $('title').textContent = q.get('titre'); document.title = q.get('titre'); }
+
+  let all = [], shown = [], cat = '', current = null, hls = null, timer = null, bad = new Set();
+  const video = $('video');
+
+  // ---------- les chaînes d'un pays (liste publique .m3u) ----------
+  function parseM3u(text) {
+    const out = [], lines = text.split(/\r?\n/); let info = null, blocked = false;
+    for (const raw of lines) {
+      const l = raw.trim(); if (!l) continue;
+      if (l.startsWith('#EXTINF')) {
+        const attr = k => (l.match(new RegExp(k + '="([^"]*)"')) || [])[1] || '';
+        const name = l.slice(l.lastIndexOf(',') + 1).replace(/\s*\[(Not 24\/7|Geo-blocked)\]/gi, '').trim();
+        const g = (attr('group-title') || 'Undefined').split(';')[0];
+        info = { name, logo: attr('tvg-logo'), group: CAT_FR[g] || g, id: attr('tvg-id') };
+        blocked = false;
+      } else if (l.startsWith('#EXTVLCOPT') || l.startsWith('#KODIPROP')) blocked = true; // a besoin d'en-têtes spéciaux : impossible dans un navigateur
+      else if (!l.startsWith('#') && info) {
+        if (/^https:\/\//.test(l) && !blocked && !BLOCKED.test(info.group + ' ' + info.name)) {
+          const key = (info.id || info.name.replace(/\s*\(.*?\)\s*/g, '')).toLowerCase();
+          const same = out.find(c => c.key === key);
+          if (same) same.urls.length < 4 && same.urls.push(l);
+          else out.push({ ...info, name: info.name.replace(/\s*\((\d{3,4}p|SD|HD)\)\s*/gi, ' ').trim(), key, urls: [l] });
+        }
+        info = null;
+      }
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
+  async function loadCountry(code) {
+    store('pays', code);
+    $('list').innerHTML = '<p class="hint">Chargement des chaînes…</p>'; $('count').textContent = ''; cat = '';
+    try {
+      const r = await fetch(`${BASE}/iptv/countries/${code.toLowerCase()}.m3u`);
+      if (!r.ok) throw new Error(r.status);
+      all = parseM3u(await r.text());
+    } catch (e) { all = []; }
+    cats(); render();
+  }
+  function cats() {
+    const groups = [...new Set(all.map(c => c.group))].sort((a, b) => a.localeCompare(b));
+    $('cats').innerHTML = ['<button type="button" data-c="" class="on">Toutes</button>', ...groups.map(g => `<button type="button" data-c="${esc(g)}">${esc(g)}</button>`)].join('');
+    $('cats').querySelectorAll('button').forEach(b => b.onclick = () => { cat = b.dataset.c; $('cats').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); });
+  }
+  const CAT_FR = { Animation: 'Dessins animés', Auto: 'Auto', Business: 'Économie', Classic: 'Classiques', Comedy: 'Humour', Cooking: 'Cuisine', Culture: 'Culture', Documentary: 'Documentaires', Education: 'Éducation', Entertainment: 'Divertissement', Family: 'Famille', General: 'Généraliste', Kids: 'Enfants', Legislative: 'Politique', Lifestyle: 'Art de vivre', Movies: 'Films', Music: 'Musique', News: 'Infos', Outdoor: 'Nature', Relax: 'Détente', Religious: 'Religion', Science: 'Sciences', Series: 'Séries', Shop: 'Achats', Sports: 'Sport', Travel: 'Voyage', Weather: 'Météo', Undefined: 'Autre' };
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function render() {
+    const s = norm($('search').value.trim());
+    shown = all.filter(c => (!cat || c.group === cat) && (!s || norm(c.name).includes(s)));
+    $('count').textContent = all.length ? `${shown.length} chaîne${shown.length > 1 ? 's' : ''}` : '';
+    if (!shown.length) { $('list').innerHTML = `<p class="hint">${all.length ? 'Aucune chaîne trouvée.' : 'Pas de chaîne disponible pour ce pays.'}</p>`; return; }
+    $('list').replaceChildren(...shown.map(c => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ch' + (c === current ? ' on' : '') + (bad.has(c.key) ? ' bad' : '');
+      b.innerHTML = `<span class="logo">${esc(c.name[0] || '?')}</span><span><b></b><small></small></span>`;
+      b.querySelector('b').textContent = c.name; b.querySelector('small').textContent = c.group + (bad.has(c.key) ? ' · ne marche pas' : '');
+      if (c.logo) { const img = new Image(); img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onload = () => b.querySelector('.logo').replaceChildren(img); img.src = c.logo; }
+      b.onclick = () => play(c);
+      return b;
+    }));
+  }
+
+  // ---------- la lecture ----------
+  function loadHls() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = HLS_JS; s.onload = () => ok(window.Hls); s.onerror = ko; document.head.append(s); });
+  }
+  function message(text, big, btn) {
+    $('msg').hidden = !text; $('msg').querySelector('.big').textContent = big || '📺'; $('msgText').textContent = text || '';
+    $('msg').querySelector('button')?.remove();
+    if (btn) { const b = document.createElement('button'); b.className = 'btn pri'; b.textContent = btn[0]; b.onclick = btn[1]; $('msg').append(b); }
+  }
+  function stop() {
+    clearTimeout(timer);
+    if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+    video.pause(); video.removeAttribute('src'); video.load();
+    $('live').classList.remove('on');
+  }
+  function nextChannel() { const i = shown.indexOf(current); const n = shown.slice(i + 1).concat(shown.slice(0, i)).find(c => !bad.has(c.key)); if (n) play(n); }
+  async function play(c) {
+    stop(); current = c; render();
+    $('now').innerHTML = `${c.logo ? `<img alt="" referrerpolicy="no-referrer" src="${esc(c.logo)}" onerror="this.remove()">` : ''}<div class="t"><b></b><small></small></div><button type="button" class="btn" id="nextBtn">⏭ Suivante</button>`;
+    $('now').querySelector('b').textContent = c.name; $('now').querySelector('small').textContent = c.group;
+    $('nextBtn').onclick = nextChannel;
+    message('Chargement de la chaîne…', '⏳');
+    let n = 0;
+    const fail = () => {
+      if (current !== c) return;
+      if (++n < c.urls.length) return attempt();
+      stop(); bad.add(c.key); render();
+      message('Cette chaîne ne marche pas pour le moment 😕', '📡', ['⏭ Essayer la suivante', nextChannel]);
+    };
+    const attempt = async () => {
+      clearTimeout(timer);
+      if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+      timer = setTimeout(() => { if (current === c && video.readyState < 2) fail(); }, 15000);
+      const url = c.urls[n];
+      try {
+        if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = url; video.onerror = fail; }
+        else {
+          const Hls = await loadHls();
+          if (!Hls || !Hls.isSupported()) { message('Ton navigateur ne peut pas lire la télé', '😕'); return; }
+          hls = new Hls({ enableWorker: true, manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
+          let fixed = false;
+          hls.on(Hls.Events.ERROR, (e, d) => { if (!d.fatal) return; if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !fixed) { fixed = true; hls.recoverMediaError(); return; } fail(); });
+          hls.loadSource(url); hls.attachMedia(video);
+        }
+        await video.play().catch(() => { video.muted = true; return video.play().catch(() => {}); }); // si le son est bloqué, on démarre sans son
+      } catch (e) { fail(); }
+    };
+    attempt();
+  }
+  video.addEventListener('playing', () => { clearTimeout(timer); message(''); $('live').classList.add('on'); });
+
+  // ---------- démarrage ----------
+  $('search').oninput = render;
+  $('country').onchange = () => loadCountry($('country').value);
+  const start = (q.get('pays') || read('pays') || 'FR').toUpperCase();
+  fetch(`${BASE}/api/countries.json`).then(r => r.json()).then(list => {
+    const fr = (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { return null; } })();
+    list.forEach(c => { try { c.name = fr?.of(c.code) || c.name; } catch (e) {} });
+    list.sort((a, b) => a.code === 'FR' ? -1 : b.code === 'FR' ? 1 : a.name.localeCompare(b.name, 'fr'));
+    $('country').innerHTML = list.map(c => `<option value="${esc(c.code)}">${c.flag || ''} ${esc(c.name)}</option>`).join('');
+    $('country').value = list.some(c => c.code === start) ? start : 'FR';
+  }).catch(() => {}).finally(() => loadCountry($('country').value || start));
+})();
+</script>
+</body>
+</html>
