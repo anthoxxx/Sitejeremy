@@ -15,7 +15,7 @@
   function schedule() {
     if (shown || installed() || later()) return;
     setTimeout(function tryShow() {
-      if (document.body.classList.contains('hv-locked') || document.documentElement.classList.contains('hv-pre') || document.querySelector('.modal-back')) return setTimeout(tryShow, 2500);
+      if (document.body.classList.contains('hv-locked') || document.body.classList.contains('hub-open') || document.documentElement.classList.contains('hv-pre') || document.querySelector('.modal-back')) return setTimeout(tryShow, 2500);
       show();
     }, 4000);
   }

@@ -78,6 +78,8 @@ const SOLO = {
   bowling: { order: 'higher', max: 300 },    // points (10 lancers)
   billard: { order: 'lower', max: 999 },     // coups pour vider la table
   flechettes: { order: 'higher', max: 1800 }, // 🎯 points en 10 volées (180 au maximum par volée)
+  yams: { order: 'higher', max: 375 },        // 🎲 points sur la feuille (375 au maximum)
+  familles: { order: 'higher', max: 7 },      // 👨‍👩‍👧‍👦 familles complétées
 };
 const MULTI = ['morpion', 'quatre', 'chifoumi', 'frappe', 'quizduel'];
 

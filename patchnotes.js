@@ -523,4 +523,18 @@ module.exports = [
     changed: [],
     removed: [],
   },
+  {
+    id: 185,
+    date: '2027-01-02',
+    title: '🎲 De vrais jeux : Yams, Pendu, Objets cachés, 7 familles',
+    added: [
+      '🎲 Nouveau jeu : le Yams, avec les vraies règles : 5 dés, 3 lancers par tour, tu gardes les dés que tu veux, et tu remplis ta feuille (As à Six, bonus de 35 à 63 points, brelan, carré, full, petite et grande suite, Yams, chance)',
+      '👨‍👩‍👧‍👦 Nouveau jeu : le Jeu des 7 familles contre 3 robots : « Dans la famille Plage, je voudrais le Grand-père », « Pioche ! », « Bonne pioche ! »… celui qui complète le plus de familles gagne',
+    ],
+    changed: [
+      '🔤 Le Pendu devient un vrai pendu : la potence se dessine trait par trait (11 essais), chaque mot a sa catégorie (animaux, pays, métiers, sports…), les accents sont gérés, et un indice peut révéler une lettre',
+      '🔍 Les Objets cachés deviennent de vraies scènes dessinées (salon, grenier, bibliothèque, cabane du pêcheur) : la liste des objets est écrite en mots, les objets se cachent sur les étagères, derrière le fauteuil ou la plante, et on peut zoomer (deux doigts ou molette)',
+    ],
+    removed: [],
+  },
 ];
